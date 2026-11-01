@@ -1,0 +1,22 @@
+Design:
+https://github.com/miqdadbadjuber/anti-slop
+npx @skills-hub-ai/cli install anti-slop-antislop
+
+npx @skills-hub-ai/cli install anti-slop-antislop-ui
+
+npx @skills-hub-ai/cli install anti-slop-antislop-code
+
+npx @skills-hub-ai/cli install anti-slop-antislop-copywriting
+
+npx @skills-hub-ai/cli install anti-slop-antislop-layoutmobile
+
+npx @skills-hub-ai/cli install anti-slop-antislop-human
+
+npx skills add Leonxlnx/taste-skill
+
+https://github.com/anthropics/skills/tree/main/skills/frontend-design
+
+For Security:
+
+https://github.com/cloudflare/security-audit-skill it must run after each build and before a push or deploy
+

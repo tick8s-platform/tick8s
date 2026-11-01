@@ -1,0 +1,22 @@
+# Tick8's Platform — Cursor Rules (.cursorrules)
+
+# Core Architectural Rules
+- Project: Tick8's Hyperlocal Ticketing Platform & Event Management OS
+- Frontend: Next.js 16 (React 19, Turbopack, Tailwind CSS v4)
+- Backend: Fastify 5 (TypeScript, Zod schemas)
+- Database: Supabase PostgreSQL 17 (ap-south-1, connection pooler on port 6543)
+- Cache & Locking: Upstash Redis (Redlock distributed holds) + Upstash QStash
+- Auth: Clerk Core (JWKS verification + webhook sync to Supabase `users`)
+
+# Design Standards (Anti-Slop)
+- Display font: Plus Jakarta Sans; Mono font: JetBrains Mono (prices, timestamps, tokens).
+- Color tokens: Accent #00FFA3 (Electric Mint), Background #090D16, Card rgba(18, 26, 43, 0.75).
+- Chamfered 45° angled corners for ticket badges, QR codes, and CTAs.
+- No generic purple gradients or centered statistical defaults.
+
+# Security Protocol
+- Zero `any` types in TypeScript.
+- Strict input validation via Zod on every API route and server action.
+- Parameterized SQL / ORM queries with Supabase Row-Level Security (RLS) enabled on all tables.
+- Run `security-audit` and `secrets-scan` before every commit or push.
+- Never commit `.env*`, `.mcp.json`, or keys files.

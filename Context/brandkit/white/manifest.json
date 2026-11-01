@@ -1,0 +1,467 @@
+{
+  "variant": "white",
+  "name": "White",
+  "bg_hex": "#000000",
+  "logo_color": "#ffffff",
+  "description": "Crisp White (#FFFFFF) on Jet Black (#000000)",
+  "generated_at": "2026-10-30T19:02:50.272877",
+  "formats": {
+    "website": {
+      "width": 1200,
+      "height": 630,
+      "description": "Standard website banner",
+      "outputs": {
+        "png": "tick8s_white_website_1200x630.png",
+        "jpg": "tick8s_white_website_1200x630.jpg",
+        "webp": "tick8s_white_website_1200x630.webp"
+      }
+    },
+    "webapp": {
+      "width": 512,
+      "height": 512,
+      "description": "Web app icon",
+      "outputs": {
+        "png": "tick8s_white_webapp_512x512.png",
+        "jpg": "tick8s_white_webapp_512x512.jpg",
+        "webp": "tick8s_white_webapp_512x512.webp"
+      }
+    },
+    "mobile": {
+      "width": 1080,
+      "height": 1920,
+      "description": "Mobile screen",
+      "outputs": {
+        "png": "tick8s_white_mobile_1080x1920.png",
+        "jpg": "tick8s_white_mobile_1080x1920.jpg",
+        "webp": "tick8s_white_mobile_1080x1920.webp"
+      }
+    },
+    "social": {
+      "width": 1080,
+      "height": 1080,
+      "description": "Social media square",
+      "outputs": {
+        "png": "tick8s_white_social_1080x1080.png",
+        "jpg": "tick8s_white_social_1080x1080.jpg",
+        "webp": "tick8s_white_social_1080x1080.webp"
+      }
+    },
+    "favicon": {
+      "width": 16,
+      "height": 16,
+      "description": "Favicon",
+      "outputs": {
+        "png": "tick8s_white_favicon_16x16.png",
+        "jpg": "tick8s_white_favicon_16x16.jpg",
+        "webp": "tick8s_white_favicon_16x16.webp"
+      }
+    },
+    "logo_transparent": {
+      "width": 512,
+      "height": 512,
+      "description": "Transparent Logo (PNG only)",
+      "outputs": {
+        "png": "tick8s_white_logo_transparent_512x512.png",
+        "webp": "tick8s_white_logo_transparent_512x512.webp"
+      }
+    },
+    "background_desktop": {
+      "width": 2560,
+      "height": 1400,
+      "description": "Background image (desktop)",
+      "outputs": {
+        "png": "tick8s_white_background_desktop_2560x1400.png",
+        "jpg": "tick8s_white_background_desktop_2560x1400.jpg",
+        "webp": "tick8s_white_background_desktop_2560x1400.webp"
+      }
+    },
+    "background_mobile": {
+      "width": 360,
+      "height": 640,
+      "description": "Background image (mobile)",
+      "outputs": {
+        "png": "tick8s_white_background_mobile_360x640.png",
+        "jpg": "tick8s_white_background_mobile_360x640.jpg",
+        "webp": "tick8s_white_background_mobile_360x640.webp"
+      }
+    },
+    "square_1024": {
+      "width": 1024,
+      "height": 1024,
+      "description": "Square (1024x1024) - App icon, profile, general purpose",
+      "outputs": {
+        "png": "tick8s_white_square_1024_1024x1024.png",
+        "jpg": "tick8s_white_square_1024_1024x1024.jpg",
+        "webp": "tick8s_white_square_1024_1024x1024.webp"
+      }
+    },
+    "hero_desktop": {
+      "width": 1280,
+      "height": 720,
+      "description": "Hero image (desktop)",
+      "outputs": {
+        "png": "tick8s_white_hero_desktop_1280x720.png",
+        "jpg": "tick8s_white_hero_desktop_1280x720.jpg",
+        "webp": "tick8s_white_hero_desktop_1280x720.webp"
+      }
+    },
+    "hero_mobile": {
+      "width": 360,
+      "height": 200,
+      "description": "Hero image (mobile)",
+      "outputs": {
+        "png": "tick8s_white_hero_mobile_360x200.png",
+        "jpg": "tick8s_white_hero_mobile_360x200.jpg",
+        "webp": "tick8s_white_hero_mobile_360x200.webp"
+      }
+    },
+    "instagram": {
+      "width": 1080,
+      "height": 1350,
+      "description": "Instagram post",
+      "outputs": {
+        "png": "tick8s_white_instagram_1080x1350.png",
+        "jpg": "tick8s_white_instagram_1080x1350.jpg",
+        "webp": "tick8s_white_instagram_1080x1350.webp"
+      }
+    },
+    "instagram_story": {
+      "width": 1080,
+      "height": 1920,
+      "description": "Instagram Story",
+      "outputs": {
+        "png": "tick8s_white_instagram_story_1080x1920.png",
+        "jpg": "tick8s_white_instagram_story_1080x1920.jpg",
+        "webp": "tick8s_white_instagram_story_1080x1920.webp"
+      }
+    },
+    "facebook": {
+      "width": 1200,
+      "height": 630,
+      "description": "Facebook post",
+      "outputs": {
+        "png": "tick8s_white_facebook_1200x630.png",
+        "jpg": "tick8s_white_facebook_1200x630.jpg",
+        "webp": "tick8s_white_facebook_1200x630.webp"
+      }
+    },
+    "twitter": {
+      "width": 1500,
+      "height": 500,
+      "description": "Twitter header",
+      "outputs": {
+        "png": "tick8s_white_twitter_1500x500.png",
+        "jpg": "tick8s_white_twitter_1500x500.jpg",
+        "webp": "tick8s_white_twitter_1500x500.webp"
+      }
+    },
+    "linkedin": {
+      "width": 1200,
+      "height": 627,
+      "description": "LinkedIn post",
+      "outputs": {
+        "png": "tick8s_white_linkedin_1200x627.png",
+        "jpg": "tick8s_white_linkedin_1200x627.jpg",
+        "webp": "tick8s_white_linkedin_1200x627.webp"
+      }
+    },
+    "youtube_thumbnail": {
+      "width": 1280,
+      "height": 720,
+      "description": "YouTube Thumbnail",
+      "outputs": {
+        "png": "tick8s_white_youtube_thumbnail_1280x720.png",
+        "jpg": "tick8s_white_youtube_thumbnail_1280x720.jpg",
+        "webp": "tick8s_white_youtube_thumbnail_1280x720.webp"
+      }
+    },
+    "profile_picture": {
+      "width": 400,
+      "height": 400,
+      "description": "Profile Picture",
+      "outputs": {
+        "png": "tick8s_white_profile_picture_400x400.png",
+        "jpg": "tick8s_white_profile_picture_400x400.jpg",
+        "webp": "tick8s_white_profile_picture_400x400.webp"
+      }
+    },
+    "cover_photo": {
+      "width": 1920,
+      "height": 1080,
+      "description": "Cover Photo",
+      "outputs": {
+        "png": "tick8s_white_cover_photo_1920x1080.png",
+        "jpg": "tick8s_white_cover_photo_1920x1080.jpg",
+        "webp": "tick8s_white_cover_photo_1920x1080.webp"
+      }
+    },
+    "square_small": {
+      "width": 256,
+      "height": 256,
+      "description": "Small Square Icon",
+      "outputs": {
+        "png": "tick8s_white_square_small_256x256.png",
+        "jpg": "tick8s_white_square_small_256x256.jpg",
+        "webp": "tick8s_white_square_small_256x256.webp"
+      }
+    },
+    "square_large": {
+      "width": 2048,
+      "height": 2048,
+      "description": "Large Square Format",
+      "outputs": {
+        "png": "tick8s_white_square_large_2048x2048.png",
+        "jpg": "tick8s_white_square_large_2048x2048.jpg",
+        "webp": "tick8s_white_square_large_2048x2048.webp"
+      }
+    },
+    "business_card": {
+      "width": 1050,
+      "height": 600,
+      "description": "Business Card",
+      "outputs": {
+        "png": "tick8s_white_business_card_1050x600.png",
+        "jpg": "tick8s_white_business_card_1050x600.jpg",
+        "webp": "tick8s_white_business_card_1050x600.webp"
+      }
+    },
+    "poster": {
+      "width": 1080,
+      "height": 1350,
+      "description": "Poster Format",
+      "outputs": {
+        "png": "tick8s_white_poster_1080x1350.png",
+        "jpg": "tick8s_white_poster_1080x1350.jpg",
+        "webp": "tick8s_white_poster_1080x1350.webp"
+      }
+    },
+    "product_square": {
+      "width": 800,
+      "height": 800,
+      "description": "Product Image Square",
+      "outputs": {
+        "png": "tick8s_white_product_square_800x800.png",
+        "jpg": "tick8s_white_product_square_800x800.jpg",
+        "webp": "tick8s_white_product_square_800x800.webp"
+      }
+    },
+    "product_wide": {
+      "width": 1200,
+      "height": 800,
+      "description": "Product Image Wide",
+      "outputs": {
+        "png": "tick8s_white_product_wide_1200x800.png",
+        "jpg": "tick8s_white_product_wide_1200x800.jpg",
+        "webp": "tick8s_white_product_wide_1200x800.webp"
+      }
+    },
+    "print_a4": {
+      "width": 2480,
+      "height": 3508,
+      "description": "A4 Print Ready (300 DPI)",
+      "outputs": {
+        "png": "tick8s_white_print_a4_2480x3508.png",
+        "jpg": "tick8s_white_print_a4_2480x3508.jpg",
+        "webp": "tick8s_white_print_a4_2480x3508.webp"
+      }
+    },
+    "print_letter": {
+      "width": 2550,
+      "height": 3300,
+      "description": "Letter Print Ready (300 DPI)",
+      "outputs": {
+        "png": "tick8s_white_print_letter_2550x3300.png",
+        "jpg": "tick8s_white_print_letter_2550x3300.jpg",
+        "webp": "tick8s_white_print_letter_2550x3300.webp"
+      }
+    },
+    "email_header": {
+      "width": 600,
+      "height": 200,
+      "description": "Email header image",
+      "outputs": {
+        "png": "tick8s_white_email_header_600x200.png",
+        "jpg": "tick8s_white_email_header_600x200.jpg",
+        "webp": "tick8s_white_email_header_600x200.webp"
+      }
+    },
+    "presentation_slide": {
+      "width": 1920,
+      "height": 1080,
+      "description": "Presentation slide (16:9)",
+      "outputs": {
+        "png": "tick8s_white_presentation_slide_1920x1080.png",
+        "jpg": "tick8s_white_presentation_slide_1920x1080.jpg",
+        "webp": "tick8s_white_presentation_slide_1920x1080.webp"
+      }
+    },
+    "document_header": {
+      "width": 1200,
+      "height": 200,
+      "description": "Document header image",
+      "outputs": {
+        "png": "tick8s_white_document_header_1200x200.png",
+        "jpg": "tick8s_white_document_header_1200x200.jpg",
+        "webp": "tick8s_white_document_header_1200x200.webp"
+      }
+    },
+    "ebook_cover": {
+      "width": 1600,
+      "height": 2560,
+      "description": "Ebook cover (portrait)",
+      "outputs": {
+        "png": "tick8s_white_ebook_cover_1600x2560.png",
+        "jpg": "tick8s_white_ebook_cover_1600x2560.jpg",
+        "webp": "tick8s_white_ebook_cover_1600x2560.webp"
+      }
+    },
+    "square_logo_small": {
+      "width": 60,
+      "height": 60,
+      "description": "Square logo (small)",
+      "outputs": {
+        "png": "tick8s_white_square_logo_small_60x60.png",
+        "jpg": "tick8s_white_square_logo_small_60x60.jpg",
+        "webp": "tick8s_white_square_logo_small_60x60.webp"
+      }
+    },
+    "square_logo_large": {
+      "width": 100,
+      "height": 100,
+      "description": "Square logo (large)",
+      "outputs": {
+        "png": "tick8s_white_square_logo_large_100x100.png",
+        "jpg": "tick8s_white_square_logo_large_100x100.jpg",
+        "webp": "tick8s_white_square_logo_large_100x100.webp"
+      }
+    },
+    "thumbnail_small": {
+      "width": 90,
+      "height": 90,
+      "description": "Thumbnail image (small)",
+      "outputs": {
+        "png": "tick8s_white_thumbnail_small_90x90.png",
+        "jpg": "tick8s_white_thumbnail_small_90x90.jpg",
+        "webp": "tick8s_white_thumbnail_small_90x90.webp"
+      }
+    },
+    "thumbnail_large": {
+      "width": 300,
+      "height": 300,
+      "description": "Thumbnail image (large)",
+      "outputs": {
+        "png": "tick8s_white_thumbnail_large_300x300.png",
+        "jpg": "tick8s_white_thumbnail_large_300x300.jpg",
+        "webp": "tick8s_white_thumbnail_large_300x300.webp"
+      }
+    },
+    "social_icon_small": {
+      "width": 32,
+      "height": 32,
+      "description": "Social media icon (small)",
+      "outputs": {
+        "png": "tick8s_white_social_icon_small_32x32.png",
+        "jpg": "tick8s_white_social_icon_small_32x32.jpg",
+        "webp": "tick8s_white_social_icon_small_32x32.webp"
+      }
+    },
+    "social_icon_large": {
+      "width": 48,
+      "height": 48,
+      "description": "Social media icon (large)",
+      "outputs": {
+        "png": "tick8s_white_social_icon_large_48x48.png",
+        "jpg": "tick8s_white_social_icon_large_48x48.jpg",
+        "webp": "tick8s_white_social_icon_large_48x48.webp"
+      }
+    },
+    "rectangle_logo_small": {
+      "width": 160,
+      "height": 40,
+      "description": "Rectangle logo (small)",
+      "outputs": {
+        "png": "tick8s_white_rectangle_logo_small_160x40.png",
+        "jpg": "tick8s_white_rectangle_logo_small_160x40.jpg",
+        "webp": "tick8s_white_rectangle_logo_small_160x40.webp"
+      }
+    },
+    "rectangle_logo_large": {
+      "width": 400,
+      "height": 100,
+      "description": "Rectangle logo (large)",
+      "outputs": {
+        "png": "tick8s_white_rectangle_logo_large_400x100.png",
+        "jpg": "tick8s_white_rectangle_logo_large_400x100.jpg",
+        "webp": "tick8s_white_rectangle_logo_large_400x100.webp"
+      }
+    },
+    "website_banner_mobile": {
+      "width": 360,
+      "height": 120,
+      "description": "Website banner (mobile)",
+      "outputs": {
+        "png": "tick8s_white_website_banner_mobile_360x120.png",
+        "jpg": "tick8s_white_website_banner_mobile_360x120.jpg",
+        "webp": "tick8s_white_website_banner_mobile_360x120.webp"
+      }
+    },
+    "website_banner_desktop": {
+      "width": 1200,
+      "height": 400,
+      "description": "Website banner (desktop)",
+      "outputs": {
+        "png": "tick8s_white_website_banner_desktop_1200x400.png",
+        "jpg": "tick8s_white_website_banner_desktop_1200x400.jpg",
+        "webp": "tick8s_white_website_banner_desktop_1200x400.webp"
+      }
+    },
+    "lightbox_mobile": {
+      "width": 360,
+      "height": 640,
+      "description": "Lightbox image (mobile)",
+      "outputs": {
+        "png": "tick8s_white_lightbox_mobile_360x640.png",
+        "jpg": "tick8s_white_lightbox_mobile_360x640.jpg",
+        "webp": "tick8s_white_lightbox_mobile_360x640.webp"
+      }
+    },
+    "lightbox_desktop": {
+      "width": 1600,
+      "height": 500,
+      "description": "Lightbox image (desktop)",
+      "outputs": {
+        "png": "tick8s_white_lightbox_desktop_1600x500.png",
+        "jpg": "tick8s_white_lightbox_desktop_1600x500.jpg",
+        "webp": "tick8s_white_lightbox_desktop_1600x500.webp"
+      }
+    },
+    "blog_post_mobile": {
+      "width": 360,
+      "height": 240,
+      "description": "Blog post image (mobile)",
+      "outputs": {
+        "png": "tick8s_white_blog_post_mobile_360x240.png",
+        "jpg": "tick8s_white_blog_post_mobile_360x240.jpg",
+        "webp": "tick8s_white_blog_post_mobile_360x240.webp"
+      }
+    },
+    "blog_post_desktop": {
+      "width": 1200,
+      "height": 800,
+      "description": "Blog post image (desktop)",
+      "outputs": {
+        "png": "tick8s_white_blog_post_desktop_1200x800.png",
+        "jpg": "tick8s_white_blog_post_desktop_1200x800.jpg",
+        "webp": "tick8s_white_blog_post_desktop_1200x800.webp"
+      }
+    }
+  },
+  "favicon": {
+    "ico": "tick8s_white_favicon.ico",
+    "sizes": [
+      16,
+      32,
+      48
+    ]
+  }
+}

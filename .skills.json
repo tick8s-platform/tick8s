@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "skills": {
+    "anti-slop-antislop": {
+      "version": "1.0.8",
+      "installedAt": "2026-11-01T17:58:57.263Z",
+      "platform": "opencode"
+    },
+    "anti-slop-antislop-ui": {
+      "version": "1.0.1",
+      "installedAt": "2026-11-01T17:59:17.386Z",
+      "platform": "opencode"
+    },
+    "anti-slop-antislop-code": {
+      "version": "1.0.0",
+      "installedAt": "2026-11-01T17:59:28.268Z",
+      "platform": "opencode",
+      "contentHash": "23b92beca41b2978a2173d273e8378a3c8a3e32c2d7967c395dc834813ec9587"
+    },
+    "anti-slop-antislop-copywriting": {
+      "version": "1.0.0",
+      "installedAt": "2026-11-01T17:59:39.186Z",
+      "platform": "opencode",
+      "contentHash": "82477f31860cd31fcda4c7dd34f89d22e207b220cccdfee94faed905257ffb5d"
+    },
+    "anti-slop-antislop-layoutmobile": {
+      "version": "1.0.0",
+      "installedAt": "2026-11-01T17:59:50.492Z",
+      "platform": "opencode",
+      "contentHash": "789064618705070cca7a20f405338f7a312a9b6c50526f2c1d0bea2d8fccf283"
+    },
+    "anti-slop-antislop-human": {
+      "version": "1.0.2",
+      "installedAt": "2026-11-01T18:00:01.468Z",
+      "platform": "opencode"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+/* Fonts are self-hosted via next/font/google in the consuming Next.js app.
+   No external @import — zero render-blocking requests. */
+
+:root {
+  --tick8s-bg: #090d16;
+  --tick8s-accent: #00ffa3;
+  --tick8s-accent-hover: #1affad;
+  --tick8s-surface: rgba(14, 22, 36, 0.85);
+  --tick8s-surface-l2: rgba(22, 33, 54, 0.92);
+  --tick8s-surface-l3: rgba(9, 13, 22, 0.96);
+  --tick8s-border: rgba(255, 255, 255, 0.08);
+  --tick8s-text: #f0f4f8;
+  --tick8s-muted: #8b9bb4;
+  --tick8s-amber: #ffb800;
+  --tick8s-crimson: #ff3366;
+}
+
+.tick8s-glass-card {
+  background: var(--tick8s-surface);
+  border: 1px solid var(--tick8s-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  color: var(--tick8s-text);
+}
+
+.tick8s-glass-card[data-hover-glow] {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.tick8s-glass-card[data-hover-glow]:hover {
+  border-color: rgba(0, 255, 163, 0.35);
+  box-shadow: 0 0 24px rgba(0, 255, 163, 0.08);
+}
+
+.tick8s-display {
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+}
+
+.tick8s-tabular {
+  font-family: var(--font-jetbrains-mono, "JetBrains Mono"), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tick8s-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

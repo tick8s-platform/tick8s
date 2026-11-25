@@ -1,0 +1,37 @@
+{
+  "name": "@tick8s/web-consumer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build --turbopack",
+    "start": "next start",
+    "typecheck": "next typegen && tsc -p tsconfig.json --noEmit",
+    "lint": "eslint app components lib"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.9.23",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tick8s/crypto": "workspace:*",
+    "@tick8s/types": "workspace:*",
+    "@tick8s/ui": "workspace:*",
+    "agentation": "^3.1.2",
+    "dexie": "^4.4.7",
+    "lucide-react": "^1.68.0",
+    "next": "^16.4.4",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@tick8s/config-typescript": "workspace:*",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.7.3"
+  }
+}

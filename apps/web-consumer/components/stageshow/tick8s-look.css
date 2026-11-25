@@ -1,0 +1,60 @@
+/* Tick8's Cyber-Hyperlocal Look for Stageshow stages (references/looks.md) */
+.tick8s-ss-look .ss-stage {
+  --ss-well: #090d16;
+  --ss-canvas: #0b111e;
+  --ss-surface: #0e1624;
+  --ss-chrome: #121a2b;
+  --ss-raised: #162136;
+
+  --ss-ink-1: rgba(255, 255, 255, 0.04);
+  --ss-ink-2: rgba(255, 255, 255, 0.07);
+  --ss-ink-3: rgba(255, 255, 255, 0.1);
+  --ss-fill: #1b263b;
+  --ss-ink-4: rgba(255, 255, 255, 0.14);
+  --ss-ink-5: rgba(255, 255, 255, 0.2);
+
+  --ss-line: rgba(255, 255, 255, 0.08);
+  --ss-line-faint: rgba(255, 255, 255, 0.05);
+
+  --ss-text-strong: #f0f4f8;
+  --ss-text: #cbd5e1;
+  --ss-text-faint: #8b9bb4;
+
+  --ss-icon: #cbd5e1;
+  --ss-icon-faint: #64748b;
+
+  --ss-accent: #00ffa3;
+  --ss-accent-2: #00a3ff;
+  --ss-accent-soft: rgba(0, 255, 163, 0.14);
+  --ss-accent-text: #00ffa3;
+
+  --ss-success: #00ffa3;
+  --ss-success-soft: rgba(0, 255, 163, 0.14);
+  --ss-success-text: #00ffa3;
+
+  --ss-warning: #ffb800;
+  --ss-warning-soft: rgba(255, 184, 0, 0.14);
+  --ss-warning-text: #ffb800;
+
+  --ss-danger: #ff3366;
+  --ss-danger-soft: rgba(255, 51, 102, 0.14);
+  --ss-danger-text: #ff3366;
+
+  --ss-font: var(--font-inter, "Inter", system-ui, sans-serif);
+  --ss-mono: var(--font-jetbrains-mono, "JetBrains Mono", monospace);
+
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 8px;
+  --ss-radius-lg: 10px;
+  --ss-radius-window: 12px;
+  --ss-radius-pill: 999px;
+
+  --ss-shadow-hero:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 24px 48px -12px rgba(0, 0, 0, 0.78),
+    0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  --ss-shadow-satellite:
+    0 0 0 1px rgba(0, 255, 163, 0.25),
+    0 18px 36px -10px rgba(0, 0, 0, 0.85),
+    0 4px 12px -4px rgba(0, 0, 0, 0.6);
+}

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tick8s-void: #090d16;
+  --color-tick8s-mint: #00ffa3;
+  --color-tick8s-surface: rgba(14, 22, 36, 0.85);
+  --color-tick8s-surface-l2: rgba(22, 33, 54, 0.92);
+  --color-tick8s-surface-l3: rgba(9, 13, 22, 0.96);
+  --color-tick8s-border: rgba(255, 255, 255, 0.08);
+  --color-tick8s-text: #f0f4f8;
+  --color-tick8s-muted: #8b9bb4;
+  --color-tick8s-amber: #ffb800;
+  --color-tick8s-crimson: #ff3366;
+  --font-display: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  --font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), monospace;
+  --font-body: var(--font-inter, "Inter"), sans-serif;
+}

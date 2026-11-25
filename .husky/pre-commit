@@ -1,0 +1,4 @@
+pnpm audit:secrets --staged
+pnpm typecheck
+pnpm lint
+pnpm test

@@ -1,0 +1,428 @@
+/* Fonts are self-hosted via next/font/google in app/layout.tsx — zero external requests, zero FOUT. */
+:root {
+  /* High-contrast surfaces (100,000 lux sunlight mode) */
+  --paper: #ffffff;
+  --paper-ink: #000000;
+
+  --void: #090d16;
+  --surface: rgba(18, 26, 43, 0.75);
+  --surface-elevated: rgba(27, 38, 59, 0.9);
+  --card-glass: rgba(14, 22, 36, 0.85);
+  --mint: #00ffa3;
+  --mint-hover: #1affad;
+  --mint-soft: rgba(0, 255, 163, 0.12);
+  --amber: #ffb800;
+  --crimson: #ff3366;
+  --blue: #00a3ff;
+  --ink: #f0f4f8;
+  --secondary: #cbd5e1;
+  --muted: #8b9bb4;
+  --white: #ffffff;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-hover: rgba(255, 255, 255, 0.28);
+  --ghost-bg: rgba(18, 26, 43, 0.4);
+  --ghost-hover-bg: rgba(255, 255, 255, 0.04);
+
+  --font-headline: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  --font-display: var(--font-plus-jakarta, "Plus Jakarta Sans"), sans-serif;
+  --font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), monospace;
+  --font-body: var(--font-inter, "Inter"), sans-serif;
+
+  /* 4-tier surface elevation system */
+  --surface-l0: #090d16;                                     /* Void */
+  --surface-l1: rgba(14, 22, 36, 0.85);                      /* Cards */
+  --surface-l2: rgba(22, 33, 54, 0.92);                      /* Elevated, popovers */
+  --surface-l3: rgba(9, 13, 22, 0.96);                       /* Sticky navs, docks */
+
+  /* 45° chamfered silhouettes */
+  --chamfer: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  --chamfer-pill: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+::selection {
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+html {
+  background-color: var(--void);
+  color: var(--ink);
+  scroll-behavior: smooth;
+  font-size: 16px;
+  overflow-x: clip;
+  width: 100%;
+  scrollbar-color: rgba(255, 255, 255, 0.22) #10192b;
+  scrollbar-width: thin;
+}
+
+input,
+textarea {
+  caret-color: var(--mint);
+}
+
+button:disabled,
+input:disabled,
+[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--void);
+  color: var(--ink);
+  font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  width: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
+}
+
+input, select {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+/* Focus rings stay visible on chamfered geometry: the outline is drawn
+   inside the clip region so the 45° cut never swallows it entirely. */
+.chamfer-button:focus-visible,
+.chamfer-pill:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -4px;
+}
+
+.display {
+  font-family: var(--font-display), sans-serif;
+  text-wrap: balance;
+}
+
+.tabular {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.page-frame {
+  width: min(1240px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.section {
+  padding: 64px 0;
+}
+
+.section-heading {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* Hallmark Gate 54 & 67: Unslop eyebrow - human body face, untracked, sentence case */
+.eyebrow {
+  color: var(--muted);
+  font-family: var(--font-body), sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mint-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  background: var(--mint);
+  color: var(--void);
+  border: 0;
+  border-radius: 8px;
+  font-weight: 600;
+  font-family: var(--font-display), sans-serif;
+  transition: background 160ms ease, opacity 160ms ease;
+  white-space: nowrap;
+}
+
+.mint-button:hover {
+  background: var(--mint-hover);
+}
+
+.mint-button:active {
+  transform: scale(0.99);
+}
+
+.ghost-button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--ghost-bg);
+  backdrop-filter: blur(8px);
+  transition: border-color 160ms ease, background 160ms ease;
+  white-space: nowrap;
+}
+
+.ghost-button:hover {
+  border-color: var(--border-hover);
+  background: var(--ghost-hover-bg);
+}
+
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 12px;
+}
+
+.sticky-header-shell {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  background: var(--surface-l3, rgba(9, 13, 22, 0.96));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.site-main {
+  min-height: calc(100vh - 180px);
+  min-height: calc(100dvh - 180px);
+  overflow-x: clip;
+  width: 100%;
+}
+
+.page-top {
+  padding-top: 32px;
+}
+
+@media (max-width: 768px) {
+  .page-top {
+    padding-top: 16px !important;
+  }
+}
+
+.chamfer-button {
+  clip-path: var(--chamfer);
+}
+
+.chamfer-pill {
+  clip-path: var(--chamfer-pill);
+}
+
+.gpu-accelerate {
+  transform: translateZ(0);
+  will-change: transform, opacity;
+}
+
+.content-visibility-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 380px;
+}
+
+/* Touch Target Minimum (Fitts's Law 48px min) */
+.touch-target {
+  min-height: 48px;
+  min-width: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Safe area bottom dock helper */
+.safe-bottom-dock {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+/* 360px Bharat Base (Realme C-series, Redmi 9A) */
+@media (max-width: 374px) {
+  .page-frame {
+    width: calc(100% - 24px) !important;
+  }
+  .section {
+    padding: 36px 0;
+  }
+}
+
+/* Standard Mobile: 375px - 768px */
+@media (max-width: 768px) {
+  .page-frame {
+    width: calc(100% - 32px);
+  }
+  .section {
+    padding: 44px 0;
+  }
+  .hide-mobile {
+    display: none !important;
+  }
+  .show-mobile-flex {
+    display: flex !important;
+  }
+  .show-mobile-block {
+    display: block !important;
+  }
+}
+
+@media (min-width: 769px) {
+  .show-mobile-flex,
+  .show-mobile-block {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Stageshow Motion & Retained-Slot Skeleton Primitives
+   ========================================================================== */
+:root {
+  --ease-house: cubic-bezier(0.45, 0, 0.1, 1);
+  --ease-settle: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --ease-uikit: cubic-bezier(0.3, 0.75, 0.1, 1);
+}
+
+/* GPU-composited faint shimmer (Stageshow examples/loading pattern) */
+@keyframes tick8s-shimmer-slide {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes tick8s-slot-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tick8s-sk-bar {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tick8s-sk-bar--amber {
+  background: rgba(255, 184, 0, 0.14);
+}
+
+.tick8s-sk-bar--mint {
+  background: rgba(0, 255, 163, 0.12);
+}
+
+.tick8s-sk-bar--surface {
+  background: rgba(18, 26, 43, 0.78);
+}
+
+.tick8s-sk-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(0, 255, 163, 0.09) 52%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: tick8s-shimmer-slide 1.65s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Retained grid cell: skeleton bar & real content occupy 1 / 1 so nothing shifts */
+.tick8s-slot {
+  display: grid;
+  align-items: center;
+}
+
+.tick8s-slot > * {
+  grid-area: 1 / 1;
+}
+
+.tick8s-slot .tick8s-slot-sk {
+  transition: opacity 280ms ease;
+}
+
+.tick8s-slot .tick8s-slot-real {
+  opacity: 0;
+  transition: opacity 360ms ease 60ms;
+}
+
+.tick8s-slot[data-ready="true"] .tick8s-slot-sk {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tick8s-slot[data-ready="true"] .tick8s-slot-real {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick8s-sk-bar::after {
+    animation: none;
+    display: none;
+  }
+  .tick8s-slot .tick8s-slot-sk,
+  .tick8s-slot .tick8s-slot-real {
+    transition: none;
+  }
+}

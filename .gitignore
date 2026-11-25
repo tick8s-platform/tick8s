@@ -48,3 +48,6 @@ coverage/
 .turbo
 .vercel
 .cache
+*.db
+*.sqlite
+test-results/

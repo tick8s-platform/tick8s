@@ -1,10 +1,19 @@
 {
   "name": "tick8s",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Tick8's hyperlocal event ticketing platform",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "dev": "turbo run dev",
+    "format": "prettier --write packages scripts *.json *.yaml *.mjs",
+    "format:check": "prettier --check packages scripts *.json *.yaml *.mjs",
+    "audit:secrets": "node scripts/scan-secrets.mjs",
+    "verify:migrations": "node scripts/verify-migrations.mjs",
+    "prepare": "husky"
   },
   "repository": {
     "type": "git",
@@ -13,12 +22,22 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
   "bugs": {
     "url": "https://github.com/tick8s-platform/tick8s/issues"
   },
   "homepage": "https://github.com/tick8s-platform/tick8s#readme",
   "devDependencies": {
-    "agentation": "^3.1.2"
+    "agentation": "^3.1.2",
+    "turbo": "^2.11.10",
+    "typescript": "^5.7.3",
+    "husky": "^9.1.7",
+    "prettier": "^3.6.2",
+    "eslint": "^9.39.5",
+    "@eslint/js": "^9.39.5",
+    "typescript-eslint": "^8.46.0"
   }
 }

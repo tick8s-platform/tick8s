@@ -14,7 +14,7 @@ import {
 } from "@tick8s/types";
 import { z } from "zod";
 import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from "fastify";
-import { withDbTransaction } from "../services/ticket-minting.js";
+import { resolveOrCreateDbUser, withDbTransaction } from "../services/ticket-minting.js";
 
 interface MembershipContext {
   dbUserId: string;
@@ -34,10 +34,7 @@ async function resolveDbUserAndEmail(
     `SELECT id, email FROM public.users WHERE clerk_user_id = $1 LIMIT 1`,
     [request.user.id],
   );
-  const dbUser = userRes.rows[0];
-  if (!dbUser) {
-    throw Object.assign(new Error("User profile not synchronized"), { statusCode: 403 });
-  }
+  const dbUser = userRes.rows[0] ?? (await resolveOrCreateDbUser(fastify.db, request.user));
   const email = request.user.email ?? (dbUser.email ? dbUser.email.toLowerCase() : null);
   if (request.user.email && !dbUser.email) {
     await fastify.db.query(

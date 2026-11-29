@@ -1,0 +1,31 @@
+/.git
+/.agents
+/.claude
+/.hallmark
+/.taste-skill
+/node_modules
+**/node_modules
+/.next
+**/.next
+/dist
+**/dist
+/.turbo
+**/.turbo
+/.vercel
+.env
+.env.*
+!.env.example
+/.mcp.json
+/env vars.txt
+/context-files
+/Design Assets
+/Design Reference
+/Dashboard Reference
+/Host your Event
+/Social Media Icons
+/cards
+/city icons
+/logo
+/yogesh_creatives 100 Skills-20261124T153556Z-1-001
+/*.mp4
+/*.zip

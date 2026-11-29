@@ -2,28 +2,59 @@ import Image from "next/image";
 import Link from "next/link";
 import { AppQrCode } from "./app-qr-code";
 
-const SOCIAL_LINKS = [
-  { code: "ig", label: "Instagram", href: "https://instagram.com" },
-  { code: "x", label: "X", href: "https://x.com" },
-  { code: "yt", label: "YouTube", href: "https://youtube.com" },
-  { code: "tg", label: "Telegram", href: "https://t.me" },
-] as const;
+interface SocialLink {
+  id: string;
+  label: string;
+  href: string;
+  icon: string;
+  /** Scales icons with transparent outer margins so every circular badge has the same visual weight. */
+  scale?: number;
+}
+
+const SOCIAL_LINKS: readonly SocialLink[] = [
+  {
+    id: "instagram",
+    label: "Instagram",
+    href: "https://instagram.com",
+    icon: "/assets/social/instagram.png",
+    scale: 1.13,
+  },
+  {
+    id: "x",
+    label: "X",
+    href: "https://x.com",
+    icon: "/assets/social/x.png",
+  },
+  {
+    id: "youtube",
+    label: "YouTube",
+    href: "https://youtube.com",
+    icon: "/assets/social/youtube.png",
+  },
+  {
+    id: "reddit",
+    label: "Reddit",
+    href: "https://reddit.com",
+    icon: "/assets/social/reddit.png",
+  },
+];
 
 export function DiscoveryFooter() {
   return (
     <footer
+      className="t8-site-footer"
       style={{
         borderTop: "1px solid var(--border)",
         marginTop: 64,
         background: "var(--void)",
       }}
     >
-      <div className="page-frame" style={{ padding: "64px 0 32px" }}>
+      <div className="page-frame footer-frame-inner" style={{ padding: "64px 0 32px" }}>
         {/* Main 5-Column Grid */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1.6fr 1fr 1fr 1.2fr 1.6fr",
+            gridTemplateColumns: "1.9fr 1fr 1fr 1.1fr 1.5fr",
             gap: 32,
           }}
           className="footer-grid-layout"
@@ -49,32 +80,31 @@ export function DiscoveryFooter() {
               />
             </Link>
 
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="footer-social-list">
               {SOCIAL_LINKS.map((social) => (
                 <a
-                  key={social.code}
+                  key={social.id}
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 6,
-                    background: "var(--surface)",
-                    border: "1px solid var(--border)",
-                    color: "var(--muted)",
-                    display: "grid",
-                    placeItems: "center",
-                    fontFamily: "var(--font-mono, monospace)",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textDecoration: "none",
-                    transition: "border-color 150ms ease, color 150ms ease, background 150ms ease",
-                  }}
                   className="footer-social-btn"
-                  aria-label={`Tick8s on ${social.label}`}
+                  aria-label={`Tick8's on ${social.label}`}
+                  title={social.label}
                 >
-                  {social.code}
+                  <Image
+                    src={social.icon}
+                    alt=""
+                    width={22}
+                    height={22}
+                    aria-hidden="true"
+                    style={{
+                      width: 22,
+                      height: 22,
+                      objectFit: "contain",
+                      display: "block",
+                      transform: social.scale ? `scale(${social.scale})` : undefined,
+                    }}
+                  />
                 </a>
               ))}
             </div>
@@ -115,13 +145,16 @@ export function DiscoveryFooter() {
             </h3>
             <div style={{ display: "grid", gap: 10 }}>
               <Link
-                href="/help#organizers"
+                href="/host"
                 style={{ color: "var(--mint)", fontWeight: 500 }}
                 className="footer-nav-link"
               >
                 List your events
               </Link>
-              <Link href="/tickets" className="footer-nav-link">Offline pass vault</Link>
+              <Link href="/host/dashboard" className="footer-nav-link">
+                Host Dashboard
+              </Link>
+              <Link href="/profile?tab=orders" className="footer-nav-link">Offline pass vault</Link>
               <Link href="/help#media-kit" className="footer-nav-link">Media kit</Link>
             </div>
           </div>
@@ -149,7 +182,7 @@ export function DiscoveryFooter() {
             </div>
           </div>
 
-          {/* Column 5: Download App Card */}
+          {/* Column 5: Download App Card (Desktop QR, Mobile Direct Vault Shortcut) */}
           <div>
             <h3
               className="display"
@@ -160,44 +193,61 @@ export function DiscoveryFooter() {
                 marginBottom: 16,
               }}
             >
-              Download App
+              Offline Pass Vault
             </h3>
 
-            <div
-              style={{
-                background: "var(--card-glass)",
-                border: "1px solid var(--border-strong)",
-                borderRadius: 12,
-                padding: "16px 18px",
-                display: "flex",
-                gap: 14,
-                alignItems: "center",
-              }}
-            >
-              <AppQrCode value="https://tick8s.in/app" />
+            <div className="footer-qr-desktop">
+              <div
+                style={{
+                  background: "var(--card-glass)",
+                  border: "1px solid var(--border-strong)",
+                  borderRadius: 12,
+                  padding: "16px 18px",
+                  display: "flex",
+                  gap: 14,
+                  alignItems: "center",
+                }}
+              >
+                <AppQrCode value="https://tick8s.in/app" />
 
-              <div>
-                <div
-                  className="display"
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: "var(--ink)",
-                    marginBottom: 2,
-                  }}
-                >
-                  Scan to download
-                </div>
-                <div style={{ fontSize: 11, color: "var(--muted)" }}>
-                  Offline QR wallet on iOS &amp; Android
+                <div>
+                  <div
+                    className="display"
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: "var(--ink)",
+                      marginBottom: 2,
+                    }}
+                  >
+                    Scan to download
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--muted)" }}>
+                    Offline QR wallet on iOS &amp; Android
+                  </div>
                 </div>
               </div>
             </div>
+
+            <Link href="/profile?tab=orders" className="footer-mobile-vault-card">
+              <div>
+                <div className="display" style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>
+                  Open 0 kbps Pass Vault
+                </div>
+                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                  Access cached Ed25519 QR gate passes offline
+                </div>
+              </div>
+              <span className="tabular" style={{ fontSize: 12, fontWeight: 700, color: "var(--mint)" }}>
+                Open
+              </span>
+            </Link>
           </div>
         </div>
 
         {/* Legal & Copyright Bottom Strip */}
         <div
+          className="footer-legal-strip"
           style={{
             marginTop: 48,
             paddingTop: 24,
@@ -218,7 +268,7 @@ export function DiscoveryFooter() {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 20 }}>
+          <div className="footer-legal-links">
             <Link href="/terms" className="footer-nav-link">Terms &amp; Conditions</Link>
             <Link
               href="/privacy"
@@ -232,18 +282,53 @@ export function DiscoveryFooter() {
       </div>
 
       <style>{`
-        .footer-social-btn:hover {
-          background: rgba(27, 38, 59, 0.95) !important;
-          border-color: rgba(255, 255, 255, 0.25) !important;
-          color: #FFFFFF !important;
+        .footer-qr-desktop {
+          display: block;
+        }
+        .footer-mobile-vault-card {
+          display: none;
+        }
+        .footer-legal-links {
+          display: flex;
+          gap: 20px;
+          flex-wrap: wrap;
+        }
+        .footer-social-list {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+        }
+        .footer-social-btn {
+          width: 40px;
+          height: 40px;
+          border-radius: 8px;
+          background: #121a2b;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          display: grid;
+          place-items: center;
+          overflow: hidden;
+          text-decoration: none;
+          transition:
+            border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+            background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+            transform 120ms cubic-bezier(0.2, 0, 0, 1);
+        }
+        @media (hover: hover) and (pointer: fine) {
+          .footer-social-btn:hover {
+            background: #1b263b;
+            border-color: rgba(0, 255, 163, 0.42);
+          }
+          .footer-nav-link:hover {
+            color: #FFFFFF !important;
+          }
+        }
+        .footer-social-btn:active {
+          transform: scale(0.96);
         }
         .footer-nav-link {
           font-size: 13px;
           color: #94A3B8;
-          transition: color 150ms ease;
-        }
-        .footer-nav-link:hover {
-          color: #FFFFFF !important;
+          transition: color 150ms cubic-bezier(0.2, 0, 0, 1);
         }
         @media (max-width: 1024px) {
           .footer-grid-layout {
@@ -253,10 +338,63 @@ export function DiscoveryFooter() {
             grid-column: 1 / -1;
           }
         }
+        @media (max-width: 768px) {
+          .t8-site-footer {
+            margin-top: 32px !important;
+          }
+          .footer-frame-inner {
+            padding: 36px 0 24px !important;
+          }
+          .footer-qr-desktop {
+            display: none;
+          }
+          .footer-mobile-vault-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 56px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #0e1624;
+            border: 1px solid rgba(0, 255, 163, 0.25);
+            text-decoration: none;
+          }
+          .footer-nav-link {
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            font-size: 14px;
+          }
+          .footer-legal-strip {
+            margin-top: 28px !important;
+            padding-top: 20px !important;
+          }
+          .footer-social-list {
+            gap: 8px;
+          }
+          .footer-social-btn {
+            width: 44px;
+            height: 44px;
+          }
+        }
         @media (max-width: 640px) {
           .footer-grid-layout {
             grid-template-columns: 1fr !important;
             gap: 24px;
+          }
+        }
+        @media (max-width: 430px) {
+          .footer-social-list {
+            gap: 10px;
+            max-width: 240px;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .footer-social-btn,
+          .footer-nav-link {
+            transition: none !important;
+            transform: none !important;
           }
         }
       `}</style>

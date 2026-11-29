@@ -4,18 +4,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Show, UserButton } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 import {
   MapPin,
   CaretDown,
-  Lightning,
   MagnifyingGlass,
-  Ticket,
   User,
+  X,
 } from "@phosphor-icons/react";
 import KbdInputGroup from "@/components/ui/kbd-input-group";
 import { LocationSelectorModal } from "@/components/location-selector-modal";
+import {
+  HamburgerMenuButton,
+  HamburgerMenuDrawer,
+} from "@/components/hamburger-menu-drawer";
 import { DISTRICTS, useDistrict } from "@/lib/district-context";
+import { usePreferences } from "@/lib/preferences-context";
+import { buildSignInUrl, useClerkSession } from "@/lib/clerk-session-context";
 
 export function DiscoveryNavbar({
   clerkEnabled = false,
@@ -25,14 +30,38 @@ export function DiscoveryNavbar({
   const router = useRouter();
   const pathname = usePathname();
   const { district, setDistrict } = useDistrict();
+  const { copy } = usePreferences();
+  const session = useClerkSession();
+  const firstName = (session.firstName || session.fullName || "")
+    .trim()
+    .split(/\s+/)[0];
   const activeDistrictMeta =
     DISTRICTS.find((d) => d.name.toLowerCase() === district.toLowerCase()) ??
     DISTRICTS[0];
   const [districtModalOpen, setDistrictModalOpen] = useState(false);
+  const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  const [mobileSearchQuery, setMobileSearchQuery] = useState("");
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const desktopMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const activeMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileSearchRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => setPortalReady(true), []);
+
+  function handleMobileSearchSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = mobileSearchQuery.trim();
+    const params = new URLSearchParams();
+    if (trimmed) params.set("q", trimmed);
+    if (pathname.startsWith("/search") && district) {
+      params.set("district", district);
+    }
+    const qs = params.toString();
+    router.push(qs ? `/search?${qs}` : "/search");
+    mobileSearchRef.current?.blur();
+  }
 
   useEffect(() => {
     if (!districtModalOpen) return;
@@ -128,43 +157,31 @@ export function DiscoveryNavbar({
             </div>
 
             <nav className="desktop-nav-actions" aria-label="Main navigation">
-              <Link
-                href="/help#organizers"
-                aria-label="Host an event on tick8's"
-                className={`desktop-host-link ${
-                  pathname.startsWith("/help") ? "desktop-host-link-active" : ""
-                }`}
-              >
-                Host an Event
-              </Link>
-
-              <Link
-                href="/search"
-                aria-label="Browse events and book tickets"
-                className="desktop-book-btn chamfer-pill"
-              >
-                <span>Book Tickets</span>
-                <Lightning size={15} weight="fill" aria-hidden="true" />
-              </Link>
-
               {clerkEnabled ? (
                 <>
                   <Show when="signed-in">
-                    <UserButton
-                      appearance={{
-                        elements: {
-                          avatarBox: "w-9 h-9 border border-white/15",
-                        },
-                      }}
+                    <Link
+                      href="/profile"
+                      aria-label="Open your profile and account"
+                      className={`desktop-account-btn ${
+                        pathname.startsWith("/profile") ? "desktop-account-active" : ""
+                      }`}
                     >
-                      <UserButton.MenuItems>
-                        <UserButton.Link
-                          label="My Passes & GST Invoices"
-                          labelIcon={<Ticket size={14} weight="bold" />}
-                          href="/profile"
-                        />
-                      </UserButton.MenuItems>
-                    </UserButton>
+                      <Image
+                        src={session.avatarUrl || "/assets/brand/user_avatar.png"}
+                        width={22}
+                        height={22}
+                        alt=""
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: "50%",
+                          objectFit: "cover",
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span>{firstName ? `Hi, ${firstName}` : "Account"}</span>
+                    </Link>
                   </Show>
                   <Show when="signed-out">
                     <Link
@@ -182,95 +199,202 @@ export function DiscoveryNavbar({
                   </Show>
                 </>
               ) : (
-                <Link
-                  href="/profile"
-                  aria-label="Open your account and receipts"
-                  className={`desktop-account-btn ${
-                    pathname.startsWith("/profile") ? "desktop-account-active" : ""
-                  }`}
-                >
-                  <User size={15} weight="bold" style={{ color: "var(--mint)" }} />
-                  <span>Account</span>
-                </Link>
-              )}
-            </nav>
+                  <Link
+                    href="/profile"
+                    aria-label="Open your account and receipts"
+                    className={`desktop-account-btn ${
+                      pathname.startsWith("/profile") ? "desktop-account-active" : ""
+                    }`}
+                  >
+                    <User size={15} weight="bold" style={{ color: "var(--mint)" }} />
+                    <span>Account</span>
+                  </Link>
+                )}
+
+                <HamburgerMenuButton
+                  open={menuDrawerOpen}
+                  variant="desktop"
+                  label={copy.menuButton}
+                  buttonRef={desktopMenuBtnRef}
+                  onClick={() => {
+                    activeMenuTriggerRef.current = desktopMenuBtnRef.current;
+                    setMenuDrawerOpen((v) => !v);
+                  }}
+                />
+              </nav>
+            </div>
           </div>
-        </div>
 
         {/* ================= MOBILE NAVBAR (< 768px) ================= */}
         <div className="mobile-navbar-inner">
-          <Link href="/" aria-label="tick8's home" className="mobile-brand-link">
-            <Image
-              src="/assets/brand/logo-teal.svg"
-              width={88}
-              height={32}
-              alt="tick8's"
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-                objectPosition: "left center",
-              }}
-              priority
-            />
-          </Link>
+          <div className="mobile-top-row">
+            <div className="mobile-left-cluster">
+              <Link href="/" aria-label="tick8's home" className="mobile-brand-link">
+                <Image
+                  src="/assets/brand/logo-teal.svg"
+                  width={72}
+                  height={26}
+                  alt="tick8's"
+                  style={{
+                    width: "100%",
+                    height: "26px",
+                    objectFit: "contain",
+                    objectPosition: "left center",
+                  }}
+                  priority
+                />
+              </Link>
 
-          <button
-            type="button"
-            className="mobile-location-pill"
-            aria-label={`Change district, currently ${district}, Bihar`}
-            aria-haspopup="dialog"
-            aria-expanded={districtModalOpen}
-            onClick={(e) => {
-              lastTriggerRef.current = e.currentTarget;
-              setDistrictModalOpen(true);
-            }}
-          >
-            <MapPin size={14} weight="fill" className="mobile-pin-icon" />
-            <span className="mobile-pin-text">{district}</span>
-          </button>
+              <span className="mobile-nav-divider" aria-hidden="true" />
 
-          <div className="mobile-right-actions">
-            <Link
-              href="/search"
-              className={`mobile-icon-btn ${
-                pathname.startsWith("/search") ? "mobile-icon-active" : ""
-              }`}
-              aria-label="Search events"
-            >
-              <MagnifyingGlass size={19} weight="bold" />
-            </Link>
+              <button
+                type="button"
+                className="mobile-location-btn"
+                aria-label={`Change district, currently ${district}, Bihar`}
+                aria-haspopup="dialog"
+                aria-expanded={districtModalOpen}
+                onClick={(e) => {
+                  lastTriggerRef.current = e.currentTarget;
+                  setDistrictModalOpen(true);
+                }}
+              >
+                <MapPin size={17} weight="fill" className="mobile-pin-icon" aria-hidden="true" />
+                <span className="mobile-location-stack">
+                  <span className="mobile-location-title-row">
+                    <span className="mobile-pin-text">{district}</span>
+                    <CaretDown size={11} weight="bold" className="mobile-pin-caret" aria-hidden="true" />
+                  </span>
+                  <span className="mobile-pin-sub">
+                    {activeDistrictMeta.note}, Bihar
+                  </span>
+                </span>
+              </button>
+            </div>
 
-            <Link
-              href="/tickets"
-              className={`mobile-icon-btn ${
-                pathname.startsWith("/tickets") ? "mobile-icon-active" : ""
-              }`}
-              aria-label="My passes"
-            >
-              <Ticket size={19} weight="bold" style={{ color: "var(--mint)" }} />
-            </Link>
+            <div className="mobile-right-actions">
+              {clerkEnabled ? (
+                <>
+                  <Show when="signed-in">
+                    <Link
+                      href="/profile"
+                      aria-label="Open your profile and account"
+                      className={`mobile-avatar-btn ${
+                        pathname.startsWith("/profile") ? "is-active" : ""
+                      }`}
+                    >
+                      <span className="mobile-avatar-circle">
+                        <Image
+                          src={session.avatarUrl || "/assets/brand/user_avatar.png"}
+                          width={34}
+                          height={34}
+                          alt=""
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                          }}
+                        />
+                      </span>
+                    </Link>
+                  </Show>
+                  <Show when="signed-out">
+                    <Link
+                      href={buildSignInUrl(pathname && pathname !== "/" ? pathname : undefined)}
+                      aria-label="Sign in to your account"
+                      className="mobile-avatar-btn"
+                    >
+                      <span className="mobile-avatar-circle is-guest">
+                        <User size={17} weight="bold" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </Show>
+                </>
+              ) : (
+                <Link
+                  href="/profile"
+                  aria-label="Open your account and receipts"
+                  className={`mobile-avatar-btn ${
+                    pathname.startsWith("/profile") ? "is-active" : ""
+                  }`}
+                >
+                  <span className="mobile-avatar-circle is-guest">
+                    <User size={17} weight="bold" aria-hidden="true" />
+                  </span>
+                </Link>
+              )}
 
-            <Link
-              href="/profile"
-              className={`mobile-icon-btn ${
-                pathname.startsWith("/profile") ? "mobile-icon-active" : ""
-              }`}
-              aria-label="Your profile and orders"
-            >
-              <User size={19} weight="bold" />
-            </Link>
+              <HamburgerMenuButton
+                open={menuDrawerOpen}
+                variant="mobile"
+                label={copy.menuButton}
+                buttonRef={mobileMenuBtnRef}
+                onClick={() => {
+                  activeMenuTriggerRef.current = mobileMenuBtnRef.current;
+                  setMenuDrawerOpen((v) => !v);
+                }}
+              />
+            </div>
           </div>
+
+          <form
+            role="search"
+            onSubmit={handleMobileSearchSubmit}
+            className="mobile-search-form"
+            autoComplete="off"
+          >
+            <MagnifyingGlass
+              size={17}
+              weight="bold"
+              className="mobile-search-icon"
+              aria-hidden="true"
+            />
+            <input
+              ref={mobileSearchRef}
+              type="search"
+              inputMode="search"
+              value={mobileSearchQuery}
+              onChange={(e) => setMobileSearchQuery(e.target.value)}
+              placeholder="Search events, artists, or venues..."
+              aria-label="Search events, artists, or venues"
+              className="mobile-search-input"
+              suppressHydrationWarning
+            />
+            {mobileSearchQuery.length > 0 && (
+              <button
+                type="button"
+                className="mobile-search-clear"
+                aria-label="Clear search query"
+                onClick={() => {
+                  setMobileSearchQuery("");
+                  mobileSearchRef.current?.focus();
+                }}
+              >
+                <X size={14} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+          </form>
         </div>
       </header>
 
       {portalReady && (
-        <LocationSelectorModal
-          open={districtModalOpen}
-          activeDistrict={district}
-          onSelectDistrict={chooseDistrict}
-          onClose={closeModals}
-        />
+        <>
+          <LocationSelectorModal
+            open={districtModalOpen}
+            activeDistrict={district}
+            onSelectDistrict={chooseDistrict}
+            onClose={closeModals}
+          />
+          <HamburgerMenuDrawer
+            open={menuDrawerOpen}
+            onClose={() => setMenuDrawerOpen(false)}
+            onOpenLocationModal={() => {
+              lastTriggerRef.current = activeMenuTriggerRef.current;
+              setDistrictModalOpen(true);
+            }}
+            triggerRef={activeMenuTriggerRef}
+            clerkEnabled={clerkEnabled}
+          />
+        </>
       )}
 
       <style>{`
@@ -368,7 +492,7 @@ export function DiscoveryNavbar({
         }
 
         .desktop-center-search {
-          flex: 0 1 380px;
+          flex: 1 1 auto;
           min-width: 220px;
           display: flex;
           align-items: center;
@@ -377,73 +501,19 @@ export function DiscoveryNavbar({
         .desktop-nav-actions {
           display: flex;
           align-items: center;
-          gap: 14px;
+          gap: 12px;
           flex-shrink: 0;
-        }
-
-        .desktop-host-link {
-          height: 40px;
-          padding: 0 8px;
-          border-radius: 6px;
-          color: var(--muted, #8b9bb4);
-          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-          font-size: 13.5px;
-          font-weight: 600;
-          display: inline-flex;
-          align-items: center;
-          flex-shrink: 0;
-          white-space: nowrap;
-          text-decoration: none;
-          transition: color 150ms ease;
-        }
-
-        .desktop-host-link:hover,
-        .desktop-host-link-active {
-          color: #f0f4f8;
-        }
-
-        .desktop-book-btn {
-          height: 42px;
-          padding: 0 18px;
-          background: var(--mint, #00ffa3);
-          color: var(--void, #090d16);
-          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-          font-size: 13.5px;
-          font-weight: 700;
-          letter-spacing: -0.01em;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 7px;
-          flex-shrink: 0;
-          white-space: nowrap;
-          text-decoration: none;
-          cursor: pointer;
-          transition: background 160ms ease, transform 120ms ease;
-        }
-
-        .desktop-book-btn:hover {
-          background: var(--mint-hover, #1affad);
-        }
-
-        .desktop-book-btn:active {
-          transform: scale(0.98);
-        }
-
-        .desktop-book-btn:focus-visible {
-          outline: 2px solid var(--void, #090d16);
-          outline-offset: -4px;
         }
 
         .desktop-account-btn {
-          height: 40px;
+          min-height: 44px;
           padding: 0 14px;
           border-radius: 8px;
-          background: rgba(18, 26, 43, 0.72);
+          background: #121a2b;
           border: 1px solid rgba(255, 255, 255, 0.12);
           color: #F0F4F8;
           font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-          font-size: 13px;
+          font-size: 13.5px;
           font-weight: 600;
           display: inline-flex;
           align-items: center;
@@ -451,7 +521,7 @@ export function DiscoveryNavbar({
           flex-shrink: 0;
           text-decoration: none;
           cursor: pointer;
-          transition: border-color 150ms ease, background 150ms ease;
+          transition: border-color 150ms ease, background-color 150ms ease;
         }
 
         .desktop-account-btn:hover,
@@ -459,6 +529,72 @@ export function DiscoveryNavbar({
           border-color: rgba(0, 255, 163, 0.5);
           background: rgba(0, 255, 163, 0.1);
           color: #FFFFFF;
+        }
+
+        .t8-hamburger-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          min-height: 44px;
+          min-width: 44px;
+          padding: 0 12px;
+          border-radius: 8px;
+          background: transparent;
+          border: 1px solid transparent;
+          color: var(--muted, #8b9bb4);
+          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          flex-shrink: 0;
+          touch-action: manipulation;
+          transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+        }
+
+        .t8-hamburger-btn:hover,
+        .t8-hamburger-btn:focus-visible,
+        .t8-hamburger-btn.is-open {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        .t8-hamburger-bars {
+          width: 17px;
+          height: 13px;
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          flex-shrink: 0;
+        }
+
+        .t8-bar {
+          display: block;
+          width: 100%;
+          height: 2px;
+          border-radius: 2px;
+          background: currentColor;
+          transform-origin: center;
+          transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, width 200ms ease;
+        }
+
+        .t8-bar-2 {
+          width: 72%;
+          align-self: flex-end;
+        }
+
+        .t8-hamburger-btn.is-open .t8-bar-1 {
+          transform: translateY(5.5px) rotate(45deg);
+        }
+
+        .t8-hamburger-btn.is-open .t8-bar-2 {
+          opacity: 0;
+          width: 100%;
+        }
+
+        .t8-hamburger-btn.is-open .t8-bar-3 {
+          transform: translateY(-5.5px) rotate(-45deg);
         }
 
         .mobile-navbar-inner {
@@ -482,67 +618,86 @@ export function DiscoveryNavbar({
           .desktop-nav-actions {
             gap: 8px;
           }
-          .desktop-host-link {
-            padding: 0 6px;
-            font-size: 13px;
-          }
-          .desktop-book-btn {
-            height: 40px;
-            padding: 0 14px;
-            font-size: 13px;
-          }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .desktop-host-link,
-          .desktop-book-btn,
-          .desktop-account-btn {
+          .desktop-account-btn,
+          .t8-hamburger-btn,
+          .t8-bar {
             transition: none;
-          }
-          .desktop-book-btn:active {
-            transform: none;
           }
         }
 
         @media (max-width: 768px) {
+          .site-header {
+            border-bottom: 0;
+          }
+
           .desktop-navbar-inner {
             display: none !important;
           }
 
           .mobile-navbar-inner {
             display: flex !important;
-            align-items: center;
-            justify-content: space-between;
+            flex-direction: column;
             width: 100%;
-            min-height: 60px;
-            padding: 6px 12px;
+            padding: max(6px, env(safe-area-inset-top, 0px)) 14px 10px;
             gap: 8px;
           }
 
+          .mobile-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 46px;
+          }
+
+          .mobile-left-cluster {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+          }
+
           .mobile-brand-link {
-            width: 82px;
-            height: 28px;
+            width: 68px;
+            min-height: 44px;
             display: flex;
             align-items: center;
             flex-shrink: 0;
           }
 
-          .mobile-location-pill {
+          .mobile-nav-divider {
+            width: 1px;
+            height: 22px;
+            background: rgba(255, 255, 255, 0.12);
+            flex-shrink: 0;
+          }
+
+          .mobile-location-btn {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            background: rgba(18, 26, 43, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            gap: 7px;
+            background: transparent;
+            border: 0;
             border-radius: 8px;
-            padding: 6px 12px;
-            min-height: 48px;
-            color: #FFFFFF;
+            padding: 4px 6px 4px 2px;
+            min-height: 44px;
+            min-width: 0;
+            max-width: 100%;
+            color: #F0F4F8;
             cursor: pointer;
-            font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-            font-size: 12.5px;
-            font-weight: 600;
+            text-align: left;
             touch-action: manipulation;
             user-select: none;
+            transition: background-color 140ms ease;
+          }
+
+          .mobile-location-btn:hover,
+          .mobile-location-btn:active {
+            background: rgba(255, 255, 255, 0.05);
           }
 
           .mobile-pin-icon {
@@ -550,38 +705,195 @@ export function DiscoveryNavbar({
             flex-shrink: 0;
           }
 
+          .mobile-location-stack {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            line-height: 1.18;
+          }
+
+          .mobile-location-title-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+          }
+
           .mobile-pin-text {
+            font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+            font-size: 14.5px;
+            font-weight: 700;
             color: #F0F4F8;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.015em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .mobile-pin-caret {
+            color: #8B9BB4;
+            flex-shrink: 0;
+          }
+
+          .mobile-pin-sub {
+            font-family: var(--font-body, "Inter", sans-serif);
+            font-size: 11px;
+            font-weight: 400;
+            color: #8B9BB4;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
           }
 
           .mobile-right-actions {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 2px;
             flex-shrink: 0;
           }
 
-          .mobile-icon-btn {
-            width: 48px;
-            height: 48px;
-            display: flex;
+          .mobile-avatar-btn {
+            width: 44px;
+            height: 44px;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            color: #F0F4F8;
-            background: rgba(18, 26, 43, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 8px;
+            border-radius: 999px;
             touch-action: manipulation;
-            transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+            text-decoration: none;
           }
 
-          .mobile-icon-btn:hover,
-          .mobile-icon-btn:focus-visible,
-          .mobile-icon-active {
-            border-color: rgba(0, 255, 163, 0.5);
-            background: rgba(0, 255, 163, 0.1);
-            color: #FFFFFF;
+          .mobile-avatar-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #121a2b;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #F0F4F8;
+            transition: border-color 150ms ease, background-color 150ms ease;
+          }
+
+          .mobile-avatar-btn.is-active .mobile-avatar-circle,
+          .mobile-avatar-btn:hover .mobile-avatar-circle {
+            border-color: var(--mint, #00FFA3);
+            background: rgba(0, 255, 163, 0.12);
+          }
+
+          .t8-hamburger-mobile {
+            min-height: 44px;
+            min-width: 44px;
+            padding: 0 8px;
+            gap: 6px;
+            font-size: 12.5px;
+            border-radius: 8px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: #CBD5E1;
+          }
+
+          .t8-hamburger-mobile:hover,
+          .t8-hamburger-mobile:focus-visible,
+          .t8-hamburger-mobile.is-open {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.06);
+          }
+
+          .mobile-search-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            height: 44px;
+            padding: 0 4px 0 12px;
+            border-radius: 10px;
+            background: #121a2b;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+          }
+
+          .mobile-search-form:focus-within {
+            border-color: var(--mint, #00FFA3);
+            box-shadow: 0 0 0 3px rgba(0, 255, 163, 0.14);
+          }
+
+          .mobile-search-icon {
+            color: #8B9BB4;
+            flex-shrink: 0;
+            transition: color 150ms ease;
+          }
+
+          .mobile-search-form:focus-within .mobile-search-icon {
+            color: var(--mint, #00FFA3);
+          }
+
+          .mobile-search-input,
+          .mobile-search-input:focus,
+          .mobile-search-input:focus-visible {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            background: transparent;
+            border: 0 !important;
+            outline: none !important;
+            box-shadow: none !important;
+            font-family: var(--font-body, "Inter", sans-serif);
+            font-size: 16px;
+            color: #F0F4F8;
+            padding: 0;
+          }
+
+          .mobile-search-input::placeholder {
+            font-size: 13.5px;
+            color: #8B9BB4;
+            opacity: 1;
+          }
+
+          .mobile-search-input::-webkit-search-cancel-button {
+            -webkit-appearance: none;
+          }
+
+          .mobile-search-clear {
+            width: 44px;
+            height: 44px;
+            margin-right: -4px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #8B9BB4;
+            flex-shrink: 0;
+          }
+
+          .mobile-search-clear:hover {
+            color: #F0F4F8;
+            background: rgba(255, 255, 255, 0.08);
+          }
+        }
+
+        @media (max-width: 390px) {
+          .mobile-navbar-inner {
+            padding: max(6px, env(safe-area-inset-top, 0px)) 12px 10px;
+          }
+          .mobile-left-cluster {
+            gap: 8px;
+          }
+          .mobile-brand-link {
+            width: 62px;
+          }
+          .mobile-pin-text {
+            font-size: 14px;
+          }
+          .t8-hamburger-mobile .t8-hamburger-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
           }
         }
       `}</style>

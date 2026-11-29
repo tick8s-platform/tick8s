@@ -21,14 +21,15 @@ const secretPattern =
 const forbiddenFiles = files.filter(
   (file) =>
     !/(^|[\\/])\.env\.example$/.test(file) &&
-    /(^|[\\/])\.env(?:\.|$)|(^|[\\/])\.mcp\.json$|context-files[\\/]keys\.(txt|json)$/.test(
+    /(^|[\\/])\.env(?:\.|$)|(^|[\\/])\.mcp\.json$|(^|[\\/])env vars\.txt$|context-files[\\/]keys\.(txt|json)$/.test(
       file,
     ),
 );
 const candidates = files.filter(
   (file) =>
-    /(^|[\\/])\.env\.example$|\.(?:ts|tsx|js|mjs|json|yaml|yml|sql)$/.test(file) &&
-    !/(^|[\\/])tests?[\\/]|scan-secrets\.mjs$/.test(file),
+    /(^|[\\/])\.env\.example$|\.(?:ts|tsx|js|mjs|json|yaml|yml|sql|txt|ps1|sh)$/.test(
+      file,
+    ) && !/(^|[\\/])tests?[\\/]|scan-secrets\.mjs$/.test(file),
 );
 let leaked = [];
 for (const file of candidates) {

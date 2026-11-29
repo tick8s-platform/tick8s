@@ -3,7 +3,7 @@ const SHELL_CACHE = "tick8s-shell-v1";
 
 const PRECACHE_URLS = [
   "/",
-  "/tickets",
+  "/profile?tab=orders",
   "/profile",
   "/manifest.json",
   "/assets/brand/logo-teal.svg",
@@ -76,8 +76,15 @@ self.addEventListener("fetch", (event) => {
         } catch {
           const cached = await cache.match(request);
           if (cached) return cached;
-          if (url.pathname.startsWith("/tickets")) {
-            return (await cache.match("/tickets")) ?? Response.error();
+          if (
+            url.pathname.startsWith("/tickets") ||
+            url.pathname.startsWith("/orders")
+          ) {
+            return (
+              (await cache.match("/profile?tab=orders")) ??
+              (await cache.match("/profile")) ??
+              Response.error()
+            );
           }
           return (await cache.match("/")) ?? Response.error();
         }

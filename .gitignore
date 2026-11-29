@@ -19,6 +19,7 @@ next-env.d.ts
 context-files/keys.txt
 context-files/keys.json
 context-files/*.pem
+env vars.txt
 *.key
 *.pem
 

@@ -1,0 +1,386 @@
+/* Shared Graphite-Charcoal Event Pass Tokens & Primitives
+   Shared between Quick Create LiveEventPass and /events/[slug] EventDetailView */
+
+:root {
+  --pass-bg: #111318;
+  --pass-surface: #1b1d24;
+  --pass-card: #1d1e22;
+  --pass-card-hover: #24262c;
+  --pass-highlight: #1f1e1c;
+  --pass-icon-tile: #23252d;
+
+  /* Glassmorphism cap (R-10): reserved ONLY for overlapping sheet header & floating dock */
+  --pass-glass: rgba(17, 19, 24, 0.84);
+  --pass-glass-solid: rgba(17, 19, 24, 0.96);
+
+  --pass-scrim-top: rgba(7, 9, 14, 0.44);
+  --pass-scrim-dark: rgba(15, 17, 22, 0.88);
+  --pass-circle-bg: rgba(7, 9, 14, 0.56);
+  --pass-pill-bg: rgba(240, 244, 248, 0.1);
+
+  --pass-border: rgba(235, 244, 250, 0.09);
+  --pass-border-strong: rgba(235, 244, 250, 0.16);
+  --pass-border-hover: rgba(235, 244, 250, 0.28);
+
+  --pass-text: #f3f5f8;
+  --pass-text-dim: rgba(243, 245, 248, 0.72);
+  --pass-muted: #9398a6;
+
+  --pass-accent: #00ffa3;
+  --pass-accent-hover: #29ffb2;
+  --pass-accent-ink: #07110d;
+  --pass-accent-soft: rgba(0, 255, 163, 0.1);
+  --pass-accent-border: rgba(0, 255, 163, 0.36);
+
+  --pass-warm: #f3e9b5;
+  --pass-amber: #f8d46b;
+  --pass-amber-soft: rgba(248, 212, 107, 0.1);
+  --pass-amber-border: rgba(248, 212, 107, 0.34);
+
+  --pass-shadow-dock: 0 10px 28px rgba(3, 5, 10, 0.48);
+}
+
+/* Pill row & tags */
+.pass-pill-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pass-pill {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--pass-pill-bg);
+  color: var(--pass-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pass-pill--mint {
+  background: var(--pass-accent-soft);
+  border: 1px solid var(--pass-accent-border);
+  color: var(--pass-accent);
+}
+
+.pass-pill--amber {
+  background: var(--pass-amber-soft);
+  border: 1px solid var(--pass-amber-border);
+  color: var(--pass-amber);
+}
+
+button.pass-pill--interactive {
+  min-height: 30px;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+button.pass-pill--interactive:hover {
+  border-color: var(--pass-accent);
+  color: var(--pass-accent);
+}
+
+/* Overlapping Frosted-Glass Header (Glass surface #1) */
+.pass-glass-header {
+  background: var(--pass-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--pass-border-strong);
+}
+
+/* 40x40 Icon Tile */
+.pass-icon-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--pass-icon-tile);
+  border: 1px solid var(--pass-border);
+  color: var(--pass-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pass-icon-tile--mint {
+  color: var(--pass-accent);
+  border-color: var(--pass-accent-border);
+  background: var(--pass-accent-soft);
+}
+
+/* Contour-Ribbon Highlight Cards */
+.pass-highlights-rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.pass-highlights-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.pass-highlights-rail--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  overflow-x: visible;
+}
+
+.pass-highlight-card {
+  position: relative;
+  width: 264px;
+  flex-shrink: 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--pass-highlight);
+  color: var(--pass-text);
+  border: 1px solid var(--pass-border);
+  overflow: hidden;
+}
+
+.pass-highlights-rail--grid .pass-highlight-card {
+  width: auto;
+  flex-shrink: 1;
+}
+
+.pass-highlight-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 96px;
+  height: 96px;
+  pointer-events: none;
+}
+
+.pass-highlight-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pass-text);
+}
+
+.pass-highlight-icon {
+  color: var(--pass-accent);
+  flex-shrink: 0;
+}
+
+.pass-highlight-icon--warm {
+  color: var(--pass-warm);
+  flex-shrink: 0;
+}
+
+.pass-highlight-copy {
+  position: relative;
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--pass-text-dim);
+}
+
+/* Adaptive Gallery Grid */
+.pass-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pass-gallery-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pass-gallery-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--pass-border);
+  background: var(--pass-card);
+  padding: 0;
+  display: block;
+  width: 100%;
+}
+
+.pass-gallery-grid--single .pass-gallery-tile {
+  aspect-ratio: 16 / 9;
+}
+
+button.pass-gallery-tile {
+  cursor: pointer;
+}
+
+button.pass-gallery-tile:hover .pass-gallery-img {
+  transform: scale(1.03);
+}
+
+.pass-gallery-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pass-gallery-more {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  border-radius: 12px;
+  background: var(--pass-glass-solid);
+  border: 1px solid var(--pass-border-strong);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.pass-gallery-more-num {
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--pass-text);
+}
+
+.pass-gallery-more-lbl {
+  font-size: 11px;
+  color: var(--pass-text-dim);
+  margin-top: 2px;
+}
+
+/* Split Organised By Card */
+.pass-org-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--pass-border);
+  background: var(--pass-card);
+  color: var(--pass-text);
+  padding: 20px;
+}
+
+.pass-org-avatar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 112px;
+  flex-shrink: 0;
+}
+
+.pass-org-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  background: var(--pass-pill-bg);
+  border: 1px solid var(--pass-border);
+  color: var(--pass-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.pass-org-card-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pass-text);
+  text-align: center;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pass-org-stats {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pass-org-live-title {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+.pass-org-live-sub {
+  font-size: 13px;
+  color: var(--pass-muted);
+  margin-top: 2px;
+}
+
+.pass-org-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.pass-org-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--pass-muted);
+}
+
+.pass-org-metric-num {
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+.pass-org-noc-btn {
+  min-height: 44px;
+  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pass-accent);
+  text-align: left;
+  width: fit-content;
+}
+
+.pass-org-noc-btn:hover {
+  color: var(--pass-accent-hover);
+}
+
+/* Detached Floating Frosted-Glass Bottom Pill (Glass surface #2) */
+.pass-float-dock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 9999px;
+  background: rgba(17, 19, 24, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--pass-border-strong);
+  box-shadow: var(--pass-shadow-dock);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pass-gallery-img {
+    transition: none !important;
+  }
+}

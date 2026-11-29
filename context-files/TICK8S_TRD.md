@@ -4,7 +4,7 @@
 **Document Classification:** Engineering Master Blueprint & Technical Specification  
 **Author:** Principal System Architect & Lead Backend Engineer  
 **Target Release:** v1.0 Production MVP (Genesis Fest Sasaram Pilot & Regional Tier-2/3 Rollout)  
-**Infrastructure Strategy:** Zero-Cost Cloud Free-Tier Stack (Vercel, Render, Supabase, Clerk, Upstash, Oracle Cloud)
+**Infrastructure Strategy:** Zero-Cost Cloud Free-Tier Stack (Vercel, Render, Supabase, Clerk, Upstash — 100% Credit-Card-Free; Oracle Cloud / VPS strictly excluded)
 
 ---
 
@@ -43,12 +43,12 @@ Tick8’s is architected as an edge-resilient, distributed hybrid ticketing and 
 │  └─────────────┬───────────────────────┬────────────────────────────┬─────────────────────┘ │
 │                │                       │                            │                       │
 │                ▼                       ▼                            ▼                       │
-│  [ DISTRIBUTED CACHE & LOCKS ]  [ PRIMARY DATABASE & MEDIA ] [ AUXILIARY ENGINE (IF NEEDED)│
+│  [ DISTRIBUTED CACHE & LOCKS ]  [ PRIMARY DATABASE & MEDIA ] [ CARD-FREE SEARCH & BACKUPS ]│
 │  ┌───────────────────────────┐  ┌──────────────────────────┐ ┌────────────────────────────┐│
-│  │ Upstash Serverless Redis  │  │ Supabase (Free Tier)     │ │ Oracle Cloud Always Free   ││
-│  │ • 30-min Seat Locks       │  │ • PostgreSQL 16 (RLS)    │ │ • 200 GB NVMe Storage      ││
-│  │ • Promoter Daily Floats   │  │ • Supavisor (Port 6543)  │ │ • 24 GB RAM / 4 ARM OCPUs  ││
-│  │ • @upstash/ratelimit      │  │ • Supabase Storage (1GB) │ │ • Self-hosted Typesense    ││
+│  │ Upstash Serverless Redis  │  │ Supabase (Free Tier)     │ │ Zero-Credit-Card Strategy  ││
+│  │ • 30-min Seat Locks       │  │ • PostgreSQL 17 (RLS)    │ │ • Postgres 17 FTS/pg_trgm  ││
+│  │ • Promoter Daily Floats   │  │ • Supavisor (Port 6543)  │ │ • Client Canvas Resizing   ││
+│  │ • @upstash/ratelimit      │  │ • Supabase Storage (1GB) │ │ • GitHub Actions Nightly DB││
 │  └───────────────────────────┘  └──────────────────────────┘ └────────────────────────────┘│
 │                                                                                             │
 │  [ ZERO-NETWORK PHYSICAL GATE PERIMETER ]                                                   │
@@ -67,6 +67,31 @@ To provide sub-100ms response times across Tier-2/3 Indian regional networks (Bi
 - **Backend (Render):** Fastify microservice deployed in the nearest available Asian region (`singapore` or `frankfurt`), utilizing HTTP keepalive pings every 14 minutes to eliminate the 50-second free-tier container spin-down.
 - **Database (Supabase):** Provisioned in `ap-south-1` (Mumbai) to ensure single-digit millisecond network hops between the database and Indian payment gateways.
 - **Cache (Upstash):** Serverless Redis deployed in the Mumbai region with sub-15ms REST/TCP access.
+
+### 1.2 Harvested Open-Source Architecture & GitHub Repositories
+
+As formally specified in [`HARVESTED_OPEN_SOURCE_MODULES.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/HARVESTED_OPEN_SOURCE_MODULES.md), Tick8’s accelerates production engineering by integrating 8 battle-tested, permissively-licensed (MIT / Apache-2.0) open-source GitHub repositories for core subsystem mechanics:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                       TICK8'S™ HARVESTED REPOSITORY MAPPING MATRIX                          │
+├───────────────────────────────┬───────────────────────────────┬─────────────────────────────┤
+│ TICK8'S SUBSYSTEM             │ HARVESTED GITHUB REPOSITORY   │ TARGET MONOREPO PACKAGE     │
+├───────────────────────────────┼───────────────────────────────┼─────────────────────────────┤
+│ 1. 248-Task Kanban OS         │ Atlassian/pragmatic-drag-and-drop│ apps/web-organizer       │
+│                               │ clauderic/dnd-kit             │ packages/ui                 │
+│ 2. Seat Hold & Lock Engine    │ mike-marcacci/node-redlock    │ packages/api-core           │
+│                               │ taskforcesh/bullmq            │ packages/api-core           │
+│ 3. Cash Float & Double-Entry  │ tigerbeetle/tigerbeetle       │ packages/database           │
+│ 4. 15s Dynamic TOTP Pass      │ hectorm/otpauth               │ packages/crypto             │
+│ 5. Zero-Net Gate BLE Mesh     │ Gimly/flutter-nearby-connections│ apps/mobile-scanner       │
+│                               │ juliansteenbakker/mobile_scanner│ apps/mobile-scanner       │
+│ 6. UPI QR & Webhooks          │ razorpay/razorpay-node        │ packages/api-core           │
+│                               │ soldair/node-qrcode           │ apps/pwa-promoter           │
+│ 7. 1-Click Police NOC PDF     │ diegomura/react-pdf           │ packages/api-core           │
+└───────────────────────────────┴───────────────────────────────┴─────────────────────────────┘
+```
+These repositories provide the mathematical, cryptographic, distributed locking, and hardware synchronization logic while the user-facing design system strictly adheres to our proprietary dark glassmorphism and `#00FFA3` electric mint tokens.
 
 ---
 
@@ -488,6 +513,149 @@ X-Device-Fingerprint: SAMSUNG-SM-A546E-ANDROID-14
 }
 ```
 
+### Endpoint 7: Get Featured Hero Events (3D Coverflow Stage)
+- **Route:** `GET /api/v1/events/featured`
+- **Auth:** Public
+- **Description:** Returns top featured concert/fest banners formatted for the 3D Coverflow carousel (`Context/Homepage/`). Cached in Upstash Redis (`cache:events:hero`, TTL: 300s).
+
+**Response Payload (200 OK):**
+```json
+{
+  "status": "SUCCESS",
+  "data": [
+    {
+      "id": "e4b1-89fc-mumbai-tour",
+      "headline": "WORLD TOUR - LIVE IN MUMBAI - DEC 15",
+      "slug": "world-tour-mumbai-2026",
+      "bannerUrl": "/assets/homepage/hero/world-tour-mumbai.jpg",
+      "bookingCta": "BOOK TICKETS",
+      "isLive": true
+    }
+  ]
+}
+```
+
+### Endpoint 8: Get District Verified Artists
+- **Route:** `GET /api/v1/artists/district?district=sasaram`
+- **Auth:** Public
+- **Description:** Returns verified performing artists in the user's selected district for the glowing neon circular carousel (`Context/Homepage/`). Cached in Redis (`cache:artists:{district}`, TTL: 600s).
+
+**Response Payload (200 OK):**
+```json
+{
+  "status": "SUCCESS",
+  "data": [
+    { "name": "Aarav Sharma", "roleTag": "Singer / Performer", "avatarUrl": "/assets/homepage/artists/aarav.jpg" },
+    { "name": "Sukhvinder Singh", "roleTag": "Folk Vocalist", "avatarUrl": "/assets/homepage/artists/sukhvinder.jpg" },
+    { "name": "Kabir Mehta", "roleTag": "Rock Vocalist", "avatarUrl": "/assets/homepage/artists/kabir.jpg" },
+    { "name": "Rohit Roy", "roleTag": "Comedian", "avatarUrl": "/assets/homepage/artists/rohit.jpg" },
+    { "name": "Adit Sen", "roleTag": "Indie Singer", "avatarUrl": "/assets/homepage/artists/adit.jpg" },
+    { "name": "VJ Aryan", "roleTag": "DJ / Electronic", "avatarUrl": "/assets/homepage/artists/aryan.jpg", "hasSparkleBadge": true }
+  ]
+}
+```
+
+### Endpoint 9: Get Filtered Discovery Events Catalog
+- **Route:** `GET /api/v1/events/discovery?district=sasaram&filter=today&page=1&limit=8`
+- **Auth:** Public
+- **Description:** Returns 4-column event catalog filtered by chip tags (`Today`, `Tomorrow`, `This Weekend`, `Under 10 km`, `Comedy`, `Standups`). Supports tabular price tags (`₹399 onwards`) and "LOAD MORE" pagination.
+
+### Endpoint 10: Emergency Event Cancellation & Refund Trigger
+- **Route:** `POST /api/v1/events/:id/cancel`
+- **Auth:** Clerk Bearer Token (Host Owner or Platform Admin)
+- **Description:** Executes atomic PostgreSQL procedure `record_event_cancellation`, revokes all active tickets, restores inventory, queues online Razorpay refunds via QStash, and builds promoter cash liability ledger.
+
+**Request Payload:**
+```json
+{
+  "cancellationReason": "District Magistrate severe storm curfew order",
+  "notifyAttendees": true
+}
+```
+
+**Response Payload (200 OK):**
+```json
+{
+  "status": "CANCELLED",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "ticketsRevoked": 3500,
+  "onlineRefundQueue": {
+    "orderCount": 2200,
+    "totalRefundPaise": 140000000
+  },
+  "promoterCashLiabilities": {
+    "promotersCount": 15,
+    "totalCashAmountPaise": 26000000,
+    "unsettledPromoterHoldings": 18000000,
+    "settledHostHoldings": 8000000
+  }
+}
+```
+
+### Endpoint 11: In-Person Promoter Cash Refund Handshake
+- **Route:** `POST /api/v1/promoters/refund-settlement`
+- **Auth:** Clerk Bearer Token (`role: 'PROMOTER'` or `role: 'ORGANIZER'`)
+- **Description:** Verifies attendee's 6-digit refund OTP, marks ticket refunded, decrements promoter liability, and logs double-entry cash reversal.
+
+**Request Payload:**
+```json
+{
+  "ticketId": "f7c1d332-87eb-2b23-8bef-e3b488573703",
+  "refundOtp": "492810",
+  "notes": "Cash refund paid back at coaching gate"
+}
+```
+
+**Response Payload (200 OK):**
+```json
+{
+  "status": "REFUNDED",
+  "ticketId": "f7c1d332-87eb-2b23-8bef-e3b488573703",
+  "refundedAmountPaise": 19900,
+  "remainingPromoterLiabilityPaise": 676600,
+  "transferId": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d"
+}
+```
+
+### Endpoint 12: Dual-Rail Notification Pass Dispatch Worker
+- **Route:** `POST /api/v1/notifications/dispatch-pass`
+- **Auth:** Upstash QStash Signature Verification (`Upstash-Signature`)
+- **Description:** Background task attempting primary Meta WhatsApp Cloud API pass delivery. Upon error 131026 (user not on WhatsApp) or timeout > 90s, automatically falls back to Fast2SMS / MSG91 Transactional DLT Route.
+
+**Request Payload:**
+```json
+{
+  "orderId": "e3b0c442-98fc-1c14-9afb-f4c599684804",
+  "ticketIds": ["f7c1d332-87eb-2b23-8bef-e3b488573703"],
+  "recipientPhone": "+919876543210",
+  "recipientName": "Rohan Kumar",
+  "eventSlug": "genesis-fest-2026",
+  "passDirectUrl": "https://tick8s.in/p/a1b2c3d4"
+}
+```
+
+### Endpoint 13: DPDP Act (2023) 1-Click User Right to Erasure
+- **Route:** `DELETE /api/v1/users/me`
+- **Auth:** Clerk Bearer Token (Authenticated User)
+- **Description:** Statutory Right to Erasure endpoint. Validates that user has zero outstanding float/liabilities, deletes Clerk identity, redacts PII from Supabase `users` and `tickets`, retains pseudonymized financial records under Section 8(7) GST exemption, and returns a cryptographic compliance hash.
+
+**Response Payload (200 OK):**
+```json
+{
+  "status": "ERASED",
+  "userId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "complianceCertificateHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "ticketsAnonymized": 2,
+  "financialLedgersPreservedForTaxAudit": 2,
+  "statutoryBasis": "DPDP_ACT_2023_SECTION_12_ERASURE_WITH_SEC_8_7_TAX_RETENTION"
+}
+```
+
+### Endpoint 14: Lightweight Mobile Telemetry Ingest Beacon
+- **Route:** `POST /api/v1/telemetry/ingest`
+- **Auth:** Public / CORS Restricted to Tick8's domains
+- **Description:** High-speed batch receiver for client `navigator.sendBeacon` events (<150KB mobile JS bundle friendly). Asserts zero PII and forwards clean telemetry batches to PostHog HTTP Ingestion API.
+
 ---
 
 ## 4. Payment & Transaction Flow (Critical Execution)
@@ -530,12 +698,27 @@ COMMIT TRANSACTION;
   ↳ Platform Fee: ₹38.20 (6%) → Retained in Tick8's ICICI Primary Account
   ↳ Promoter Commission (if code entered): ₹63.68 (10%) credited to Promoter's UPI VPA
 
-[7. Refund & Cancellation Scenarios]
-Organizer triggers emergency cancellation:
-  ↳ Fastify executes: POST /v1/payments/{paymentId}/refund
-  ↳ Deducts seats_sold from ticket_tiers
-  ↳ Marks tickets as 'REVOKED' in Supabase
-  ↳ Sends WhatsApp notification broadcast to attendees
+[7. Comprehensive Refund & Cancellation State Machine & Cash Reversal Engine]
+Organizer triggers emergency cancellation via POST /api/v1/events/:id/cancel:
+  ↳ Executes atomic PostgreSQL procedure: record_event_cancellation(eventId, hostUserId, reason)
+  ↳ Updates events.status = 'CANCELLED'
+  ↳ Bulk updates tickets: status = 'REVOKED' (invalidates gate QR validation immediately)
+  ↳ Restores ticket_tiers.seats_sold = 0
+  ↳ Partitioning and Settlement Rails:
+      ├── Rail 1: Online Payments (UPI Intent, Dynamic QR, Card)
+      │     ↳ Fastify triggers background worker enqueued via Upstash QStash
+      │     ↳ Iterates online orders: executes POST /v1/payments/{paymentId}/refund via Razorpay Route
+      │     ↳ Updates order status to 'REFUNDED'
+      └── Rail 2: Physical Cash Promoter Orders (Campus Ambassador Network)
+            ↳ Query isolates all cash sales: assigns liability to promoter_refund_liabilities
+            ↳ Unsettled Cash Float (Held in promoter's pocket): Promoter owes cash back to students
+            ↳ Settled Cash Float (Handed to Host during daily reconciliation): Host owes cash at refund desk
+            ↳ Generates deterministic 6-digit verification OTP per ticket
+            ↳ Student presents cancelled pass to promoter/host desk
+            ↳ Promoter/Host enters OTP into POS: triggers reconcile_promoter_cash_refund(ticketId, disbursingUserId, otp)
+            ↳ Verifies OTP, updates ticket status to 'REFUNDED', decrements promoter liability
+            ↳ Ledger record inserted: Credit PROMOTER_CASH_IN_HAND, Debit ORGANIZER_HOST_RECEIVABLE
+            ↳ Guarantees 0% double-dipping and eliminates promoter cash float disputes
 ```
 
 ---
@@ -596,23 +779,49 @@ server.addHook('preHandler', async (req, reply) => {
 ```
 [DEVELOPMENT]
   • Local Turborepo (pnpm dev)
-  • Docker Compose: Supabase local studio, Upstash Redis emulator, Typesense
+  • Local Postgres 17 / SQLite mocks for unit tests
   • Git feature branch creation
 
 [STAGING / PREVIEW]
-  • Trigger: Git Pull Request to 'main'
-  • Frontend: Automatic Vercel Preview Deployments (Unique preview URLs)
-  • Backend: Render Staging Web Service instance
-  • Database: Supabase Staging Database Project branch
+  • Trigger: Git Pull Request to 'master'
+  • Frontend: Automatic Vercel Preview Deployments (Unique edge preview URLs)
+  • Backend: Render Staging Web Service instance (Fastify 5)
+  • Database Staging Instance: Dedicated Supabase Staging Project
+      - Schema Migration: supabase db push --db-url "$STAGING_DIRECT_URL" (Port 5432 Direct)
+      - App Connection: STAGING_DATABASE_URL (Port 6543 Supavisor Pooler, pgbouncer=true)
+      - Mandatory Automated Test: Automated RLS leak & negative permission test suite
 
 [PRODUCTION]
-  • Trigger: Git Merge to 'main'
+  • Trigger: Git Merge to 'master' (Post-Staging Sign-off Gate)
   • Frontend: Vercel Production Deployment with Global Edge Network CDN
-  • Backend: Render Production Web Service (Node 24 LTS)
-  • Database: Supabase Production PostgreSQL 16 (ap-south-1 Mumbai)
+  • Backend: Render Production Web Service (Node 24 LTS, 512MB RAM)
+  • Database Production Instance: Supabase PostgreSQL 17 (ap-south-1 Mumbai, project mqfhbzkulazdpatkwjux)
+      - Automated CI Migration: GitHub Actions runs supabase db push --db-url "$PRODUCTION_DIRECT_URL" (Port 5432)
+      - App Connection: PRODUCTION_DATABASE_URL (Port 6543 Supavisor Pooler, max pool 10)
+      - Invariant: Zero manual DDL execution via Supabase Web SQL Editor!
 ```
 
-### 6.2 Security Best Practices & Attack Defense
+### 6.2 WhatsApp Cloud API Economics & Multi-Rail Fallback Architecture
+- **Cost Recovery Model**: Meta WhatsApp Cloud API charges per 24-hr utility conversation (~₹0.35 to ₹0.40 in India). This cost is **100% absorbed into the 6% Platform Convenience Fee** (or explicit ₹2.50 Digital Dispatch fee per order). The event host incurs $0.00 messaging cost.
+- **Failover Decision Matrix**:
+  - `Attempt 1`: Fastify dispatches ticket pass via Meta WhatsApp Cloud API (`POST /v18.0/{phone_number_id}/messages`).
+  - `Error Condition A`: Error `131026` ("User not registered on WhatsApp") or `131047` ("Re-engagement window expired").
+  - `Error Condition B`: HTTP timeout > 90 seconds or 5xx gateway failure.
+  - `Automated Action`: Fastify fails over immediately to Secondary Rail: SMS Fallback Provider (Fast2SMS Quick SMS / MSG91 DLT Transactional Route) at ~₹0.18/SMS. SMS text: *"Your Tick8's pass for {eventTitle} is ready: https://tick8s.in/p/{ticketHash} - Valid offline."*
+  - `Tertiary Defense`: Pass is simultaneously committed to client-side IndexedDB (`Dexie.js`), rendering the TOTP pass instantaneously in the browser ticket vault even if cellular data drops.
+
+### 6.3 DPDP Act (2023) Statutory Architecture & 90-Day Retention Scrub
+- **Statutory Data Minimization**: India's Digital Personal Data Protection Act (2023) mandates that personal data must not be stored indefinitely beyond its stated operational purpose.
+- **Automated 90-Day Anonymization Daemon**: Weekly `pg_cron` routine (`0 3 * * 0`) executes `SELECT anonymize_expired_attendee_pii(90);`.
+  - For events completed or cancelled > 90 days ago: attendee names in `tickets` are redacted to `ANONYMIZED_ATTENDEE`, phone numbers redacted to `+919999999999`, student roll numbers erased, and cryptographic seeds purged.
+  - Ingress `scan_logs` are scrubbed of raw device metadata while preserving audit counts and timestamp histograms.
+- **1-Click Self-Serve Erasure (`DELETE /api/v1/users/me`)**:
+  - Attendees can execute self-serve erasure from `/profile`.
+  - Blocked if user holds active promoter cash float (`current_cash_float > 0.00`) or is host of active live events.
+  - On approval, Clerk identity is purged, `users` table row is anonymized, and a cryptographic DPDP compliance certificate hash is returned.
+  - **Section 8(7) Tax Exception**: Double-entry financial records (`financial_transfers`, `orders`) retain monetary values, GSTIN, and invoice numbers for mandatory 8-year tax audits.
+
+### 6.4 Security Best Practices & Attack Defense
 1. **DDoS & Checkout Guard via Upstash:**
    ```typescript
    import { Ratelimit } from '@upstash/ratelimit';
@@ -648,10 +857,10 @@ server.addHook('preHandler', async (req, reply) => {
 | Architectural Area | MVP Design Choice (Free Tier Optimized) | Technical Limitation / Risk | Future Refactoring Path at Scale (>100k Users) |
 | :--- | :--- | :--- | :--- |
 | **Compute & Microservices** | **Monolithic Fastify on Render Free Tier** | 512MB RAM ceiling; potential memory spikes during massive PDF manifest exports. | Migrate backend containers to Amazon ECS Fargate or dedicated Kubernetes (EKS) clusters behind an AWS Application Load Balancer. |
-| **Distributed Caching** | **Upstash Serverless Redis (10k cmds/day)** | Hard limit on free daily command quotas during major flash drops. | Upgrade to Upstash Pro or deploy self-hosted Redis Cluster on Oracle Cloud Always Free 24GB instance. |
-| **Geospatial Discovery Search** | **PostgreSQL ILIKE / Full-Text Search fallback** | Higher CPU load on Supabase during complex multi-filter queries. | Deploy self-hosted Typesense cluster in Docker on Oracle Cloud Always Free ARM instance (24GB RAM, 200GB NVMe storage). |
+| **Distributed Caching** | **Upstash Serverless Redis (10k cmds/day)** | Hard limit on free daily command quotas during major flash drops. | Upgrade to Upstash Pro or optimize in-memory LRU caching in Fastify. (Note: Oracle Cloud / VPS is strictly excluded as it requires a credit card). |
+| **Geospatial Discovery Search** | **PostgreSQL 17 FTS + pg_trgm Fuzzy Search** | Higher CPU load on Supabase during complex multi-filter queries if unindexed. | Index with GIN on `tsvector` and `gist_trgm_ops`; scale via Supabase Read Replicas or Algolia free tier. (Oracle Cloud / VPS Typesense excluded due to credit card requirement). |
 | **Gate Synchronization** | **P2P Bluetooth LE Gossip Mesh in Flutter** | Effective radio range capped at 80m between gate scanners; requires initial proximity. | Deploy portable local venue Wi-Fi routers (offline local LAN subnet) paired with central SQLite master server. |
-| **Relational Database** | **Supabase Free Tier (500MB DB storage)** | Storage limit caps maximum historical ticket and log archives. | Archive historical past-event records to Oracle Cloud 200GB storage or AWS S3 Cold Glacier storage. |
+| **Relational Database** | **Supabase Free Tier (500MB DB storage)** | Storage limit caps maximum historical ticket and log archives. | Archive historical past-event records to GitHub Actions cold backup artifacts, Cloudflare R2 free tier (10GB free), or Supabase Storage buckets (Oracle Cloud excluded due to credit card constraint). |
 
 ---
 

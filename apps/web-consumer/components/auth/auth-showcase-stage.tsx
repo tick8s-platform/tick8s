@@ -6,10 +6,6 @@ import QRCode from "qrcode";
 import {
   CheckCircle,
   DeviceMobile,
-  Lightning,
-  MapPin,
-  Pause,
-  Play,
   QrCode,
   WifiSlash,
 } from "@phosphor-icons/react";
@@ -255,14 +251,14 @@ function SquadSplitShowcaseCard() {
           className="display"
           style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ink)" }}
         >
-          Squad UPI Split
+          Squad Group Pass
         </span>
-        <span className="auth-split-pill tabular">20% OFF</span>
+        <span className="auth-split-pill tabular">15% OFF</span>
       </div>
 
       <div className="auth-split-rows">
         <div className="auth-split-row">
-          <span style={{ color: "var(--ink)", fontWeight: 600 }}>Pass 01 · Lead</span>
+          <span style={{ color: "var(--ink)", fontWeight: 600 }}>4× General Passes</span>
           <span
             className="tabular"
             style={{
@@ -274,19 +270,19 @@ function SquadSplitShowcaseCard() {
             }}
           >
             <CheckCircle size={12} weight="fill" aria-hidden="true" />
-            ₹168.75
+            ₹1,696
           </span>
         </div>
         <div className="auth-split-row">
-          <span style={{ color: "var(--secondary)" }}>Pass 02 · Squad</span>
+          <span style={{ color: "var(--secondary)" }}>Squad Discount (4+)</span>
           <span className="tabular" style={{ color: "var(--mint)", fontWeight: 700 }}>
-            PAID · UPI
+            −₹299
           </span>
         </div>
         <div className="auth-split-row">
-          <span style={{ color: "var(--secondary)" }}>Pass 03 · Squad</span>
+          <span style={{ color: "var(--secondary)" }}>Seat Hold · UPI</span>
           <span className="tabular" style={{ color: "var(--amber)", fontWeight: 700 }}>
-            HOLD 29:42
+            HOLD 14:52
           </span>
         </div>
       </div>
@@ -302,7 +298,7 @@ function SquadSplitShowcaseCard() {
         }}
       >
         <span>PhonePe · GPay · Paytm</span>
-        <span style={{ color: "var(--ink)", fontWeight: 700 }}>4 SEATS LOCKED</span>
+        <span style={{ color: "var(--ink)", fontWeight: 700 }}>INSTANT QR VAULT</span>
       </div>
     </article>
   );
@@ -403,6 +399,7 @@ function RoutePayoutShowcaseCard() {
 }
 
 function PosterShowcaseCard({ card }: { card: PosterCardData }) {
+  const [loaded, setLoaded] = useState(false);
   return (
     <article
       className={`auth-card ${
@@ -410,11 +407,19 @@ function PosterShowcaseCard({ card }: { card: PosterCardData }) {
       }`}
     >
       <div className="auth-card-media">
+        <span
+          data-no-skeleton=""
+          aria-hidden="true"
+          className="tick8s-sk-bar tick8s-sk-bar--surface tick8s-hero-shimmer"
+          data-loaded={loaded || undefined}
+        />
         <Image
           src={card.image}
           alt={card.title}
           fill
           sizes="(max-width: 1023px) 200px, 240px"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
           style={{ objectFit: "cover" }}
         />
         <div className="auth-card-scrim" aria-hidden="true" />
@@ -473,17 +478,12 @@ function MarqueeColumn({
 }
 
 export function AuthShowcaseStage() {
-  const [paused, setPaused] = useState(false);
-
   return (
     <aside
       className="auth-stage-col"
       aria-label="Live event passes and regional highlights"
-      data-paused={paused ? "true" : undefined}
     >
-      <div className="auth-stage-ambient" aria-hidden="true" />
-
-      {/* Desktop 3-column angled kinetic marquee (top-right -> bottom-left, flowing down) */}
+      {/* Desktop 3-column angled kinetic marquee (top-right -> bottom-left, outer cols down, middle col up) */}
       <div className="auth-stage-desktop-tracks">
         <MarqueeColumn
           cards={COLUMN_ONE_CARDS}
@@ -491,7 +491,7 @@ export function AuthShowcaseStage() {
         />
         <MarqueeColumn
           cards={COLUMN_TWO_CARDS}
-          directionClass="auth-marquee-track--down-mid"
+          directionClass="auth-marquee-track--up-mid"
           colClass="auth-marquee-col--stagger-mid"
         />
         <MarqueeColumn
@@ -528,36 +528,9 @@ export function AuthShowcaseStage() {
       <div className="auth-edge-blur auth-edge-blur--right" aria-hidden="true" />
 
       <div className="auth-stage-footer">
-        <div className="auth-stage-pills">
-          <div className="auth-stage-pill">
-            <Lightning size={14} weight="fill" style={{ color: "var(--mint)" }} aria-hidden="true" />
-            <span>Instant UPI splits</span>
-          </div>
-          <div className="auth-stage-pill">
-            <MapPin size={14} weight="fill" style={{ color: "var(--mint)" }} aria-hidden="true" />
-            <span>Sasaram · Patna · Gaya</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="auth-pause-btn"
-          aria-pressed={paused}
-          aria-label={paused ? "Resume card motion" : "Pause card motion"}
-          onClick={() => setPaused((prev) => !prev)}
-        >
-          {paused ? (
-            <>
-              <Play size={13} weight="fill" aria-hidden="true" />
-              <span>Play</span>
-            </>
-          ) : (
-            <>
-              <Pause size={13} weight="fill" aria-hidden="true" />
-              <span>Pause</span>
-            </>
-          )}
-        </button>
+        <p className="auth-stage-caption">
+          Instant UPI checkout · Sasaram, Patna, Gaya
+        </p>
       </div>
     </aside>
   );

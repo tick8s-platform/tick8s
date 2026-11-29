@@ -1,0 +1,3 @@
+interface-design
+https://github.com/Dammyjay93/interface-design/blob/main/.claude/skills/interface-design/SKILL.md
+https://open-design.ai/skills/dammyjay93-interface-design/

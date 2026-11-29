@@ -13,6 +13,7 @@ import {
   DISTRICTS,
   findNearestDistrict,
 } from "../lib/district-context";
+import { Button } from "@/components/ui/button";
 
 interface LocationSelectorModalProps {
   open: boolean;
@@ -76,7 +77,7 @@ export function LocationSelectorModal({
       },
       () => {
         setLocating(false);
-        setLocationHint("Location access blocked — pick one of our 5 cities below.");
+        setLocationHint("Location access blocked. Pick one of our 5 cities below.");
       },
       { enableHighAccuracy: false, timeout: 7000, maximumAge: 60000 }
     );
@@ -176,14 +177,16 @@ export function LocationSelectorModal({
               </div>
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="default"
+              size="lg"
               onClick={handleUseCurrentLocation}
-              disabled={locating}
-              className="loc-gps-enable-btn"
+              loading={locating}
+              className="shrink-0"
             >
-              {locating ? "Locating..." : "Enable"}
-            </button>
+              Enable
+            </Button>
           </div>
 
           {/* Active Cities (5 Custom Architectural City Cards) */}
@@ -191,7 +194,7 @@ export function LocationSelectorModal({
             <div className="loc-section-head">
               <h3 className="loc-section-title display">Active Cities</h3>
               <span className="loc-section-badge tabular">
-                {matchingCities.length} OF 5 CITIES
+                {matchingCities.length} of 5 cities
               </span>
             </div>
 
@@ -230,16 +233,17 @@ export function LocationSelectorModal({
                 <div>
                   No city matched &ldquo;{cityQuery.trim()}&rdquo; in our current 5-city rollout.
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     setCityQuery("");
                     searchInputRef.current?.focus();
                   }}
-                  className="loc-empty-reset"
                 >
                   Show all 5 cities
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -248,7 +252,7 @@ export function LocationSelectorModal({
           <div className="loc-modal-footer-note">
             <span>More Bihar &amp; Jharkhand districts launching soon</span>
             <span className="tabular" style={{ color: "var(--muted)" }}>
-              ZERO MARKUP · OFFLINE QR
+              Direct organizer payouts · Offline QR
             </span>
           </div>
         </div>
@@ -278,8 +282,7 @@ export function LocationSelectorModal({
           flex-direction: column;
           background: #0D1422;
           border: 1px solid rgba(255, 255, 255, 0.14);
-          clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-          border-radius: 16px 0 16px 16px;
+          border-radius: 16px;
           color: var(--ink);
           outline: none;
           box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78);
@@ -346,17 +349,27 @@ export function LocationSelectorModal({
           justify-content: center;
           cursor: pointer;
           flex-shrink: 0;
-          transition: background 150ms ease, border-color 150ms ease;
+          transition:
+            background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+            border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+            transform 120ms cubic-bezier(0.2, 0, 0, 1);
         }
 
-        .loc-modal-close:hover {
-          background: rgba(255, 255, 255, 0.12);
-          border-color: rgba(255, 255, 255, 0.28);
+        @media (hover: hover) and (pointer: fine) {
+          .loc-modal-close:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.28);
+          }
+        }
+
+        .loc-modal-close:active {
+          transform: scale(0.96);
         }
 
         .loc-modal-body {
           padding: 18px 24px 22px;
           overflow-y: auto;
+          overscroll-behavior: contain;
           display: grid;
           gap: 16px;
         }
@@ -371,11 +384,15 @@ export function LocationSelectorModal({
           background: #090D16;
           border: 1px solid rgba(255, 255, 255, 0.14);
           cursor: text;
-          transition: border-color 150ms ease, box-shadow 150ms ease;
+          transition:
+            border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+            box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
         }
 
-        .loc-search-box:hover {
-          border-color: rgba(255, 255, 255, 0.26);
+        @media (hover: hover) and (pointer: fine) {
+          .loc-search-box:hover {
+            border-color: rgba(255, 255, 255, 0.26);
+          }
         }
 
         .loc-search-box:focus-within {
@@ -403,7 +420,7 @@ export function LocationSelectorModal({
           border: 0 !important;
           outline: none !important;
           box-shadow: none !important;
-          font-size: 14px;
+          font-size: 16px;
           color: #FFFFFF;
         }
 
@@ -413,14 +430,15 @@ export function LocationSelectorModal({
         }
 
         .loc-search-clear {
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
+          width: 44px;
+          height: 44px;
+          margin-right: -10px;
+          border-radius: 8px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           color: var(--muted);
-          background: rgba(255, 255, 255, 0.08);
+          background: transparent;
           flex-shrink: 0;
         }
 
@@ -471,17 +489,17 @@ export function LocationSelectorModal({
         }
 
         .loc-gps-enable-btn {
-          height: 36px;
+          min-height: 44px;
           padding: 0 18px;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(255, 255, 255, 0.18);
+          border-radius: 8px;
+          background: #141f33;
+          border: 1px solid rgba(255, 255, 255, 0.16);
           color: #F0F4F8;
           font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-          font-size: 13px;
+          font-size: 13.5px;
           font-weight: 600;
           flex-shrink: 0;
-          transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+          transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
         }
 
         .loc-gps-enable-btn:hover {
@@ -506,15 +524,14 @@ export function LocationSelectorModal({
         }
 
         .loc-section-badge {
-          font-size: 10.5px;
-          font-weight: 600;
-          letter-spacing: 0.06em;
+          font-size: 12px;
+          font-weight: 500;
           color: var(--muted);
         }
 
         .loc-popular-grid {
           display: grid;
-          grid-template-columns: repeat(5, 1fr);
+          grid-template-columns: repeat(5, minmax(0, 1fr));
           gap: 12px;
         }
 
@@ -522,17 +539,26 @@ export function LocationSelectorModal({
           position: relative;
           width: 100%;
           aspect-ratio: 9 / 14;
-          border-radius: 14px;
+          border-radius: 12px;
           overflow: hidden;
           background: #101926;
           border: 1.5px solid rgba(255, 255, 255, 0.1);
+          outline: 1px solid oklch(1 0 0 / 0.1);
+          outline-offset: -1px;
           cursor: pointer;
-          transition: transform 150ms ease, border-color 150ms ease;
+          transition:
+            border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+            transform 120ms cubic-bezier(0.2, 0, 0, 1);
         }
 
-        .loc-city-card:hover {
-          transform: translateY(-2px);
-          border-color: rgba(255, 255, 255, 0.34);
+        @media (hover: hover) and (pointer: fine) {
+          .loc-city-card:hover {
+            border-color: rgba(255, 255, 255, 0.34);
+          }
+        }
+
+        .loc-city-card:active {
+          transform: scale(0.96);
         }
 
         .loc-city-card-active {
@@ -603,8 +629,13 @@ export function LocationSelectorModal({
           .loc-modal-body {
             padding: 14px 16px max(20px, env(safe-area-inset-bottom, 0px));
           }
+          .loc-search-input,
+          .loc-search-input:focus,
+          .loc-search-input:focus-visible {
+            font-size: 16px;
+          }
           .loc-popular-grid {
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 10px;
           }
           .loc-gps-card {

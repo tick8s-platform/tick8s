@@ -1,4 +1,34 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import tls from "node:tls";
+import { fileURLToPath } from "node:url";
 import pg, { type PoolConfig } from "pg";
+
+function resolveSupabaseCaBundle(hostname: string): string[] | undefined {
+  const customPath = process.env.DATABASE_CA_CERT_PATH?.trim();
+  const isSupabaseHost =
+    hostname.endsWith(".supabase.com") ||
+    hostname.endsWith(".supabase.co") ||
+    hostname.includes("pooler.supabase");
+
+  const candidates = customPath
+    ? [customPath]
+    : isSupabaseHost
+      ? [
+          resolve(
+            dirname(fileURLToPath(import.meta.url)),
+            "../certs/supabase-root-2021-ca.crt",
+          ),
+        ]
+      : [];
+
+  for (const certPath of candidates) {
+    if (existsSync(certPath)) {
+      return [...tls.rootCertificates, readFileSync(certPath, "utf8")];
+    }
+  }
+  return undefined;
+}
 
 export function createPoolerConfig(
   connectionString = process.env.DATABASE_URL,
@@ -28,6 +58,9 @@ export function createPoolerConfig(
   const sslmode = url.searchParams.get("sslmode");
   if (sslmode && !["require", "verify-full"].includes(sslmode))
     throw new Error("Database TLS cannot be disabled");
+
+  const caBundle = resolveSupabaseCaBundle(url.hostname);
+
   // Pass parsed fields so URI options cannot override certificate verification or pool limits.
   return {
     host: url.hostname,
@@ -40,10 +73,13 @@ export function createPoolerConfig(
     idleTimeoutMillis: 10000,
     statement_timeout: 8000,
     idle_in_transaction_session_timeout: 10000,
-    ssl: { rejectUnauthorized: true },
+    ssl: caBundle
+      ? { rejectUnauthorized: true, ca: caBundle }
+      : { rejectUnauthorized: true },
     application_name: "tick8s",
   };
 }
+
 export function createDatabasePool(connectionString?: string): pg.Pool {
   return new pg.Pool(createPoolerConfig(connectionString));
 }

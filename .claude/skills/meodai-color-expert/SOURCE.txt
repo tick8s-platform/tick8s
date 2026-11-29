@@ -1,0 +1,3 @@
+color-expert
+https://github.com/meodai/skill.color-expert/blob/main/SKILL.md
+https://open-design.ai/skills/meodai-color-expert/

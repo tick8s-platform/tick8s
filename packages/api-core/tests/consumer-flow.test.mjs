@@ -35,6 +35,33 @@ test("computeOrderBreakdown applies 2.5% fee, 18% GST on fee, and squad discount
     squad.totalPaise,
     squad.grossPaise - squad.discountPaise + squad.platformFeePaise + squad.gstPaise,
   );
+
+  const campusPromo = computeOrderBreakdown({
+    unitPriceInr: 499,
+    quantity: 4,
+    squadMinQty: 4,
+    squadDiscountPct: 15,
+    promoCode: "CAMPUS20",
+  });
+  assert.equal(campusPromo.discountPaise, 39920);
+
+  const upiBelowMin = computeOrderBreakdown({
+    unitPriceInr: 299,
+    quantity: 1,
+    squadMinQty: 4,
+    squadDiscountPct: 15,
+    promoCode: "UPI50",
+  });
+  assert.equal(upiBelowMin.discountPaise, 0);
+
+  const upiApplied = computeOrderBreakdown({
+    unitPriceInr: 499,
+    quantity: 1,
+    squadMinQty: 4,
+    squadDiscountPct: 15,
+    promoCode: "UPI50",
+  });
+  assert.equal(upiApplied.discountPaise, 5000);
 });
 
 test("encrypted TOTP seed envelope roundtrips cleanly", () => {
@@ -62,23 +89,6 @@ test("consumer protected routes require authentication", async () => {
     },
   });
   assert.equal(orderRes.statusCode, 401);
-
-  const splitRes = await app.inject({
-    method: "POST",
-    url: "/api/v1/orders/split/initiate",
-    payload: {
-      eventId: "11111111-1111-4111-8111-111111111111",
-      tierId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      quantity: 2,
-      attendeeName: "Rahul Kumar",
-      attendeePhone: "+919876543210",
-      members: [
-        { name: "Rahul", amountPaise: 50000 },
-        { name: "Amit", amountPaise: 50000 },
-      ],
-    },
-  });
-  assert.equal(splitRes.statusCode, 401);
 
   const passRes = await app.inject({
     method: "GET",
@@ -181,6 +191,12 @@ test("Razorpay webhook mints tickets and encrypts secrets on payment.captured", 
           rowCount: 1,
         };
       }
+      if (sql.includes("UPDATE public.ticket_tiers")) {
+        return {
+          rows: [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }],
+          rowCount: 1,
+        };
+      }
       if (sql.includes("INSERT INTO public.tickets")) {
         return {
           rows: [{ id: "77777777-7777-4777-8777-777777777777" }],
@@ -229,132 +245,5 @@ test("Razorpay webhook mints tickets and encrypts secrets on payment.captured", 
   );
   assert.equal(ticketInserts.length, 2);
   assert.equal(secretInserts.length, 2);
-  await app.close();
-});
-
-test("Razorpay webhook settles split room inside transaction once last share pays", async () => {
-  const secret = "webhook-split-secret";
-  process.env.RAZORPAY_WEBHOOK_SECRET = secret;
-  const queries = [];
-  const fakeClient = {
-    async query(sql, values) {
-      queries.push({ sql, values });
-      if (sql.includes("UPDATE public.order_split_shares")) {
-        return { rows: [{ split_id: "split-uuid-1" }], rowCount: 1 };
-      }
-      if (sql.includes("COUNT(*)::int AS pending_count")) {
-        return { rows: [{ pending_count: 0 }], rowCount: 1 };
-      }
-      if (sql.includes("FROM public.order_splits s")) {
-        return {
-          rows: [
-            {
-              split_id: "split-uuid-1",
-              order_id: "99999999-9999-4999-8999-999999999999",
-              event_id: "11111111-1111-4111-8111-111111111111",
-              tier_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-              quantity: 4,
-              attendee_name: "Squad Leader",
-              attendee_phone: "+919876543210",
-            },
-          ],
-          rowCount: 1,
-        };
-      }
-      if (sql.includes("INSERT INTO public.tickets")) {
-        return { rows: [{ id: "ticket-uuid" }], rowCount: 1 };
-      }
-      return { rows: [], rowCount: 0 };
-    },
-    release() {},
-  };
-  const db = {
-    query: fakeClient.query,
-    async connect() {
-      return fakeClient;
-    },
-  };
-  const redis = { eval: async () => 0 };
-  const app = await buildServer({ db, redis });
-
-  const payload = JSON.stringify({
-    event: "payment.captured",
-    payload: {
-      payment: {
-        entity: {
-          id: "pay_split_final",
-          order_id: "order_split_share_final",
-        },
-      },
-    },
-  });
-
-  const res = await app.inject({
-    method: "POST",
-    url: "/api/v1/webhooks/razorpay",
-    headers: {
-      "x-razorpay-signature": createHmacSignature(payload, secret),
-      "content-type": "application/json",
-    },
-    payload,
-  });
-
-  assert.equal(res.statusCode, 200);
-  assert.ok(queries.some((q) => q.sql === "BEGIN"));
-  assert.ok(queries.some((q) => q.sql === "COMMIT"));
-  assert.ok(
-    queries.some((q) =>
-      q.sql.includes("UPDATE public.order_splits SET status = 'settled'"),
-    ),
-  );
-  const ticketInserts = queries.filter((q) =>
-    q.sql.includes("INSERT INTO public.tickets"),
-  );
-  assert.equal(ticketInserts.length, 4);
-  await app.close();
-});
-
-test("GET /api/v1/splits/:token reports expired when past expires_at", async () => {
-  const token = "a".repeat(32);
-  const past = new Date(Date.now() - 60_000).toISOString();
-  const db = {
-    async query(sql) {
-      if (sql.includes("FROM public.order_splits s")) {
-        return {
-          rows: [
-            {
-              split_id: "split-1",
-              order_id: "order-1",
-              room_code: "SQ-ABC123",
-              split_token: token,
-              event_id: "11111111-1111-4111-8111-111111111111",
-              event_title: "Genesis Fest",
-              event_slug: "genesis-fest-rohtas-after-dark",
-              venue_name: "Sasaram Sports Stadium",
-              district: "Sasaram",
-              starts_at: new Date().toISOString(),
-              tier_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-              tier_name: "Early Bird",
-              quantity: 2,
-              total_amount_paise: 100000,
-              status: "pending",
-              expires_at: past,
-            },
-          ],
-          rowCount: 1,
-        };
-      }
-      return { rows: [], rowCount: 0 };
-    },
-  };
-  const redis = { eval: async () => 0 };
-  const app = await buildServer({ db, redis });
-
-  const res = await app.inject({
-    method: "GET",
-    url: `/api/v1/splits/${token}`,
-  });
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.json().data.status, "expired");
   await app.close();
 });

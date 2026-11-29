@@ -3,15 +3,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
 import { ArrowUpRight } from "@phosphor-icons/react";
+import { isBoneyardBuildMode } from "../lib/boneyard";
 import { artists as demoArtists } from "../lib/demo-data";
 import { useDistrict } from "../lib/district-context";
 
-export function ArtistsDistrictCarousel() {
+export function ArtistsDistrictCarousel({ loading = false }: { loading?: boolean }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const { district } = useDistrict();
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+  const [buildMode, setBuildMode] = useState(false);
+
+  useEffect(() => {
+    if (isBoneyardBuildMode()) setBuildMode(true);
+  }, []);
 
   const syncScrollBounds = useCallback(() => {
     const el = rowRef.current;
@@ -44,7 +51,13 @@ export function ArtistsDistrictCarousel() {
   };
 
   return (
-    <section className="section" style={{ padding: "32px 0 36px" }}>
+    <Tick8sSkeleton
+      name="artists-district-carousel"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{ excludeSelectors: ["[data-no-skeleton]"] }}
+    >
+      <section className="section" style={{ padding: "32px 0 36px" }}>
       <div className="page-frame" style={{ position: "relative" }}>
         <div className="artists-header-row">
           <div>
@@ -52,8 +65,8 @@ export function ArtistsDistrictCarousel() {
               Artists in your district
             </h2>
           </div>
-          <Link href="/search" className="artists-view-all">
-            <span>All lineups</span>
+          <Link href="/artists" className="artists-view-all">
+            <span>All artists</span>
             <ArrowUpRight size={14} weight="bold" />
           </Link>
         </div>
@@ -83,10 +96,10 @@ export function ArtistsDistrictCarousel() {
               return (
                 <Link
                   key={artist.id}
-                  href={`/search?q=${encodeURIComponent(artist.name)}`}
+                  href={`/artists/${artist.slug}`}
                   className="artist-item"
                   style={{ animationDelay: `${idx * 60}ms` }}
-                  aria-label={`Find events featuring ${artist.name} (${artist.genre})`}
+                  aria-label={`Open ${artist.name} artist page (${artist.genre})`}
                 >
                   <div className="avatar-ring-outer">
                     <div
@@ -100,6 +113,16 @@ export function ArtistsDistrictCarousel() {
                           height={88}
                           style={{ width: "100%", height: "100%", objectFit: "cover" }}
                         />
+                      ) : buildMode ? (
+                        <svg
+                          viewBox="0 0 88 88"
+                          width="100%"
+                          height="100%"
+                          aria-hidden="true"
+                          style={{ display: "block" }}
+                        >
+                          <circle cx="44" cy="44" r="44" fill="currentColor" />
+                        </svg>
                       ) : (
                         <span className="artist-initials display">
                           {artist.initials}
@@ -196,12 +219,7 @@ export function ArtistsDistrictCarousel() {
           text-decoration: none;
           padding: 4px;
           border-radius: 12px;
-          transition: transform 200ms var(--ease-settle, ease);
-          animation: tick8s-slot-enter 440ms var(--ease-settle, cubic-bezier(0.25, 0.8, 0.25, 1)) both;
-        }
-
-        .artist-item:hover {
-          transform: translateY(-2px);
+          animation: tick8s-slot-enter 420ms var(--ease-settle, cubic-bezier(0.25, 0.8, 0.25, 1)) both;
         }
 
         .avatar-ring-outer {
@@ -209,24 +227,17 @@ export function ArtistsDistrictCarousel() {
           height: 92px;
           border-radius: 50%;
           padding: 2px;
-          background: conic-gradient(
-            from 210deg,
-            rgba(0, 255, 163, 0.85),
-            rgba(0, 255, 163, 0.12) 40%,
-            rgba(0, 163, 255, 0.35) 70%,
-            rgba(0, 255, 163, 0.85)
-          );
+          background: rgba(255, 255, 255, 0.14);
           border: none;
           display: flex;
           align-items: center;
           justify-content: center;
           margin-bottom: 12px;
-          transition: box-shadow 160ms ease, transform 160ms ease;
+          transition: background-color 160ms ease;
         }
 
         .artist-item:hover .avatar-ring-outer {
-          box-shadow: 0 0 18px rgba(0, 255, 163, 0.35);
-          transform: translateY(-2px);
+          background: var(--mint, #00FFA3);
         }
 
         .avatar-ring-inner {
@@ -242,15 +253,15 @@ export function ArtistsDistrictCarousel() {
         }
 
         .avatar-tone-mint {
-          background: radial-gradient(circle at 30% 25%, rgba(0, 255, 163, 0.28), #0E1626 70%);
+          background: #102422;
         }
 
         .avatar-tone-amber {
-          background: radial-gradient(circle at 30% 25%, rgba(255, 184, 0, 0.28), #0E1626 70%);
+          background: #211b12;
         }
 
         .avatar-tone-blue {
-          background: radial-gradient(circle at 30% 25%, rgba(0, 163, 255, 0.28), #0E1626 70%);
+          background: #101d2e;
         }
 
         .artist-initials {
@@ -294,9 +305,8 @@ export function ArtistsDistrictCarousel() {
           top: 48px;
           width: 44px;
           height: 44px;
-          border-radius: 50%;
-          background: rgba(18, 26, 43, 0.85);
-          backdrop-filter: blur(8px);
+          border-radius: 8px;
+          background: #121a2b;
           border: 1px solid rgba(255, 255, 255, 0.14);
           color: #FFFFFF;
           display: flex;
@@ -304,7 +314,7 @@ export function ArtistsDistrictCarousel() {
           justify-content: center;
           cursor: pointer;
           z-index: 10;
-          transition: background 160ms ease, border-color 160ms ease;
+          transition: background-color 150ms ease, border-color 150ms ease;
         }
 
         .artist-arrow-btn:hover {
@@ -321,26 +331,39 @@ export function ArtistsDistrictCarousel() {
         }
 
         @media (max-width: 900px) {
+          .artists-section-heading {
+            font-size: clamp(1.35rem, 4.8vw, 2rem);
+          }
           .artist-arrow-btn {
             display: none !important;
           }
           .artist-carousel-row {
             justify-content: flex-start;
-            gap: 20px;
-            padding: 8px 0 16px;
+            gap: 16px;
+            margin: 0 -16px;
+            padding: 8px 16px 16px;
+            scroll-padding-left: 16px;
             scroll-snap-type: x mandatory;
             overscroll-behavior-x: contain;
           }
           .artist-item {
-            min-width: 120px;
+            min-width: 112px;
+            flex: 0 0 auto;
             scroll-snap-align: start;
           }
           .avatar-ring-outer {
-            width: 88px;
-            height: 88px;
+            width: 84px;
+            height: 84px;
           }
           .artist-initials {
-            font-size: 22px;
+            font-size: 21px;
+          }
+        }
+        @media (max-width: 374px) {
+          .artist-carousel-row {
+            margin: 0 -12px;
+            padding: 8px 12px 16px;
+            scroll-padding-left: 12px;
           }
         }
 
@@ -351,6 +374,7 @@ export function ArtistsDistrictCarousel() {
           }
         }
       `}</style>
-    </section>
+      </section>
+    </Tick8sSkeleton>
   );
 }

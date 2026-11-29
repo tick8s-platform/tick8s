@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { WarningCircle } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 
 export default function GlobalErrorBoundary({
   error,
@@ -18,37 +20,38 @@ export default function GlobalErrorBoundary({
   return (
     <section
       className="page-top section"
-      style={{ minHeight: "70vh", display: "flex", alignItems: "center" }}
+      style={{ minHeight: "70dvh", display: "flex", alignItems: "center" }}
     >
       <div className="page-frame" style={{ maxWidth: 600, textAlign: "center" }}>
         <div
-          aria-hidden
+          aria-hidden="true"
           style={{
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            width: 80,
-            height: 80,
-            borderRadius: "50%",
-            background: "rgba(255, 51, 102, 0.1)",
-            border: "1px solid rgba(255, 51, 102, 0.25)",
+            width: 56,
+            height: 56,
+            clipPath: "var(--chamfer)",
+            background: "rgba(255, 51, 102, 0.12)",
+            border: "1px solid rgba(255, 51, 102, 0.28)",
+            color: "var(--crimson)",
             marginBottom: 24,
           }}
         >
-          <span style={{ fontSize: 28 }}>⚡</span>
+          <WarningCircle size={26} weight="bold" />
         </div>
 
         <h1
           className="display"
           style={{
             fontSize: "clamp(1.8rem, 4vw, 2.6rem)",
-            fontWeight: 800,
+            fontWeight: 700,
             lineHeight: 1.08,
-            letterSpacing: "-0.03em",
+            letterSpacing: "-0.025em",
             marginBottom: 12,
           }}
         >
-          Something went sideways.
+          Something went sideways
         </h1>
 
         <p
@@ -86,16 +89,12 @@ export default function GlobalErrorBoundary({
             flexWrap: "wrap",
           }}
         >
-          <button
-            type="button"
-            onClick={reset}
-            className="mint-button chamfer-button"
-          >
+          <Button type="button" variant="default" size="lg" onClick={reset}>
             Try again
-          </button>
-          <Link href="/" className="ghost-button">
+          </Button>
+          <Button variant="secondary" size="lg" render={<Link href="/" />}>
             Go home
-          </Link>
+          </Button>
         </div>
       </div>
     </section>

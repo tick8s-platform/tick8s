@@ -27,7 +27,23 @@
 | **Background Jobs & Keepalive** | Upstash QStash | v2 REST API | Upstash Serverless | Free Tier: 500 msgs/day. Render health ping every 10 mins. |
 | **Authentication & RBAC** | Clerk Core + JWKS Verification | Latest (v5) | Clerk Serverless | Free Tier: 10,000 Monthly Active Users (Phone OTP + OAuth). |
 | **Offline Gate Scanner** | Flutter 3.29 + Nearby Connections | Dart 3.x | Android / iOS Native | P2P Bluetooth/Wi-Fi Direct mesh verification; zero cloud API dependency. |
-| **Storage / Heavy Compute** | Oracle Cloud Always Free (Reserve) | OCI A1 ARM | Oracle Cloud (Mumbai) | Always Free: 200GB Block Volume + 4 OCPU / 24GB RAM fallback. |
+| **Search / Transcode / Backups** | Supabase FTS + Client Canvas + GitHub Actions | Native / Browser / CI | Serverless & Cloud | 100% Free, ZERO credit card needed. Oracle Cloud / VPS is strictly prohibited (developer has no credit card). |
+
+### 1.3 Harvested Open-Source Repositories (Mandatory Code Reuse)
+As established in [`context-files/HARVESTED_OPEN_SOURCE_MODULES.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/HARVESTED_OPEN_SOURCE_MODULES.md), all agents MUST adopt and build upon these 13 battle-tested, permissively-licensed (MIT / Apache-2.0 / BSD) open-source GitHub repositories for core mechanics instead of writing complex plumbing from scratch:
+- **Kanban OS Workstreams**: `Atlassian/pragmatic-drag-and-drop` & `clauderic/dnd-kit` (`apps/web-organizer`, `packages/ui`)
+- **Seat Hold & Lock Engine**: `mike-marcacci/node-redlock` & `taskforcesh/bullmq` (`packages/api-core`)
+- **Promoter Cash Float Ledger**: `tigerbeetle/tigerbeetle` double-entry ledger architecture (`packages/database`)
+- **15s Dynamic TOTP Pass**: `hectorm/otpauth` (`packages/crypto`)
+- **Zero-Network Gate BLE Mesh**: `Gimly/flutter-nearby-connections` & `juliansteenbakker/mobile_scanner` (`apps/mobile-scanner`)
+- **Dynamic UPI QR & Webhooks**: `razorpay/razorpay-node` & `soldair/node-qrcode` (`packages/api-core`, `apps/pwa-promoter`)
+- **1-Click Police NOC PDF**: `diegomura/react-pdf` (`packages/api-core`)
+- **In-Memory Edge Search (<1ms)**: `oramasearch/orama` (`apps/web-consumer`)
+- **Client-Side Banner Studio**: `DominicTobias/react-image-crop` & `Donaldcwl/browser-image-compression` (`apps/web-organizer`)
+- **0 kbps Offline Pass Vault**: `dexie/Dexie.js` (`apps/web-consumer`)
+- **Gate Bouncer Sensory HUD**: `fluttercommunity/vibration` & `bluefireteam/audioplayers` (`apps/mobile-scanner`)
+- **Indian GSTIN & SAC 9996**: `nikhilb/gstin-validator` (`packages/api-core`)
+*(All UI skins must strictly adhere to Section 3 Cyber-Hyperlocal Design Tokens).*
 
 ---
 
@@ -50,6 +66,12 @@ Every agent working on this codebase MUST enforce these operational rules to pre
      - 15-minute ticket reservation locks (`ticket:hold:{event_id}:{ticket_type_id}:{user_id}`).
      - Rate-limiting high-risk endpoints (checkout, OTP verification) at 100 req/min.
      - Never use Redis as a persistent store or secondary database.
+5. **Strict Zero-Credit-Card Infrastructure Mandate (No Oracle Cloud / No VPS)**:
+   - The developer does NOT possess a credit card. Oracle Cloud Infrastructure (OCI) Always Free and standard VPS hosting providers require credit card verification.
+   - **Commandment**: Never introduce or assume the presence of Oracle Cloud or any VPS server in this codebase. All workloads must use 100% free, credit-card-free alternatives:
+     - **Search & Discovery**: Supabase PostgreSQL 17 Full-Text Search (`tsvector`, `tsquery`, GIN index, `pg_trgm` extension) + client-side instant filtering.
+     - **Media Transcoding**: Browser client-side HTML5 Canvas / Web Workers (`canvas.toBlob()`) before direct upload to Supabase Storage.
+     - **Cold Database Backups**: Automated GitHub Actions scheduled cron workflows running encrypted `pg_dump` jobs.
 
 ---
 

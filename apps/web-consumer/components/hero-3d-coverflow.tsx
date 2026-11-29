@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
 import {
   CalendarBlank,
   Lightning,
   MapPin,
-  Pause,
-  Play,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { isBoneyardBuildMode } from "../lib/boneyard";
 import { demoEvents, type DiscoveryEvent } from "../lib/demo-data";
 
 export interface HeroSlide {
@@ -44,8 +45,10 @@ function toHeroSlides(events?: DiscoveryEvent[]): HeroSlide[] {
 
 export function Hero3DCoverflow({
   events,
+  loading = false,
 }: {
   events?: DiscoveryEvent[];
+  loading?: boolean;
 }) {
   const slides = useMemo(() => toHeroSlides(events), [events]);
   const total = slides.length;
@@ -53,7 +56,18 @@ export function Hero3DCoverflow({
   const [activeIndex, setActiveIndex] = useState(0);
   const [mobileIndex, setMobileIndex] = useState(1); // 1-based index for extended [last, ...slides, first]
   const [isTransitioning, setIsTransitioning] = useState(true);
-  const [isPaused, setIsPaused] = useState(false);
+  const [loadedSlides, setLoadedSlides] = useState<Record<string, boolean>>({});
+  const [boneyardCapture, setBoneyardCapture] = useState(false);
+
+  useLayoutEffect(() => {
+    if (isBoneyardBuildMode()) {
+      setBoneyardCapture(true);
+    }
+  }, []);
+
+  const markSlideLoaded = useCallback((id: string) => {
+    setLoadedSlides((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
 
   // Dynamic responsive dimensions calculated in JS (avoiding buggy mobile calc() multiplication)
   const [cardWidth, setCardWidth] = useState(346);
@@ -114,27 +128,31 @@ export function Hero3DCoverflow({
   );
 
   // Fail-safe loop reset (ensures track never overshoots or gets stuck if onTransitionEnd drops)
-  const checkLoopReset = useCallback(
-    (indexToCheck: number) => {
+  useEffect(() => {
+    if (total === 0) return;
+    if (mobileIndex !== total + 1 && mobileIndex !== 0) return;
+
+    if (loopResetTimerRef.current) {
+      clearTimeout(loopResetTimerRef.current);
+    }
+
+    loopResetTimerRef.current = setTimeout(() => {
+      setIsTransitioning(false);
+      setMobileIndex(mobileIndex === total + 1 ? 1 : total);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setIsTransitioning(true);
+        });
+      });
+    }, 390);
+
+    return () => {
       if (loopResetTimerRef.current) {
         clearTimeout(loopResetTimerRef.current);
         loopResetTimerRef.current = null;
       }
-
-      if (indexToCheck === total + 1 || indexToCheck === 0) {
-        loopResetTimerRef.current = setTimeout(() => {
-          setIsTransitioning(false);
-          setMobileIndex(indexToCheck === total + 1 ? 1 : total);
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              setIsTransitioning(true);
-            });
-          });
-        }, 390);
-      }
-    },
-    [total]
-  );
+    };
+  }, [mobileIndex, total]);
 
   // Slide navigation
   const goToSlide = useCallback(
@@ -143,34 +161,24 @@ export function Hero3DCoverflow({
       const safeIndex = ((targetIndex % total) + total) % total;
       setActiveIndex(safeIndex);
       setIsTransitioning(true);
-      const nextMIndex = safeIndex + 1;
-      setMobileIndex(nextMIndex);
-      checkLoopReset(nextMIndex);
+      setMobileIndex(safeIndex + 1);
     },
-    [total, checkLoopReset]
+    [total]
   );
 
   const nextSlide = useCallback(() => {
-    if (total === 0) return;
+    if (total <= 1) return;
     setActiveIndex((prev) => (prev + 1) % total);
     setIsTransitioning(true);
-    setMobileIndex((prev) => {
-      const next = prev + 1;
-      checkLoopReset(next);
-      return next;
-    });
-  }, [total, checkLoopReset]);
+    setMobileIndex((prev) => prev + 1);
+  }, [total]);
 
   const prevSlide = useCallback(() => {
-    if (total === 0) return;
+    if (total <= 1) return;
     setActiveIndex((prev) => (prev - 1 + total) % total);
     setIsTransitioning(true);
-    setMobileIndex((prev) => {
-      const next = prev - 1;
-      checkLoopReset(next);
-      return next;
-    });
-  }, [total, checkLoopReset]);
+    setMobileIndex((prev) => prev - 1);
+  }, [total]);
 
   // Transition end handler for infinite loop wrapping
   const handleTransitionEnd = useCallback(
@@ -202,7 +210,7 @@ export function Hero3DCoverflow({
     [mobileIndex, total]
   );
 
-  // Autoplay management (honors prefers-reduced-motion & manual pause)
+  // Autoplay management (cycles banners one by one; paused only during active interaction or hidden tab)
   const pauseAutoPlay = useCallback(() => {
     if (autoPlayTimerRef.current) {
       clearInterval(autoPlayTimerRef.current);
@@ -216,30 +224,24 @@ export function Hero3DCoverflow({
 
   const startAutoPlay = useCallback(() => {
     pauseAutoPlay();
-    if (isPaused) return;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+    if (isBoneyardBuildMode() || total <= 1) return;
     autoPlayTimerRef.current = setInterval(() => {
       nextSlide();
     }, 4200);
-  }, [nextSlide, pauseAutoPlay, isPaused]);
+  }, [nextSlide, pauseAutoPlay, total]);
 
   const resumeAutoPlayAfterDelay = useCallback(
     (delayMs = 3800) => {
       pauseAutoPlay();
-      if (isPaused) return;
+      if (isBoneyardBuildMode()) return;
       resumeTimerRef.current = setTimeout(() => {
         startAutoPlay();
       }, delayMs);
     },
-    [pauseAutoPlay, startAutoPlay, isPaused]
+    [pauseAutoPlay, startAutoPlay]
   );
 
-  // Initialize autoplay on mount / pause state change
+  // Initialize autoplay on mount
   useEffect(() => {
     startAutoPlay();
     return () => {
@@ -418,18 +420,38 @@ export function Hero3DCoverflow({
   const currentTranslateX = getBaseTranslateX(mobileIndex);
 
   return (
-    <section
-      ref={stageRef}
-      className="hero-stage-section"
-      aria-label="Featured Events Carousel"
-      tabIndex={0}
-      onKeyDown={handleCarouselKeyDown}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+    <Tick8sSkeleton
+      name="hero-3d-coverflow"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{
+        excludeSelectors: [
+          ".hero-ambient-glow",
+          ".stage-nav-arrow",
+          ".slide-scrim",
+          ".mobile-scrim-gradient",
+          ".slide-far-left",
+          ".slide-far-right",
+          ".slide-center img",
+          ".hero-slide-card:not(.slide-center) .desktop-slide-top-chips",
+          ".hero-slide-card:not(.slide-center) .card-action-overlay",
+          ".mobile-carousel-card.card-active img",
+          ".mobile-carousel-card:not(.card-active) .mobile-date-badge",
+          ".mobile-carousel-card:not(.card-active) .mobile-card-bottom-row",
+          ".mobile-carousel-card:nth-child(n+4)",
+          "[data-no-skeleton]",
+        ],
+      }}
     >
-      {/* Subtle Cyber-Emerald Stage Glow */}
-      <div className="hero-ambient-glow" aria-hidden="true" />
-
+      <section
+        ref={stageRef}
+        className="hero-stage-section"
+        data-boneyard-capture={boneyardCapture ? "true" : undefined}
+        suppressHydrationWarning
+        aria-label="Featured Events Carousel"
+        tabIndex={0}
+        onKeyDown={handleCarouselKeyDown}
+      >
       <div className="hero-stage-container">
         {/* ================= DESKTOP 3D COVERFLOW (>= 769px) ================= */}
         <div
@@ -438,6 +460,7 @@ export function Hero3DCoverflow({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
+          onPointerLeave={handlePointerUp}
           style={{ cursor: isPointerDragging.current ? "grabbing" : "grab" }}
         >
           {slides.map((slide, index) => {
@@ -473,12 +496,21 @@ export function Hero3DCoverflow({
                 }}
               >
                 <div className="slide-image-wrapper">
+                  <span
+                    data-no-skeleton=""
+                    aria-hidden="true"
+                    className="tick8s-sk-bar tick8s-sk-bar--surface tick8s-hero-shimmer"
+                    data-loaded={loadedSlides[slide.id] || undefined}
+                  />
                   <Image
                     src={slide.image}
                     alt={slide.alt}
                     fill
                     sizes="(max-width: 768px) 100vw, 860px"
                     priority={isCenter}
+                    fetchPriority={isCenter ? "high" : undefined}
+                    onLoad={() => markSlideLoaded(slide.id)}
+                    onError={() => markSlideLoaded(slide.id)}
                     style={{
                       objectFit: "cover",
                       objectPosition: "center",
@@ -525,21 +557,29 @@ export function Hero3DCoverflow({
                       </div>
                     </div>
 
-                    <Link
-                      href={`/events/${slide.slug}`}
-                      className="hero-book-tickets-btn"
-                      onClick={(e) => {
-                        if (!isCenter) {
-                          e.preventDefault();
-                          goToSlide(index);
-                        } else {
-                          e.stopPropagation();
-                        }
-                      }}
+                    <Button
+                      variant="default"
+                      size="lg"
+                      className="pointer-events-auto shrink-0"
+                      onMouseEnter={handleMouseEnter}
+                      onMouseLeave={handleMouseLeave}
+                      render={
+                        <Link
+                          href={`/events/${slide.slug}`}
+                          onClick={(e) => {
+                            if (!isCenter) {
+                              e.preventDefault();
+                              goToSlide(index);
+                            } else {
+                              e.stopPropagation();
+                            }
+                          }}
+                        />
+                      }
                     >
                       <span>Book tickets</span>
                       <Lightning size={13} weight="fill" />
-                    </Link>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -551,6 +591,8 @@ export function Hero3DCoverflow({
         <button
           type="button"
           className="stage-nav-arrow stage-arrow-left"
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
           onClick={() => {
             resumeAutoPlayAfterDelay(4000);
             prevSlide();
@@ -576,6 +618,8 @@ export function Hero3DCoverflow({
         <button
           type="button"
           className="stage-nav-arrow stage-arrow-right"
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
           onClick={() => {
             resumeAutoPlayAfterDelay(4000);
             nextSlide();
@@ -634,12 +678,21 @@ export function Hero3DCoverflow({
                   }}
                 >
                   <div className="mobile-card-image-wrap" style={{ position: "relative" }}>
+                    <span
+                      data-no-skeleton=""
+                      aria-hidden="true"
+                      className="tick8s-sk-bar tick8s-sk-bar--surface tick8s-hero-shimmer"
+                      data-loaded={loadedSlides[slide.id] || undefined}
+                    />
                     <Image
                       src={slide.image}
                       alt={slide.alt}
                       fill
                       sizes="(max-width: 768px) 88vw, 420px"
                       priority={idx === 1}
+                      fetchPriority={idx === 1 ? "high" : undefined}
+                      onLoad={() => markSlideLoaded(slide.id)}
+                      onError={() => markSlideLoaded(slide.id)}
                       style={{
                         objectFit: "cover",
                         objectPosition: "center",
@@ -664,20 +717,26 @@ export function Hero3DCoverflow({
                         <span className="mobile-price-chip tabular">{slide.priceLabel} · {slide.district}</span>
                       </div>
 
-                      <Link
-                        href={`/events/${slide.slug}`}
-                        className="mobile-direct-book-btn"
+                      <Button
+                        variant="default"
+                        size="lg"
+                        className="shrink-0"
                         aria-label={`Book passes for ${slide.title}`}
-                        onClick={(e) => {
-                          if (Math.abs(touchDeltaX.current) > 10) {
-                            e.preventDefault();
-                          }
-                          e.stopPropagation();
-                        }}
+                        render={
+                          <Link
+                            href={`/events/${slide.slug}`}
+                            onClick={(e) => {
+                              if (Math.abs(touchDeltaX.current) > 10) {
+                                e.preventDefault();
+                              }
+                              e.stopPropagation();
+                            }}
+                          />
+                        }
                       >
                         <span>Book</span>
                         <Lightning size={14} weight="fill" />
-                      </Link>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -686,8 +745,12 @@ export function Hero3DCoverflow({
           </div>
         </div>
 
-        {/* Pagination Indicators + Autoplay Toggle */}
-        <div className="hero-pagination-bar">
+        {/* Pagination Indicators */}
+        <div
+          className="hero-pagination-bar"
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+        >
           {slides.map((slide, idx) => (
             <button
               key={slide.id}
@@ -706,15 +769,6 @@ export function Hero3DCoverflow({
               />
             </button>
           ))}
-
-          <button
-            type="button"
-            onClick={() => setIsPaused((prev) => !prev)}
-            aria-label={isPaused ? "Resume featured carousel" : "Pause featured carousel"}
-            className="hero-autoplay-toggle"
-          >
-            {isPaused ? <Play size={11} weight="fill" /> : <Pause size={11} weight="fill" />}
-          </button>
         </div>
       </div>
 
@@ -727,23 +781,6 @@ export function Hero3DCoverflow({
           background: #090D16;
           user-select: none;
           outline: none;
-        }
-
-        .hero-ambient-glow {
-          position: absolute;
-          top: -80px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: min(920px, 95vw);
-          height: 360px;
-          background: radial-gradient(
-            ellipse at center,
-            rgba(0, 255, 163, 0.08) 0%,
-            rgba(0, 163, 255, 0.04) 45%,
-            rgba(9, 13, 22, 0) 75%
-          );
-          pointer-events: none;
-          z-index: 0;
         }
 
         .hero-stage-container {
@@ -808,7 +845,7 @@ export function Hero3DCoverflow({
           align-items: center;
           gap: 6px;
           padding: 4px 10px;
-          background: rgba(9, 13, 22, 0.85);
+          background: rgba(9, 13, 22, 0.92);
           border: 1px solid rgba(255, 255, 255, 0.14);
           border-radius: 6px;
           color: #F0F4F8;
@@ -816,7 +853,6 @@ export function Hero3DCoverflow({
           font-size: 11px;
           font-weight: 500;
           letter-spacing: 0.02em;
-          backdrop-filter: blur(8px);
         }
 
         .slide-center {
@@ -859,6 +895,51 @@ export function Hero3DCoverflow({
           opacity: 0.4;
           filter: brightness(0.4);
           cursor: pointer;
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .hero-slide-card {
+          transition: none !important;
+          background: rgba(14, 22, 36, 0.92);
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .hero-slide-card.slide-center {
+          border: 1px solid rgba(0, 255, 163, 0.25);
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .hero-slide-card.slide-left {
+          transform: translate3d(-106%, 0, 0) scale(0.84);
+          opacity: 0.9;
+          filter: none;
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .hero-slide-card.slide-right {
+          transform: translate3d(106%, 0, 0) scale(0.84);
+          opacity: 0.9;
+          filter: none;
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .mobile-carousel-card.card-active .mobile-card-image-wrap {
+          background: rgba(14, 22, 36, 0.92);
+          border: 1px solid rgba(0, 255, 163, 0.25);
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .hero-pagination-bar {
+          gap: 7px;
+          margin-top: 18px;
+          margin-bottom: 10px;
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .pagination-hit-area {
+          min-width: 0;
+          min-height: 0;
+          width: 7px;
+          height: 7px;
+          padding: 0;
+          border-radius: 99px;
+        }
+
+        .hero-stage-section[data-boneyard-capture="true"] .pagination-hit-area:first-child {
+          width: 24px;
         }
 
         .slide-scrim {
@@ -928,16 +1009,15 @@ export function Hero3DCoverflow({
           align-items: center;
           justify-content: center;
           gap: 6px;
-          height: 36px;
-          padding: 0 18px;
+          min-height: 44px;
+          padding: 0 20px;
           background: var(--mint, #00FFA3);
           color: #090D16;
           font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-          font-size: 12px;
+          font-size: 13.5px;
           font-weight: 700;
-          letter-spacing: -0.01em;
-          clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-          transition: background 160ms ease, opacity 160ms ease;
+          clip-path: var(--chamfer);
+          transition: background-color 150ms ease, opacity 150ms ease;
           text-decoration: none;
           flex-shrink: 0;
         }
@@ -950,27 +1030,25 @@ export function Hero3DCoverflow({
           position: absolute;
           top: 50%;
           transform: translateY(-50%);
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          background: rgba(14, 22, 36, 0.75);
-          backdrop-filter: blur(12px);
+          width: 44px;
+          height: 44px;
+          border-radius: 8px;
+          background: #121a2b;
           border: 1px solid rgba(255, 255, 255, 0.16);
           color: #FFFFFF;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+          transition: border-color 150ms ease, background-color 150ms ease;
           z-index: 30;
           touch-action: manipulation;
         }
 
         .stage-nav-arrow:hover {
-          background: rgba(22, 32, 52, 0.9);
+          background: #1b263b;
           border-color: rgba(255, 255, 255, 0.32);
           color: #FFFFFF;
-          transform: translateY(-50%) scale(1.05);
         }
 
         .stage-arrow-left {
@@ -1020,7 +1098,7 @@ export function Hero3DCoverflow({
           }
 
           .mobile-carousel-card {
-            aspect-ratio: 16 / 9;
+            aspect-ratio: 16 / 9.5;
             position: relative;
             background: #0D1424;
             border-radius: 12px;
@@ -1031,6 +1109,12 @@ export function Hero3DCoverflow({
             cursor: pointer;
             transition: border-color 220ms ease, box-shadow 220ms ease;
             touch-action: pan-y pinch-zoom;
+          }
+
+          @media (max-width: 420px) {
+            .mobile-carousel-card {
+              aspect-ratio: 16 / 10;
+            }
           }
 
           .mobile-carousel-card img {
@@ -1120,14 +1204,14 @@ export function Hero3DCoverflow({
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            height: 38px;
-            padding: 0 14px;
+            min-height: 44px;
+            padding: 0 16px;
             background: var(--mint, #00FFA3);
             color: #090D16;
             font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 700;
-            clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+            clip-path: var(--chamfer);
             flex-shrink: 0;
             touch-action: manipulation;
             text-decoration: none;
@@ -1147,8 +1231,8 @@ export function Hero3DCoverflow({
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          min-width: 24px;
-          min-height: 28px;
+          min-width: 36px;
+          min-height: 44px;
           padding: 0 4px;
           border: 0;
           background: transparent;
@@ -1170,26 +1254,8 @@ export function Hero3DCoverflow({
           border-radius: 50%;
           background: rgba(255, 255, 255, 0.24);
         }
-
-        .hero-autoplay-toggle {
-          margin-left: 8px;
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--muted);
-          background: rgba(18, 26, 43, 0.6);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          transition: color 150ms ease, border-color 150ms ease;
-        }
-
-        .hero-autoplay-toggle:hover {
-          color: #FFFFFF;
-          border-color: rgba(255, 255, 255, 0.28);
-        }
       `}</style>
-    </section>
+      </section>
+    </Tick8sSkeleton>
   );
 }

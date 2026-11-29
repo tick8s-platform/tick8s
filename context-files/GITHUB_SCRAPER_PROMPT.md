@@ -59,6 +59,11 @@ Search GitHub exhaustively and provide the top 3–5 best repositories for each 
 - **Keywords:** `react-pdf formal document templates`, `pdfmake invoice generator typescript`, `headless pdf generator nodejs`, `jspdf invoice letter template`.
 - **Desired extraction:** Reusable document layout primitives, auto-flowing formal letter templates, and PDF streaming endpoints.
 
+#### 8. High-Performance 3D Coverflow Hero Stage & Fluid Carousel Engine
+- **What I need:** Hardware-accelerated 3D perspective coverflow carousel for Next.js 16 / React 19 with center-active focus, angled flanking preview cards (`rotateY`, `translateZ`, `scale`), fluid inertia touch gestures, and zero layout shift. Aligned with `Context/Homepage/` (`Homepage.pdf`, `homepage_mockup.png`).
+- **Keywords:** `embla-carousel react 3d coverflow`, `framer motion 3d perspective slider`, `swiper coverflow react typescript`, `react 3d card carousel touch`.
+- **Desired extraction:** Touch drag lifecycle hooks, 3D transform math, loop pagination controllers, and mobile spring physics.
+
 ---
 
 ### OUTPUT FORMAT FOR EACH REPOSITORY DISCOVERED

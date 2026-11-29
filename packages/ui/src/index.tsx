@@ -57,17 +57,17 @@ export function GlassCard({
   children,
   className,
   level = 1,
-  chamfer = true,
+  chamfer = false,
   hoverGlow = false,
   style,
 }: GlassCardProps): ReactElement {
   const style2: CSSProperties = {
     background: levelBackground[level],
     border: `1px solid ${tick8sTokens.border}`,
-    backdropFilter: "blur(16px)",
+    borderRadius: chamfer ? undefined : 12,
     clipPath: chamfer ? chamferCardClipPath : undefined,
     color: tick8sTokens.text,
-    transition: "border-color 180ms ease, box-shadow 180ms ease",
+    transition: "border-color 180ms ease",
     ...style,
   };
   return (
@@ -124,9 +124,9 @@ const variantStyles: Record<ChamferButtonVariant, CSSProperties> = {
 };
 
 const sizeStyles: Record<ChamferButtonSize, CSSProperties> = {
-  sm: { minHeight: 36, paddingInline: 12, fontSize: 12 },
-  md: { minHeight: 44, paddingInline: 16, fontSize: 13 },
-  lg: { minHeight: 48, paddingInline: 20, fontSize: 14 },
+  sm: { minHeight: 38, paddingInline: 14, fontSize: 13 },
+  md: { minHeight: 44, paddingInline: 20, fontSize: 14 },
+  lg: { minHeight: 48, paddingInline: 24, fontSize: 15 },
 };
 
 export function ChamferedButton({
@@ -146,7 +146,7 @@ export function ChamferedButton({
       aria-busy={loading || undefined}
       style={{
         clipPath: chamferCardClipPath,
-        minHeight: 48,
+        borderRadius: 0,
         fontFamily: "var(--font-plus-jakarta, 'Plus Jakarta Sans'), sans-serif",
         fontWeight: 700,
         display: "inline-flex",
@@ -156,7 +156,7 @@ export function ChamferedButton({
         cursor: disabled || loading ? "not-allowed" : "pointer",
         opacity: disabled || loading ? 0.6 : 1,
         transition:
-          "transform 120ms ease, filter 160ms ease, background 160ms ease",
+          "transform 120ms ease, background-color 150ms ease, opacity 150ms ease",
         ...variantStyles[variant],
         ...sizeStyles[size],
         ...style,
@@ -237,7 +237,6 @@ export function StatusBadge({ status, label }: StatusBadgeProps): ReactElement {
         fontVariantNumeric: "tabular-nums",
         fontSize: 11,
         fontWeight: 700,
-        letterSpacing: "0.04em",
         whiteSpace: "nowrap",
       }}
     >
@@ -327,6 +326,9 @@ export interface OverlayBaseProps extends PropsWithChildren {
 }
 
 function useOverlayBehaviour(open: boolean, onClose: () => void, panelRef: RefObject<HTMLDivElement | null>) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
@@ -335,7 +337,7 @@ function useOverlayBehaviour(open: boolean, onClose: () => void, panelRef: RefOb
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -359,10 +361,14 @@ function useOverlayBehaviour(open: boolean, onClose: () => void, panelRef: RefOb
     document.addEventListener("keydown", handleKeyDown);
     const raf = requestAnimationFrame(() => {
       const panel = panelRef.current;
-      const target = panel?.querySelector<HTMLElement>(
-        'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      if (!panel) return;
+      const firstField = panel.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])',
       );
-      (target ?? panel)?.focus();
+      const target = panel.querySelector<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      (firstField ?? target ?? panel).focus();
     });
 
     return () => {
@@ -370,7 +376,7 @@ function useOverlayBehaviour(open: boolean, onClose: () => void, panelRef: RefOb
       document.body.style.overflow = previousOverflow;
       cancelAnimationFrame(raf);
     };
-  }, [open, onClose, panelRef]);
+  }, [open, panelRef]);
 }
 
 const backdropStyle: CSSProperties = {

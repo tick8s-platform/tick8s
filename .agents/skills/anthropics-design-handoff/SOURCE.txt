@@ -1,0 +1,3 @@
+design-handoff
+https://github.com/anthropics/knowledge-work-plugins/blob/main/design/skills/design-handoff/SKILL.md
+https://open-design.ai/skills/anthropics-design-handoff/

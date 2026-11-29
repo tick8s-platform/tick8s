@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
 import { ArrowRight, CalendarBlank, Fire, MapPin } from "@phosphor-icons/react";
+import "../lib/boneyard";
 import type { DiscoveryEvent } from "../lib/demo-data";
 import { useDistrict } from "../lib/district-context";
 
@@ -28,12 +30,19 @@ function TrendingPoster({ src, alt }: { src: string; alt: string }) {
         className="tick8s-slot-real bms-poster-img"
         style={{ objectFit: "cover" }}
         onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
       />
     </div>
   );
 }
 
-export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) {
+export function TrendingSpotlightRail({
+  events,
+  loading = false,
+}: {
+  events: DiscoveryEvent[];
+  loading?: boolean;
+}) {
   const { district } = useDistrict();
 
   // Prioritize events in the active district first, then top featured picks across Bihar.
@@ -51,18 +60,28 @@ export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) 
       .slice(0, 4);
   }, [events, district]);
 
-  if (trending.length === 0) return null;
+  if (!loading && trending.length === 0) return null;
 
   return (
-    <section className="section trending-rail-section" aria-label={`Trending in ${district}`}>
+    <Tick8sSkeleton
+      name="trending-spotlight-rail"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{
+        excludeSelectors: [
+          ".bms-poster-scrim",
+          ".bms-status-pill",
+          ".bms-date-strip",
+          "[data-no-skeleton]",
+        ],
+      }}
+    >
+      <section className="section trending-rail-section" aria-label={`Trending in ${district}`}>
       <div className="page-frame">
         <div className="trending-header-row">
           <div>
-            <div className="eyebrow" style={{ marginBottom: 4 }}>
-              Curated for {district}
-            </div>
             <h2 className="trending-heading display">
-              Trending near you
+              Trending in {district}
             </h2>
           </div>
 
@@ -154,50 +173,56 @@ export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) 
           transition: opacity 150ms ease;
         }
 
-        .trending-see-all:hover {
-          opacity: 0.8;
+        @media (hover: hover) and (pointer: fine) {
+          .trending-see-all:hover {
+            opacity: 0.8;
+          }
         }
 
         .trending-cards-rail {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 18px;
         }
 
         .bms-poster-card {
           display: flex;
           flex-direction: column;
-          background: rgba(14, 22, 36, 0.85);
+          background: #0e1624;
           border: 1px solid rgba(255, 255, 255, 0.08);
-          clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
-          border-radius: 10px 0 10px 10px;
+          border-radius: 12px;
           overflow: hidden;
           text-decoration: none;
-          transition: transform 220ms var(--ease-settle, ease), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease;
+          transition:
+            border-color 160ms cubic-bezier(0.2, 0, 0, 1),
+            background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+            transform 180ms cubic-bezier(0.2, 0, 0, 1);
           touch-action: manipulation;
-          animation: tick8s-slot-enter 480ms var(--ease-settle, cubic-bezier(0.25, 0.8, 0.25, 1)) both;
+          animation: tick8s-slot-enter 420ms var(--ease-settle, cubic-bezier(0.25, 0.8, 0.25, 1)) both;
         }
 
-        .bms-poster-card:hover {
-          transform: translateY(-3px);
-          border-color: rgba(0, 255, 163, 0.4);
-          background: rgba(20, 30, 48, 0.96);
-          box-shadow: 0 20px 40px -14px rgba(0, 0, 0, 0.75);
+        @media (hover: hover) and (pointer: fine) {
+          .bms-poster-card:hover {
+            border-color: rgba(0, 255, 163, 0.42);
+            background: #141e30;
+            transform: translate3d(0, -2px, 0);
+          }
+        }
+
+        .bms-poster-card:active {
+          transform: scale(0.98);
         }
 
         .bms-poster-img {
-          transition: opacity 360ms ease 60ms, transform 380ms var(--ease-settle, ease);
-        }
-
-        .bms-poster-card:hover .bms-poster-img {
-          transform: scale(1.035);
+          transition: opacity 320ms cubic-bezier(0.2, 0, 0, 1) 60ms;
         }
 
         @media (prefers-reduced-motion: reduce) {
           .bms-poster-card {
             animation: none;
+            transition: none;
           }
-          .bms-poster-card:hover .bms-poster-img {
+          .bms-poster-card:active {
             transform: none;
           }
         }
@@ -208,6 +233,8 @@ export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) 
           aspect-ratio: 4 / 3.4;
           background: #0D1424;
           overflow: hidden;
+          outline: 1px solid oklch(1 0 0 / 0.1);
+          outline-offset: -1px;
         }
 
         .bms-poster-scrim {
@@ -226,12 +253,11 @@ export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) 
           gap: 4px;
           padding: 3px 8px;
           border-radius: 4px;
-          background: rgba(9, 13, 22, 0.88);
+          background: rgba(9, 13, 22, 0.92);
           border: 1px solid rgba(255, 255, 255, 0.14);
           color: #F0F4F8;
-          font-size: 10px;
+          font-size: 11px;
           font-weight: 600;
-          backdrop-filter: blur(8px);
         }
 
         .bms-date-strip {
@@ -260,9 +286,8 @@ export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) 
 
         .bms-district-mini {
           color: var(--mint, #00FFA3);
-          font-size: 10px;
+          font-size: 11px;
           font-weight: 600;
-          text-transform: uppercase;
         }
 
         .bms-card-meta {
@@ -315,11 +340,17 @@ export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) 
         }
 
         @media (max-width: 1024px) {
+          .trending-heading {
+            font-size: clamp(1.35rem, 4.8vw, 2rem);
+          }
           .trending-cards-rail {
             display: flex;
             overflow-x: auto;
             gap: 14px;
-            padding-bottom: 6px;
+            margin: 0 -16px;
+            padding: 0 16px 8px;
+            scroll-padding-left: 16px;
+            overscroll-behavior-x: contain;
             scrollbar-width: none;
             scroll-snap-type: x mandatory;
           }
@@ -328,13 +359,21 @@ export function TrendingSpotlightRail({ events }: { events: DiscoveryEvent[] }) 
           }
           .bms-poster-card {
             min-width: 260px;
-            width: 72vw;
+            width: 78vw;
             max-width: 310px;
             flex-shrink: 0;
             scroll-snap-align: start;
           }
         }
+        @media (max-width: 374px) {
+          .trending-cards-rail {
+            margin: 0 -12px;
+            padding: 0 12px 8px;
+            scroll-padding-left: 12px;
+          }
+        }
       `}</style>
-    </section>
+      </section>
+    </Tick8sSkeleton>
   );
 }

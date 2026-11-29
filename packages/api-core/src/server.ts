@@ -1,4 +1,6 @@
-import { pathToFileURL } from "node:url";
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -15,14 +17,15 @@ import { poolerPlugin } from "./plugins/pooler.js";
 import { authPlugin } from "./plugins/auth.js";
 import { healthRoutes } from "./routes/health.js";
 import { eventRoutes } from "./routes/events.js";
+import { artistRoutes } from "./routes/artists.js";
 import { orderRoutes } from "./routes/orders.js";
-import { splitRoutes } from "./routes/splits.js";
 import { ticketRoutes } from "./routes/tickets.js";
 import { promoterRoutes } from "./routes/promoters.js";
 import { organizerRoutes } from "./routes/organizer.js";
 import { gateRoutes } from "./routes/gate.js";
 import { webhookRoutes } from "./routes/webhooks.js";
 import { userRoutes } from "./routes/users.js";
+import { departmentRoutes } from "./routes/department.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -57,7 +60,9 @@ export async function buildServer(
       try {
         done(null, JSON.parse(raw.toString("utf8")));
       } catch {
-        done(new Error("Invalid JSON payload"));
+        done(
+          Object.assign(new Error("Invalid JSON payload"), { statusCode: 400 }),
+        );
       }
     },
   );
@@ -70,7 +75,7 @@ export async function buildServer(
       configuredOrigins && configuredOrigins.length > 0
         ? configuredOrigins
         : process.env.NODE_ENV !== "production"
-          ? ["http://localhost:3000", "http://127.0.0.1:3000"]
+          ? [/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]
           : false,
     credentials: false,
   });
@@ -102,13 +107,19 @@ export async function buildServer(
       status: "ERROR",
       error: {
         code:
-          statusCode === 401
-            ? "UNAUTHORIZED"
-            : statusCode === 403
-              ? "FORBIDDEN"
-              : statusCode === 404
-                ? "NOT_FOUND"
-                : "INTERNAL_ERROR",
+          statusCode === 400
+            ? "VALIDATION_ERROR"
+            : statusCode === 401
+              ? "UNAUTHORIZED"
+              : statusCode === 403
+                ? "FORBIDDEN"
+                : statusCode === 404
+                  ? "NOT_FOUND"
+                  : statusCode === 409
+                    ? "IDEMPOTENCY_CONFLICT"
+                    : statusCode === 429
+                      ? "RATE_LIMITED"
+                      : "INTERNAL_ERROR",
         message: statusCode === 500 ? "Internal server error" : typed.message,
         requestId: request.id,
       },
@@ -116,17 +127,44 @@ export async function buildServer(
   });
   await fastify.register(healthRoutes);
   await fastify.register(eventRoutes);
+  await fastify.register(artistRoutes);
   await fastify.register(orderRoutes);
-  await fastify.register(splitRoutes);
   await fastify.register(ticketRoutes);
   await fastify.register(promoterRoutes);
   await fastify.register(organizerRoutes);
   await fastify.register(gateRoutes);
   await fastify.register(webhookRoutes);
   await fastify.register(userRoutes);
+  await fastify.register(departmentRoutes);
   return fastify;
 }
+function ensureEnvLoaded(): void {
+  if (
+    process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.DATABASE_URL &&
+    process.env.CLERK_JWKS_URL
+  ) {
+    return;
+  }
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    resolve(process.cwd(), ".env"),
+    resolve(here, "../.env"),
+    resolve(here, "../../../.env"),
+  ];
+  for (const envPath of candidates) {
+    if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
+      try {
+        process.loadEnvFile(envPath);
+      } catch {
+        // Keep existing environment variables if file cannot be parsed
+      }
+    }
+  }
+}
+
 export async function startServer(): Promise<FastifyInstance> {
+  ensureEnvLoaded();
   const app = await buildServer({ logger: true });
   const close = async () => {
     await app.close();

@@ -4,12 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
+import "../lib/boneyard";
 import {
   MagnifyingGlass,
   CalendarBlank,
+  CaretDown,
+  Check,
   MapPin,
   CurrencyInr,
-  Tag,
+  SlidersHorizontal,
   XCircle,
   X,
   ArrowsCounterClockwise,
@@ -18,13 +22,18 @@ import {
   Rows,
 } from "@phosphor-icons/react";
 import type { DiscoveryEvent } from "../lib/demo-data";
+import { Button } from "@/components/ui/button";
+import { allArtists } from "../lib/demo-data";
 import { DISTRICTS } from "../lib/district-context";
 
 const categories = [
   "All",
   "Music",
+  "Parties",
   "Nightlife",
   "Comedy",
+  "Workshops",
+  "Activities",
   "Theatre",
   "Food & Drinks",
   "Social Mixers",
@@ -39,6 +48,7 @@ type CategoryFilter = (typeof categories)[number];
 type DateFilter = (typeof dates)[number];
 type PriceFilter = (typeof prices)[number];
 type ViewMode = "grid" | "list";
+type OpenFilterMenu = null | "date" | "price" | "district" | "mobile-sheet";
 
 function SearchPosterImage({
   src,
@@ -71,12 +81,19 @@ function SearchPosterImage({
         style={{ objectFit: "cover" }}
         className={`tick8s-slot-real ${className ?? ""}`.trim()}
         onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
       />
     </div>
   );
 }
 
-export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
+export function SearchMatrix({
+  events,
+  loading = false,
+}: {
+  events: DiscoveryEvent[];
+  loading?: boolean;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -97,14 +114,17 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
   const resolveInitialCategory = (param: string): CategoryFilter => {
     if (!param) return "All";
     const cleaned = param.toLowerCase().replace(/[-_]/g, " ").trim();
-    if (cleaned === "music") return "Music";
-    if (cleaned === "nightlife") return "Nightlife";
-    if (cleaned === "comedy") return "Comedy";
+    if (cleaned === "music" || cleaned.includes("concert")) return "Music";
+    if (cleaned === "parties" || cleaned === "party") return "Parties";
+    if (cleaned === "nightlife" || cleaned.includes("club")) return "Nightlife";
+    if (cleaned === "comedy" || cleaned.includes("standup")) return "Comedy";
+    if (cleaned === "workshops" || cleaned.includes("workshop") || cleaned.includes("meetup")) return "Workshops";
+    if (cleaned === "activities" || cleaned === "activity") return "Activities";
     if (cleaned === "theatre" || cleaned === "theater") return "Theatre";
     if (cleaned.includes("food") || cleaned.includes("drink")) return "Food & Drinks";
     if (cleaned.includes("social") || cleaned.includes("mixer")) return "Social Mixers";
-    if (cleaned.includes("fest") || cleaned.includes("dandiya")) return "Fests";
-    if (cleaned.includes("sport")) return "Sports";
+    if (cleaned.includes("fest") || cleaned.includes("dandiya") || cleaned.includes("garba")) return "Fests";
+    if (cleaned.includes("sport") || cleaned.includes("fitness")) return "Sports";
     return "All";
   };
 
@@ -136,6 +156,41 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [sortBy, setSortBy] = useState<"soonest" | "price-asc">("soonest");
   const [isTyping, setIsTyping] = useState(false);
+  const [openMenu, setOpenMenu] = useState<OpenFilterMenu>(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const prevOverflow =
+      openMenu === "mobile-sheet" ? document.body.style.overflow : "";
+    if (openMenu === "mobile-sheet") {
+      document.body.style.overflow = "hidden";
+    }
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        openMenu !== "mobile-sheet" &&
+        filterBarRef.current &&
+        !filterBarRef.current.contains(e.target as Node)
+      ) {
+        setOpenMenu(null);
+      }
+    };
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      if (openMenu === "mobile-sheet") {
+        document.body.style.overflow = prevOverflow;
+      }
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [openMenu]);
 
   // Global Command+K / Ctrl+K and '/' shortcut listener to focus search input
   useEffect(() => {
@@ -160,25 +215,17 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
   // Sync external search params changes (e.g. back/forward navigation or subnav links)
   useEffect(() => {
     const urlQuery = searchParams.get("q") ?? "";
-    if (urlQuery !== query) {
-      setQuery(urlQuery);
-      setDebounced(urlQuery.trim().toLowerCase());
-    }
+    setQuery(urlQuery);
+    setDebounced(urlQuery.trim().toLowerCase());
 
-    const catParam = searchParams.get("category");
-    if (catParam) {
-      setActiveCategory(resolveInitialCategory(catParam));
-    }
+    const catParam = searchParams.get("category") ?? "";
+    setActiveCategory(resolveInitialCategory(catParam));
 
-    const dateParam = searchParams.get("date");
-    if (dateParam) {
-      setActiveDate(resolveInitialDate(dateParam));
-    }
+    const dateParam = searchParams.get("date") ?? "";
+    setActiveDate(resolveInitialDate(dateParam));
 
-    const priceParam = searchParams.get("price");
-    if (priceParam) {
-      setActivePrice(resolveInitialPrice(priceParam));
-    }
+    const priceParam = searchParams.get("price") ?? "";
+    setActivePrice(resolveInitialPrice(priceParam));
   }, [searchParams]);
 
   // Debounce query and sync state with URL query parameters
@@ -190,7 +237,11 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
       setIsTyping(false);
 
       startTransition(() => {
-        const nextParams = new URLSearchParams(searchParams.toString());
+        const currentSearch =
+          typeof window !== "undefined"
+            ? window.location.search
+            : searchParams.toString();
+        const nextParams = new URLSearchParams(currentSearch);
 
         if (trimmed) {
           nextParams.set("q", trimmed);
@@ -220,8 +271,11 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         }
 
         const queryString = nextParams.toString();
-        const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
-        router.replace(nextUrl, { scroll: false });
+        const currentNormalized = new URLSearchParams(currentSearch).toString();
+        if (queryString !== currentNormalized) {
+          const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
+          router.replace(nextUrl, { scroll: false });
+        }
       });
     }, 180);
 
@@ -262,6 +316,21 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
     setDistrictFilter("");
   };
 
+  const activeRefineCount =
+    (activeDate !== "Any Date" ? 1 : 0) +
+    (activePrice !== "All Prices" ? 1 : 0) +
+    (activeDistrict ? 1 : 0);
+
+  const handleClearToolbarFilters = () => {
+    setActiveDate("Any Date");
+    setActivePrice("All Prices");
+    setSortBy("soonest");
+    if (activeDistrict) {
+      setDistrictFilter("");
+    }
+    setOpenMenu(null);
+  };
+
   const hasActiveFilters =
     Boolean(debounced) ||
     activeCategory !== "All" ||
@@ -282,14 +351,35 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
       if (activeCategory !== "All") {
         const eventCat = event.category.toLowerCase();
         if (activeCategory === "Music") {
-          matchesCat = eventCat === "music";
+          matchesCat = eventCat.includes("music");
+        } else if (activeCategory === "Parties") {
+          matchesCat =
+            eventCat.includes("part") ||
+            eventCat === "nightlife" ||
+            eventCat.includes("club") ||
+            event.slug.includes("after-dark") ||
+            event.slug.includes("dandiya") ||
+            event.title.toLowerCase().includes("night");
         } else if (activeCategory === "Nightlife") {
           matchesCat =
             eventCat === "nightlife" ||
+            eventCat.includes("club") ||
             event.slug.includes("after-dark") ||
             event.title.toLowerCase().includes("night");
         } else if (activeCategory === "Comedy") {
-          matchesCat = eventCat === "comedy";
+          matchesCat = eventCat.includes("comedy");
+        } else if (activeCategory === "Workshops") {
+          matchesCat =
+            eventCat.includes("workshop") ||
+            eventCat.includes("meetup") ||
+            eventCat.includes("social") ||
+            eventCat.includes("theat");
+        } else if (activeCategory === "Activities") {
+          matchesCat =
+            eventCat.includes("activit") ||
+            eventCat.includes("sport") ||
+            eventCat.includes("social") ||
+            eventCat.includes("fest");
         } else if (activeCategory === "Theatre") {
           matchesCat = eventCat.includes("theat");
         } else if (activeCategory === "Food & Drinks") {
@@ -374,7 +464,20 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
   }, [events, debounced, activeCategory, activePrice, activeDate, activeDistrict, offersOnly, activeTag, sortBy]);
 
   return (
-    <div className="search-matrix-root">
+    <Tick8sSkeleton
+      name="search-matrix"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{
+        excludeSelectors: [
+          ".poster-gradient-scrim",
+          ".card-category-badge",
+          ".card-district-chip",
+          "[data-no-skeleton]",
+        ],
+      }}
+    >
+      <div className="search-matrix-root">
       {/* ----------------- Search Header & Hero Section ----------------- */}
       <div className="search-hero-header">
         {/* Dynamic Display Heading */}
@@ -389,48 +492,45 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
             ) : activeTag ? (
               <>#{activeTag} Events</>
             ) : activeCategory !== "All" ? (
-              <>
-                {activeCategory} Events
-              </>
+              <>{activeCategory} Events</>
+            ) : activeDistrict ? (
+              <>Explore {activeDistrict} Events</>
             ) : (
-              <>
-                Explore {activeDistrict || "Sasaram"} Events
-              </>
+              <>Explore Live Events</>
             )}
           </h1>
 
-          {/* Active District Location Context Badge */}
-          <div className="district-location-badge">
-            <MapPin size={15} weight="fill" className="district-pin-icon" />
-            <span className="district-name">{activeDistrict || "Sasaram"}, BR</span>
-            <span className="district-pulse-dot" aria-hidden="true" />
-            {activeDistrict && (
-              <button
-                type="button"
-                onClick={clearDistrictFilter}
-                className="district-clear-btn"
-                aria-label={`Clear district filter ${activeDistrict}`}
-              >
-                <X size={12} weight="bold" />
-              </button>
-            )}
-          </div>
-
           <div className="search-header-meta">
+            {activeDistrict && (
+              <div className="district-location-badge">
+                <MapPin size={14} weight="fill" className="district-pin-icon" aria-hidden="true" />
+                <span className="district-name">{activeDistrict}, BR</span>
+                <button
+                  type="button"
+                  onClick={clearDistrictFilter}
+                  className="district-clear-btn"
+                  aria-label={`Clear district filter ${activeDistrict}`}
+                >
+                  <X size={12} weight="bold" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
             <span className="result-count-badge tabular">
               {filtered.length} {filtered.length === 1 ? "event" : "events"}
             </span>
 
             {hasActiveFilters && (
-              <button
+              <Button
                 type="button"
+                variant="destructive-outline"
+                size="sm"
                 onClick={handleResetAll}
-                className="fast-clear-btn"
                 aria-label="Clear all search filters and query"
               >
-                <XCircle size={16} weight="bold" />
+                <XCircle size={16} weight="bold" aria-hidden="true" />
                 <span>Clear all</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -501,11 +601,11 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         </div>
       </div>
 
-      {/* ----------------- Interactive Filter Ribbon (Pill-Style) ----------------- */}
-      <div className="filters-container">
-        {/* Primary Category Pills Ribbon */}
+      {/* ----------------- Minimalist Filter System ----------------- */}
+      <div className="filters-container" ref={filterBarRef}>
+        {/* Row 1: Clean Borderless Category Strip */}
         <div
-          className="category-pills-ribbon"
+          className="sm-cat-rail"
           role="tablist"
           aria-label="Filter events by category"
         >
@@ -518,77 +618,190 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveCategory(cat)}
-                className={`filter-pill category-pill ${isActive ? "pill-active" : ""}`}
+                className={`sm-cat-tab ${isActive ? "is-active" : ""}`}
               >
-                {cat === "All" ? (
-                  <Tag size={14} weight={isActive ? "fill" : "regular"} />
-                ) : null}
-                <span>{cat}</span>
+                {cat}
               </button>
             );
           })}
         </div>
 
-        {/* Secondary Sub-Filters Bar (Date, Price & View Toggle) */}
-        <div className="sub-filters-bar">
-          {/* Date Segmented Pills */}
-          <div className="sub-filter-group" aria-label="Filter by date">
-            <div className="sub-filter-label hide-mobile">
-              <CalendarBlank size={14} weight="bold" />
-              <span>Date</span>
+        {/* Row 2 (Desktop): Single Quiet Toolbar with Popover Dropdowns */}
+        <div className="sm-toolbar-desktop">
+          <div className="sm-toolbar-left">
+            {/* Date Dropdown */}
+            <div className="sm-dropdown-wrap">
+              <button
+                type="button"
+                aria-expanded={openMenu === "date"}
+                aria-haspopup="menu"
+                onClick={() => setOpenMenu((m) => (m === "date" ? null : "date"))}
+                className={`sm-trigger-btn ${activeDate !== "Any Date" ? "is-filtered" : ""}`}
+              >
+                <CalendarBlank size={15} weight="regular" aria-hidden="true" />
+                <span>{activeDate === "Any Date" ? "Date" : activeDate}</span>
+                <CaretDown
+                  size={13}
+                  weight="bold"
+                  className={`sm-caret ${openMenu === "date" ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {openMenu === "date" && (
+                <div className="sm-popover-menu" role="menu" aria-label="Filter by date">
+                  {dates.map((d) => {
+                    const selected = d === activeDate;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setActiveDate(d);
+                          setOpenMenu(null);
+                        }}
+                        className={`sm-menu-opt ${selected ? "is-selected" : ""}`}
+                      >
+                        <span>{d}</span>
+                        {selected && <Check size={14} weight="bold" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <div className="sub-filter-pills-row">
-              {dates.map((d) => {
-                const isActive = d === activeDate;
-                return (
+
+            {/* Price Dropdown */}
+            <div className="sm-dropdown-wrap">
+              <button
+                type="button"
+                aria-expanded={openMenu === "price"}
+                aria-haspopup="menu"
+                onClick={() => setOpenMenu((m) => (m === "price" ? null : "price"))}
+                className={`sm-trigger-btn ${activePrice !== "All Prices" ? "is-filtered" : ""}`}
+              >
+                <CurrencyInr size={15} weight="regular" aria-hidden="true" />
+                <span>{activePrice === "All Prices" ? "Price" : activePrice}</span>
+                <CaretDown
+                  size={13}
+                  weight="bold"
+                  className={`sm-caret ${openMenu === "price" ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {openMenu === "price" && (
+                <div className="sm-popover-menu" role="menu" aria-label="Filter by price">
+                  {prices.map((p) => {
+                    const selected = p === activePrice;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setActivePrice(p);
+                          setOpenMenu(null);
+                        }}
+                        className={`sm-menu-opt ${selected ? "is-selected" : ""}`}
+                      >
+                        <span>{p}</span>
+                        {selected && <Check size={14} weight="bold" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* District Dropdown */}
+            <div className="sm-dropdown-wrap">
+              <button
+                type="button"
+                aria-expanded={openMenu === "district"}
+                aria-haspopup="menu"
+                onClick={() => setOpenMenu((m) => (m === "district" ? null : "district"))}
+                className={`sm-trigger-btn ${activeDistrict ? "is-filtered" : ""}`}
+              >
+                <MapPin size={15} weight="regular" aria-hidden="true" />
+                <span>{activeDistrict || "All Bihar"}</span>
+                <CaretDown
+                  size={13}
+                  weight="bold"
+                  className={`sm-caret ${openMenu === "district" ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {openMenu === "district" && (
+                <div className="sm-popover-menu" role="menu" aria-label="Filter by district">
                   <button
-                    key={d}
                     type="button"
-                    onClick={() => setActiveDate(d)}
-                    className={`filter-pill-secondary ${isActive ? "secondary-active" : ""}`}
+                    role="menuitemradio"
+                    aria-checked={!activeDistrict}
+                    onClick={() => {
+                      setDistrictFilter("");
+                      setOpenMenu(null);
+                    }}
+                    className={`sm-menu-opt ${!activeDistrict ? "is-selected" : ""}`}
                   >
-                    {d}
+                    <span>All Bihar</span>
+                    {!activeDistrict && <Check size={14} weight="bold" aria-hidden="true" />}
                   </button>
-                );
-              })}
+                  {DISTRICTS.map((d) => {
+                    const selected =
+                      activeDistrict.toLowerCase() === d.name.toLowerCase();
+                    return (
+                      <button
+                        key={d.name}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setDistrictFilter(selected ? "" : d.name);
+                          setOpenMenu(null);
+                        }}
+                        className={`sm-menu-opt ${selected ? "is-selected" : ""}`}
+                      >
+                        <span>{d.name}</span>
+                        {selected && <Check size={14} weight="bold" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
+
+            {(activeRefineCount > 0 || sortBy !== "soonest") && (
+              <button
+                type="button"
+                onClick={handleClearToolbarFilters}
+                className="sm-clear-link"
+              >
+                Reset
+              </button>
+            )}
           </div>
 
-          {/* Price Band Pills */}
-          <div className="sub-filter-group" aria-label="Filter by ticket price">
-            <div className="sub-filter-label hide-mobile">
-              <CurrencyInr size={14} weight="bold" />
-              <span>Price</span>
-            </div>
-            <div className="sub-filter-pills-row">
-              {prices.map((p) => {
-                const isActive = p === activePrice;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setActivePrice(p)}
-                    className={`filter-pill-secondary ${isActive ? "secondary-active" : ""}`}
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* View Mode & Sort Controls */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" }}>
+          <div className="sm-toolbar-right">
             <button
               type="button"
-              onClick={() => setSortBy((prev) => (prev === "soonest" ? "price-asc" : "soonest"))}
-              className={`filter-pill-secondary ${sortBy === "price-asc" ? "secondary-active" : ""}`}
+              onClick={() =>
+                setSortBy((prev) => (prev === "soonest" ? "price-asc" : "soonest"))
+              }
+              className={`sm-trigger-btn ${sortBy === "price-asc" ? "is-filtered" : ""}`}
               aria-label="Toggle sort order"
             >
-              {sortBy === "price-asc" ? "Price: Low ↑" : "Sort: Soonest"}
+              <span>{sortBy === "price-asc" ? "Price: Low ↑" : "Sort: Soonest"}</span>
             </button>
 
-            <div className="view-mode-toggle-group" aria-label="Change presentation layout">
+            <div
+              className="view-mode-toggle-group"
+              aria-label="Change presentation layout"
+            >
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
@@ -596,7 +809,11 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
                 aria-label="Grid layout"
                 title="Grid view"
               >
-                <SquaresFour size={18} weight={viewMode === "grid" ? "fill" : "regular"} />
+                <SquaresFour
+                  size={18}
+                  weight={viewMode === "grid" ? "fill" : "regular"}
+                  aria-hidden="true"
+                />
               </button>
               <button
                 type="button"
@@ -605,49 +822,308 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
                 aria-label="List layout"
                 title="List view"
               >
-                <Rows size={18} weight={viewMode === "list" ? "fill" : "regular"} />
+                <Rows
+                  size={18}
+                  weight={viewMode === "list" ? "fill" : "regular"}
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
         </div>
 
-        {/* District Quick Switcher Row (BookMyShow/District City Selector Bar) */}
-        <div
-          className="sub-filter-group"
-          aria-label="Filter by district"
-          style={{ marginTop: 10 }}
-        >
-          <div className="sub-filter-label hide-mobile">
-            <MapPin size={14} weight="fill" style={{ color: "var(--mint)" }} />
-            <span>District</span>
-          </div>
-          <div className="sub-filter-pills-row">
+        {/* Row 2 (Mobile): Clean Single-Row Toolbar + Bottom Sheet */}
+        <div className="sm-toolbar-mobile">
+          <div className="sm-mobile-scroll">
             <button
               type="button"
-              onClick={() => setDistrictFilter("")}
-              className={`filter-pill-secondary ${!activeDistrict ? "secondary-active" : ""}`}
+              aria-expanded={openMenu === "mobile-sheet"}
+              aria-haspopup="dialog"
+              onClick={() => setOpenMenu("mobile-sheet")}
+              className={`sm-trigger-btn ${activeRefineCount > 0 || sortBy !== "soonest" ? "is-filtered" : ""}`}
             >
-              All Bihar
+              <SlidersHorizontal size={15} weight="bold" aria-hidden="true" />
+              <span>Filters</span>
+              {(activeRefineCount > 0 || sortBy !== "soonest") && (
+                <span className="sm-count-badge tabular">
+                  {activeRefineCount + (sortBy !== "soonest" ? 1 : 0)}
+                </span>
+              )}
             </button>
-            {DISTRICTS.map((d) => {
-              const isSelected = activeDistrict.toLowerCase() === d.name.toLowerCase();
-              return (
+
+            {activeDate !== "Any Date" ? (
+              <button
+                type="button"
+                onClick={() => setActiveDate("Any Date")}
+                className="sm-active-chip"
+                aria-label={`Remove date filter ${activeDate}`}
+              >
+                <span>{activeDate}</span>
+                <X size={12} weight="bold" aria-hidden="true" />
+              </button>
+            ) : (
+              <>
                 <button
-                  key={d.name}
                   type="button"
-                  onClick={() => setDistrictFilter(isSelected ? "" : d.name)}
-                  className={`filter-pill-secondary ${isSelected ? "secondary-active" : ""}`}
+                  onClick={() => setActiveDate("Today")}
+                  className="sm-trigger-btn sm-quick-chip"
                 >
-                  {d.name}
+                  Today
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={() => setActiveDate("This Weekend")}
+                  className="sm-trigger-btn sm-quick-chip"
+                >
+                  This Weekend
+                </button>
+              </>
+            )}
+
+            {activePrice !== "All Prices" && (
+              <button
+                type="button"
+                onClick={() => setActivePrice("All Prices")}
+                className="sm-active-chip"
+                aria-label={`Remove price filter ${activePrice}`}
+              >
+                <span>{activePrice}</span>
+                <X size={12} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+
+            {activeDistrict && (
+              <button
+                type="button"
+                onClick={() => setDistrictFilter("")}
+                className="sm-active-chip"
+                aria-label={`Remove district filter ${activeDistrict}`}
+              >
+                <span>{activeDistrict}</span>
+                <X size={12} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+
+            {sortBy === "price-asc" && (
+              <button
+                type="button"
+                onClick={() => setSortBy("soonest")}
+                className="sm-active-chip"
+                aria-label="Reset sort to soonest"
+              >
+                <span>Price: Low ↑</span>
+                <X size={12} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div
+            className="view-mode-toggle-group sm-mobile-view-group"
+            aria-label="Change presentation layout"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              className={`view-toggle-btn ${viewMode === "grid" ? "view-toggle-active" : ""}`}
+              aria-label="Grid layout"
+            >
+              <SquaresFour
+                size={18}
+                weight={viewMode === "grid" ? "fill" : "regular"}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`view-toggle-btn ${viewMode === "list" ? "view-toggle-active" : ""}`}
+              aria-label="List layout"
+            >
+              <Rows
+                size={18}
+                weight={viewMode === "list" ? "fill" : "regular"}
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </div>
       </div>
 
+      {/* Mobile Refine Filters Bottom Sheet */}
+      {openMenu === "mobile-sheet" && (
+        <div
+          className="sm-sheet-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpenMenu(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter and sort events"
+            className="sm-sheet-panel"
+          >
+            <div className="sm-sheet-head">
+              <h2 className="display sm-sheet-title">Filters &amp; sort</h2>
+              <button
+                type="button"
+                onClick={() => setOpenMenu(null)}
+                className="sm-sheet-close"
+                aria-label="Close filters"
+              >
+                <X size={18} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="sm-sheet-body">
+              <div className="sm-sheet-group">
+                <div className="sm-sheet-label">Date</div>
+                <div className="sm-sheet-options">
+                  {dates.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setActiveDate(d)}
+                      className={`sm-sheet-pill ${activeDate === d ? "is-selected" : ""}`}
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="sm-sheet-group">
+                <div className="sm-sheet-label">Price</div>
+                <div className="sm-sheet-options">
+                  {prices.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setActivePrice(p)}
+                      className={`sm-sheet-pill ${activePrice === p ? "is-selected" : ""}`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="sm-sheet-group">
+                <div className="sm-sheet-label">District</div>
+                <div className="sm-sheet-options">
+                  <button
+                    type="button"
+                    onClick={() => setDistrictFilter("")}
+                    className={`sm-sheet-pill ${!activeDistrict ? "is-selected" : ""}`}
+                  >
+                    All Bihar
+                  </button>
+                  {DISTRICTS.map((d) => {
+                    const selected =
+                      activeDistrict.toLowerCase() === d.name.toLowerCase();
+                    return (
+                      <button
+                        key={d.name}
+                        type="button"
+                        onClick={() => setDistrictFilter(selected ? "" : d.name)}
+                        className={`sm-sheet-pill ${selected ? "is-selected" : ""}`}
+                      >
+                        {d.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="sm-sheet-group">
+                <div className="sm-sheet-label">Sort by</div>
+                <div className="sm-sheet-options">
+                  <button
+                    type="button"
+                    onClick={() => setSortBy("soonest")}
+                    className={`sm-sheet-pill ${sortBy === "soonest" ? "is-selected" : ""}`}
+                  >
+                    Soonest
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortBy("price-asc")}
+                    className={`sm-sheet-pill ${sortBy === "price-asc" ? "is-selected" : ""}`}
+                  >
+                    Lowest price
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="sm-sheet-foot">
+              <Button
+                type="button"
+                variant="secondary"
+                size="xl"
+                onClick={handleClearToolbarFilters}
+              >
+                Reset
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="xl"
+                className="flex-1"
+                onClick={() => setOpenMenu(null)}
+              >
+                Show {filtered.length} {filtered.length === 1 ? "event" : "events"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ----------------- Event Results Display (Grid / List Dual Presentation) ----------------- */}
       <div className="search-results-section">
+        {/* Artist quick-match strip: only shown when query matches at least one performer */}
+        {(() => {
+          if (!debounced) return null;
+          const q = debounced.toLowerCase();
+          const matchedArtists = allArtists.filter(
+            (a) =>
+              a.name.toLowerCase().includes(q) ||
+              (a.genre?.toLowerCase().includes(q) ?? false) ||
+              (a.roleTitle?.toLowerCase().includes(q) ?? false)
+          );
+          if (matchedArtists.length === 0) return null;
+          return (
+            <div className="artist-match-strip">
+              <div className="artist-match-label">Matching artists</div>
+              <div className="artist-match-row">
+                {matchedArtists.slice(0, 6).map((artist) => {
+                  const initials = artist.name
+                    .split(" ")
+                    .map((w) => w[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase();
+                  return (
+                    <Link
+                      key={artist.id}
+                      href={`/artists/${artist.slug}`}
+                      className="artist-match-chip"
+                      aria-label={`Open ${artist.name} artist page`}
+                    >
+                      <div className="artist-match-avatar" aria-hidden="true">
+                        {initials}
+                      </div>
+                      <div>
+                        <div className="artist-match-name">{artist.name}</div>
+                        <div className="artist-match-role">{artist.roleTitle ?? artist.genre}</div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
         {filtered.length > 0 ? (
           viewMode === "grid" ? (
             /* =================== GRID VIEW =================== */
@@ -660,7 +1136,7 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
                   style={{ animationDelay: `${Math.min(idx, 7) * 55}ms` }}
                   aria-label={`${event.title} in ${event.venue}`}
                 >
-                  {/* Poster Image Container with chamfered geometry */}
+                  {/* Poster Image Container */}
                   <div className="card-poster-wrapper">
                     <SearchPosterImage
                       src={event.cardImage}
@@ -889,15 +1365,16 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
               Try searching with a broader keyword, adjusting your price band, or clearing active filters.
             </p>
 
-            <button
+            <Button
               type="button"
+              variant="default"
+              size="xl"
               onClick={handleResetAll}
-              className="empty-reset-cta-btn tabular"
-              style={{ whiteSpace: "nowrap" }}
+              className="tabular"
             >
               <ArrowsCounterClockwise size={18} weight="bold" />
               <span>Reset all filters</span>
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -917,12 +1394,12 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         .district-location-badge {
           display: inline-flex;
           align-items: center;
-          gap: 7px;
-          padding: 5px 12px;
+          gap: 6px;
+          min-height: 30px;
+          padding: 4px 10px;
           border-radius: 6px;
           background: rgba(14, 22, 36, 0.85);
           border: 1px solid rgba(255, 255, 255, 0.12);
-          margin-bottom: 14px;
         }
 
         .district-pin-icon {
@@ -938,21 +1415,15 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           color: #F0F4F8;
         }
 
-        .district-pulse-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #00FFA3;
-        }
-
         .district-clear-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 20px;
-          height: 20px;
+          width: 44px;
+          height: 44px;
+          margin: -11px -10px -11px -4px;
           border-radius: 50%;
-          background: rgba(255, 255, 255, 0.08);
+          background: transparent;
           border: none;
           color: #8B9BB4;
           cursor: pointer;
@@ -966,15 +1437,15 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
 
         .search-title-row {
           display: flex;
-          align-items: baseline;
+          align-items: center;
           justify-content: space-between;
-          gap: 16px;
+          gap: 12px 16px;
           flex-wrap: wrap;
           margin-bottom: 8px;
         }
 
         .search-main-heading {
-          font-size: clamp(2rem, 4.2vw, 3.2rem);
+          font-size: clamp(1.85rem, 3.8vw, 2.9rem);
           font-weight: 800;
           line-height: 1.1;
           letter-spacing: -0.035em;
@@ -989,44 +1460,44 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         .search-header-meta {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          flex-wrap: wrap;
           flex-shrink: 0;
         }
 
         .result-count-badge {
           display: inline-flex;
           align-items: center;
+          min-height: 30px;
           padding: 4px 10px;
           border-radius: 6px;
           background: rgba(18, 26, 43, 0.85);
           border: 1px solid rgba(255, 255, 255, 0.12);
           color: #00FFA3;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 0.08em;
+          font-size: 12px;
+          font-weight: 600;
         }
 
         .fast-clear-btn {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 6px 12px;
-          border-radius: 6px;
+          padding: 0 14px;
+          border-radius: 8px;
           background: rgba(255, 51, 102, 0.12);
           border: 1px solid rgba(255, 51, 102, 0.35);
           color: #FF3366;
           font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
           font-size: 12px;
-          font-weight: 700;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 160ms ease;
-          min-height: 32px;
+          transition: background 160ms ease, border-color 160ms ease;
+          min-height: 40px;
         }
 
         .fast-clear-btn:hover {
           background: rgba(255, 51, 102, 0.22);
           border-color: #FF3366;
-          transform: translateY(-1px);
         }
 
         .search-hero-subtitle {
@@ -1049,9 +1520,7 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           height: 54px;
           border-radius: 12px;
           border: 1px solid rgba(255, 255, 255, 0.14);
-          background: rgba(14, 22, 36, 0.85);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
+          background: #0e1626;
           padding: 0 16px;
           box-sizing: border-box;
           transition: border-color 180ms ease, box-shadow 180ms ease;
@@ -1118,32 +1587,27 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           height: 8px;
           border-radius: 50%;
           background: #00FFA3;
-          animation: typingPulse 0.8s infinite alternate ease-in-out;
-        }
-
-        @keyframes typingPulse {
-          from { opacity: 0.3; transform: scale(0.8); }
-          to { opacity: 1; transform: scale(1.2); }
+          opacity: 0.85;
         }
 
         .search-clear-input-btn {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 26px;
-          height: 26px;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.08);
+          width: 44px;
+          height: 44px;
+          margin-right: -8px;
+          border-radius: 8px;
+          background: transparent;
           color: #8B9BB4;
           border: none;
           cursor: pointer;
-          transition: all 160ms ease;
+          transition: background 160ms ease, color 160ms ease;
         }
 
         .search-clear-input-btn:hover {
           background: rgba(255, 51, 102, 0.2);
           color: #FF3366;
-          transform: scale(1.1);
         }
 
         .search-kbd-badge {
@@ -1161,137 +1625,374 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           pointer-events: none;
         }
 
-        /* Filters Container */
+        /* Minimalist Filter Container */
         .filters-container {
           display: flex;
           flex-direction: column;
           gap: 12px;
-          margin-bottom: 28px;
+          margin-bottom: 24px;
         }
 
-        @media (max-width: 768px) {
-          .filters-container {
-            position: sticky;
-            top: 54px;
-            z-index: 25;
-            background: rgba(9, 13, 22, 0.96);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            padding: 10px 0 8px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-          }
-        }
-
-        /* Category Ribbon with elastic bounce */
-        .category-pills-ribbon {
+        /* Row 1: Clean Borderless Category Strip */
+        .sm-cat-rail {
           display: flex;
-          gap: 8px;
+          align-items: center;
+          gap: 4px;
           overflow-x: auto;
-          padding-bottom: 6px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
           scrollbar-width: none;
           -webkit-overflow-scrolling: touch;
           overscroll-behavior-x: contain;
         }
 
-        .category-pills-ribbon::-webkit-scrollbar {
+        .sm-cat-rail::-webkit-scrollbar {
           display: none;
         }
 
-        .filter-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          min-height: 38px;
-          padding: 0 14px;
-          border-radius: 8px;
+        .sm-cat-tab {
+          position: relative;
+          min-height: 44px;
+          padding: 0 12px;
+          border: 0;
+          border-bottom: 2px solid transparent;
+          background: transparent;
+          color: #8B9BB4;
           font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-          font-size: 13px;
-          font-weight: 600;
-          background: rgba(18, 26, 43, 0.55);
-          color: #94A3B8;
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          cursor: pointer;
+          font-size: 13.5px;
+          font-weight: 500;
           white-space: nowrap;
           flex-shrink: 0;
-          transition: all 160ms ease;
+          cursor: pointer;
+          transition: color 150ms ease, border-color 150ms ease;
         }
 
-        .filter-pill:hover {
-          border-color: rgba(0, 255, 163, 0.4);
+        .sm-cat-tab:hover {
           color: #F0F4F8;
-          background: rgba(18, 26, 43, 0.8);
         }
 
-        .filter-pill.pill-active {
-          background: rgba(0, 255, 163, 0.12);
-          color: #00FFA3;
-          border: 1px solid #00FFA3;
+        .sm-cat-tab.is-active {
+          color: #F0F4F8;
           font-weight: 700;
+          border-bottom-color: #00FFA3;
         }
 
-        /* Sub-Filters Bar */
-        .sub-filters-bar {
+        /* Row 2 (Desktop): Single Quiet Toolbar */
+        .sm-toolbar-desktop {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 16px;
+          gap: 12px;
           flex-wrap: wrap;
-          padding: 10px 14px;
-          background: rgba(14, 22, 36, 0.5);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 10px;
         }
 
-        .sub-filter-group {
+        .sm-toolbar-left {
           display: flex;
           align-items: center;
           gap: 8px;
           flex-wrap: wrap;
         }
 
-        .sub-filter-label {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          color: #8B9BB4;
-          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-        }
-
-        .sub-filter-pills-row {
+        .sm-toolbar-right {
           display: flex;
           align-items: center;
-          gap: 6px;
-          flex-wrap: wrap;
+          gap: 8px;
+          margin-left: auto;
         }
 
-        .filter-pill-secondary {
-          min-height: 34px;
+        .sm-dropdown-wrap {
+          position: relative;
+        }
+
+        .sm-trigger-btn {
+          min-height: 40px;
           padding: 0 12px;
-          border-radius: 6px;
-          font-family: var(--font-mono, "JetBrains Mono", monospace);
-          font-size: 11px;
-          font-weight: 600;
-          background: rgba(255, 255, 255, 0.04);
-          color: #8B9BB4;
+          border-radius: 8px;
+          background: #0e1626;
           border: 1px solid rgba(255, 255, 255, 0.1);
+          color: #CBD5E1;
+          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+          font-size: 12.5px;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          white-space: nowrap;
+          flex-shrink: 0;
           cursor: pointer;
-          transition: all 150ms ease;
+          transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
         }
 
-        .filter-pill-secondary:hover {
-          border-color: rgba(255, 255, 255, 0.25);
+        .sm-trigger-btn:hover {
+          border-color: rgba(255, 255, 255, 0.24);
           color: #F0F4F8;
         }
 
-        .filter-pill-secondary.secondary-active {
-          background: rgba(0, 255, 163, 0.12);
+        .sm-trigger-btn.is-filtered {
+          background: rgba(0, 255, 163, 0.1);
+          border-color: rgba(0, 255, 163, 0.45);
           color: #00FFA3;
+        }
+
+        .sm-caret {
+          color: #8B9BB4;
+          transition: transform 150ms ease;
+        }
+
+        .sm-caret.is-open {
+          transform: rotate(180deg);
+        }
+
+        .sm-popover-menu {
+          position: absolute;
+          top: calc(100% + 6px);
+          left: 0;
+          z-index: 80;
+          min-width: 204px;
+          padding: 6px;
+          border-radius: 12px;
+          background: #10192B;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          box-shadow: 0 16px 40px rgba(3, 6, 12, 0.65);
+          display: grid;
+          gap: 2px;
+        }
+
+        .sm-menu-opt {
+          width: 100%;
+          min-height: 40px;
+          padding: 0 10px;
+          border-radius: 8px;
+          border: 0;
+          background: transparent;
+          color: #CBD5E1;
+          font-size: 13px;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          text-align: left;
+          cursor: pointer;
+          transition: background 120ms ease, color 120ms ease;
+        }
+
+        .sm-menu-opt:hover {
+          background: rgba(255, 255, 255, 0.06);
+          color: #F0F4F8;
+        }
+
+        .sm-menu-opt.is-selected {
+          background: rgba(0, 255, 163, 0.1);
+          color: #00FFA3;
+          font-weight: 600;
+        }
+
+        .sm-clear-link {
+          min-height: 40px;
+          padding: 0 10px;
+          border: 0;
+          background: transparent;
+          color: #8B9BB4;
+          font-size: 12.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: color 140ms ease;
+        }
+
+        .sm-clear-link:hover {
+          color: #F0F4F8;
+        }
+
+        /* Row 2 (Mobile): Single-Row Clean Toolbar */
+        .sm-toolbar-mobile {
+          display: none;
+        }
+
+        .sm-mobile-scroll {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex: 1;
+          min-width: 0;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+
+        .sm-mobile-scroll::-webkit-scrollbar {
+          display: none;
+        }
+
+        .sm-count-badge {
+          min-width: 18px;
+          height: 18px;
+          padding: 0 5px;
+          border-radius: 999px;
+          background: #00FFA3;
+          color: #07110d;
+          font-size: 11px;
+          font-weight: 800;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .sm-active-chip {
+          min-height: 44px;
+          padding: 0 12px;
+          border-radius: 8px;
+          background: rgba(0, 255, 163, 0.12);
+          border: 1px solid rgba(0, 255, 163, 0.45);
+          color: #00FFA3;
+          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+          font-size: 12.5px;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          white-space: nowrap;
+          flex-shrink: 0;
+          cursor: pointer;
+        }
+
+        /* Mobile Bottom Sheet Modal */
+        .sm-sheet-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 300;
+          background: rgba(4, 7, 13, 0.84);
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+        }
+
+        .sm-sheet-panel {
+          width: 100%;
+          max-width: 560px;
+          max-height: 86dvh;
+          display: flex;
+          flex-direction: column;
+          background: #10192B;
+          border-top: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 20px 20px 0 0;
+          overflow: hidden;
+        }
+
+        .sm-sheet-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 16px 18px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sm-sheet-title {
+          font-size: 17px;
+          font-weight: 700;
+          color: #F0F4F8;
+          margin: 0;
+        }
+
+        .sm-sheet-close {
+          width: 44px;
+          height: 44px;
+          border-radius: 10px;
+          background: #090D16;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          color: #F0F4F8;
+          display: grid;
+          place-items: center;
+          cursor: pointer;
+        }
+
+        .sm-sheet-body {
+          padding: 18px;
+          overflow-y: auto;
+          display: grid;
+          gap: 20px;
+        }
+
+        .sm-sheet-group {
+          display: grid;
+          gap: 10px;
+        }
+
+        .sm-sheet-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: #8B9BB4;
+        }
+
+        .sm-sheet-options {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .sm-sheet-pill {
+          min-height: 44px;
+          padding: 0 14px;
+          border-radius: 8px;
+          background: #090D16;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: #CBD5E1;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+        }
+
+        .sm-sheet-pill.is-selected {
+          background: rgba(0, 255, 163, 0.12);
           border-color: #00FFA3;
+          color: #00FFA3;
+        }
+
+        .sm-sheet-foot {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 14px 18px max(16px, env(safe-area-inset-bottom, 0px));
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+          background: #0C1322;
+        }
+
+        @media (max-width: 768px) {
+          .search-core-input,
+          .search-core-input:focus,
+          .search-core-input:focus-visible {
+            font-size: 16px;
+          }
+          .filters-container {
+            gap: 10px;
+            margin-bottom: 20px;
+          }
+          .sm-cat-rail {
+            margin: 0 -16px;
+            padding: 0 16px;
+            scroll-padding-left: 16px;
+          }
+          .sm-toolbar-desktop {
+            display: none;
+          }
+          .sm-toolbar-mobile {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .sm-trigger-btn {
+            min-height: 44px;
+            padding: 0 12px;
+          }
+          .sm-mobile-view-group {
+            margin-left: 0;
+            flex-shrink: 0;
+          }
+          .view-toggle-btn {
+            width: 44px;
+            height: 44px;
+          }
         }
 
         /* View Mode Toggle */
@@ -1310,14 +2011,14 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 32px;
-          height: 32px;
+          width: 36px;
+          height: 36px;
           border-radius: 6px;
           background: transparent;
           color: #8B9BB4;
           border: none;
           cursor: pointer;
-          transition: all 150ms ease;
+          transition: background 150ms ease, color 150ms ease;
         }
 
         .view-toggle-btn:hover {
@@ -1332,40 +2033,39 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         /* =================== RESULTS: GRID VIEW =================== */
         .events-cyber-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 20px;
         }
 
         @media (max-width: 1200px) {
           .events-cyber-grid {
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
         }
 
         @media (max-width: 860px) {
           .events-cyber-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 16px;
           }
         }
 
         @media (max-width: 580px) {
           .events-cyber-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 18px;
           }
         }
 
         .cyber-event-card {
           position: relative;
-          background: rgba(14, 22, 36, 0.85);
+          background: #0e1626;
           border: 1px solid rgba(255, 255, 255, 0.08);
-          clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
-          border-radius: 12px 0 12px 12px;
+          border-radius: 12px;
           overflow: hidden;
           display: flex;
           flex-direction: column;
-          transition: transform 220ms var(--ease-settle, ease), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease;
+          transition: border-color 180ms ease, background 180ms ease;
           text-decoration: none;
           content-visibility: auto;
           contain-intrinsic-size: 0 420px;
@@ -1374,10 +2074,8 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         }
 
         .cyber-event-card:hover {
-          transform: translateY(-2px);
           border-color: rgba(0, 255, 163, 0.35);
-          background: rgba(18, 26, 43, 0.95);
-          box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.72);
+          background: #121a2b;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1407,11 +2105,7 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         }
 
         .card-poster-img {
-          transition: transform 300ms ease;
-        }
-
-        .cyber-event-card:hover .card-poster-img {
-          transform: scale(1.04);
+          transition: opacity 220ms ease;
         }
 
         .poster-gradient-scrim {
@@ -1431,15 +2125,13 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           left: 10px;
           z-index: 2;
           padding: 4px 9px;
-          border-radius: 4px;
-          background: rgba(9, 13, 22, 0.85);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 6px;
+          background: rgba(9, 13, 22, 0.92);
+          border: 1px solid rgba(255, 255, 255, 0.14);
           color: #00FFA3;
-          font-family: var(--font-mono, monospace);
-          font-size: 10px;
+          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+          font-size: 11px;
           font-weight: 600;
-          letter-spacing: 0.04em;
-          backdrop-filter: blur(8px);
         }
 
         .card-district-chip {
@@ -1451,13 +2143,12 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           align-items: center;
           gap: 4px;
           padding: 4px 8px;
-          border-radius: 4px;
-          background: rgba(9, 13, 22, 0.8);
-          border: 1px solid rgba(255, 255, 255, 0.15);
+          border-radius: 6px;
+          background: rgba(9, 13, 22, 0.92);
+          border: 1px solid rgba(255, 255, 255, 0.14);
           color: #CBD5E1;
-          font-size: 10px;
+          font-size: 11px;
           font-weight: 600;
-          backdrop-filter: blur(8px);
         }
 
         .card-content-body {
@@ -1543,10 +2234,8 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         }
 
         .price-label {
-          font-family: var(--font-mono, monospace);
-          font-size: 9px;
-          font-weight: 700;
-          letter-spacing: 0.1em;
+          font-size: 11px;
+          font-weight: 500;
           color: #8B9BB4;
         }
 
@@ -1567,16 +2256,16 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          padding: 6px 12px;
-          border-radius: 6px;
+          min-height: 40px;
+          padding: 0 14px;
+          border-radius: 8px;
           background: rgba(0, 255, 163, 0.12);
           border: 1px solid rgba(0, 255, 163, 0.35);
           color: #00FFA3;
           font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
           font-size: 12px;
           font-weight: 600;
-          letter-spacing: -0.01em;
-          transition: all 160ms ease;
+          transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
         }
 
         .cyber-event-card:hover .card-book-cta,
@@ -1608,17 +2297,16 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           gap: 20px;
           align-items: center;
           padding: 12px;
-          background: rgba(14, 22, 36, 0.85);
+          background: #0e1626;
           border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 12px;
           text-decoration: none;
-          transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+          transition: border-color 180ms ease, background 180ms ease;
         }
 
         .cyber-event-list-row:hover {
-          transform: translateY(-2px);
-          border-color: rgba(255, 255, 255, 0.16);
-          background: rgba(18, 26, 43, 0.95);
+          border-color: rgba(255, 255, 255, 0.18);
+          background: #121a2b;
         }
 
         .list-poster-wrapper {
@@ -1737,7 +2425,7 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
 
         .radar-sweep-beam {
           transform-origin: 80px 80px;
-          animation: radarSweepRotate 4s linear infinite;
+          opacity: 0.75;
         }
 
         @keyframes radarSweepRotate {
@@ -1746,7 +2434,7 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
         }
 
         .radar-center-blip {
-          animation: radarBlipPulse 1.8s ease-in-out infinite alternate;
+          opacity: 0.95;
         }
 
         @keyframes radarBlipPulse {
@@ -1784,18 +2472,77 @@ export function SearchMatrix({ events }: { events: DiscoveryEvent[] }) {
           font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
           font-size: 13px;
           font-weight: 700;
-          letter-spacing: -0.01em;
-          border-radius: 8px;
+          border-radius: 0;
+          clip-path: var(--chamfer);
           cursor: pointer;
           white-space: nowrap;
-          transition: transform 160ms ease, background 160ms ease;
+          transition: background 160ms ease;
         }
 
         .empty-reset-cta-btn:hover {
-          transform: translateY(-1px);
           background: #33ffb5;
         }
+
+        .artist-match-strip {
+          margin-bottom: 20px;
+          padding: 16px 0 4px;
+        }
+        .artist-match-label {
+          font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--mint);
+          margin-bottom: 10px;
+        }
+        .artist-match-row {
+          display: flex;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .artist-match-chip {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-height: 44px;
+          padding: 6px 14px 6px 8px;
+          border-radius: 8px;
+          background: #0e1626;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          text-decoration: none;
+          transition: border-color 180ms ease, background 180ms ease;
+        }
+        .artist-match-chip:hover {
+          border-color: rgba(0, 255, 163, 0.4);
+          background: #121a2b;
+        }
+        .artist-match-avatar {
+          width: 32px;
+          height: 32px;
+          border-radius: 6px;
+          background: rgba(0, 255, 163, 0.16);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+          font-weight: 800;
+          font-size: 11px;
+          color: #090D16;
+          flex-shrink: 0;
+        }
+        .artist-match-name {
+          font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--text-primary, #F0F4F8);
+          line-height: 1.2;
+        }
+        .artist-match-role {
+          font-size: 11px;
+          color: var(--muted, #8B9BB4);
+          margin-top: 1px;
+        }
       `}</style>
-    </div>
+      </div>
+    </Tick8sSkeleton>
   );
 }

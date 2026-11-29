@@ -138,6 +138,40 @@ At 8:00 PM, Priya meets Lead Organizer (Aarav) to deposit physical currency
 
 ---
 
+### 4.3 User Journey 3: Emergency Event Cancellation, Bulk Revocation & Promoter Cash Liability Reversal
+```
+[Step 1: Organizer Emergency Cancellation Trigger]
+Festival is cancelled due to severe weather / administrative order 24 hours prior
+  ↳ Lead Organizer Aarav opens Command Center → "Event Actions" → Taps "Cancel Event & Issue Refunds"
+  ↳ Prompts for reason: "District Magistrate flash storm alert"
+  ↳ Backend triggers atomic procedure: record_event_cancellation(eventId, hostUserId, reason)
+  ↳ Event status transitions to 'CANCELLED'; all 3,500 tickets atomically marked 'REVOKED'
+  ↳ Ticket tier seats_sold reset to 0 to restore capacity ledger
+
+[Step 2: Automated Split-Refund Routing (Online vs. Physical Cash)]
+System immediately bifurcates refund liabilities:
+  ↳ Rail A (Online UPI/Card): 2,200 online orders auto-queued in Upstash QStash calling Razorpay Route refund API
+  ↳ Rail B (Physical Cash Promoters): 1,300 cash tickets partitioned by campus promoter
+  ↳ System computes:
+      - Total cash collected across 15 promoters (e.g., ₹2,60,000)
+      - Unsettled cash float still held in promoter pockets (e.g., ₹1,80,000)
+      - Settled cash already handed to host Aarav (e.g., ₹80,000)
+  ↳ Generates immutable liability ledger rows in promoter_refund_liabilities
+  ↳ Organizers and promoters receive automated WhatsApp/SMS broadcasts detailing refund liabilities
+
+[Step 3: Promoter In-Person Cash Return & 6-Digit OTP Handshake]
+Student Rohan meets promoter Priya at college gate to collect ₹199 cash refund:
+  ↳ Rohan opens his cancelled pass in Tick8's PWA; pass displays dynamic 6-digit Refund OTP
+  ↳ Priya opens Promoter POS → "Refund Settlement" → Enters Rohan's Ticket ID & 6-digit OTP
+  ↳ System executes: reconcile_promoter_cash_refund(ticketId, promoterId, otp)
+  ↳ Ticket status transitions from 'REVOKED' to 'REFUNDED'
+  ↳ Priya's outstanding cash refund liability decrements by ₹199; float ledger atomically updates
+  ↳ Double-entry transfer logged: Credit PROMOTER_CASH_IN_HAND, Debit ORGANIZER_HOST_RECEIVABLE
+  ↳ Prevents double-dipping: Pass cannot be refunded twice or redeemed at the gate
+```
+
+---
+
 ## 5. Functional Requirements (MoSCoW Prioritization)
 
 ### 5.1 MoSCoW Feature Matrix
@@ -145,7 +179,7 @@ At 8:00 PM, Priya meets Lead Organizer (Aarav) to deposit physical currency
 | ID | Module / Feature Name | Description | Priority |
 | :--- | :--- | :--- | :--- |
 | **FR-01** | **Passwordless Phone/OTP Auth** | Powered by Clerk Free Tier (10k MAU) with 6-digit SMS/WhatsApp OTP login, session JWTs, and webhooks syncing to Supabase. | **Must Have (MVP)** |
-| **FR-02** | **Hyperlocal Discovery Engine** | Geofenced event listing by District/City with category pills and typo-tolerant search. | **Must Have (MVP)** |
+| **FR-02** | **Hyperlocal Discovery Engine & Homepage** | Geofenced event listing by District/City with exact visual fidelity to `Context/Homepage/` (Top Navbar, Category Subnav, 3D Hero Coverflow, 6 Explore Events cards, District Artist reel, All Events 4-col catalog, and App Download QR footer). | **Must Have (MVP)** |
 | **FR-03** | **Smart Tier & Group Pricing** | Dynamic seat quota limits, tiered badge styles, and automatic group discounts (e.g., 4+ tix). | **Must Have (MVP)** |
 | **FR-04** | **Payment Rails (UPI Intent)** | Direct app-to-app deep-linking (PhonePe, GPay, Paytm, BHIM) via Razorpay/Cashfree. | **Must Have (MVP)** |
 | **FR-05** | **Dynamic TOTP Rotating QR** | Pass QR code rotates every 15s using RFC 6238 HMAC-SHA256 with roll-number watermark. | **Must Have (MVP)** |
@@ -167,6 +201,35 @@ At 8:00 PM, Priya meets Lead Organizer (Aarav) to deposit physical currency
 | **FR-21** | **Interactive Reserved Seat Pickers**| Detailed SVG stadium seat selection (unnecessary for open festival grounds). | **Won't Have (MVP)**|
 | **FR-22** | **International Credit Card Rails** | Stripe / PayPal / FX currency processing (strict focus on domestic UPI/RuPay). | **Won't Have (MVP)**|
 | **FR-23** | **Facial Recognition Gate Biometrics**| Cost-prohibitive camera infrastructure (Tyvek + TOTP provides sufficient security). | **Won't Have (MVP)**|
+
+### 5.2 Hyperlocal Discovery Homepage Specification (`Context/Homepage/` Reference)
+The consumer discovery landing page (`apps/web-consumer/app/(discovery)/page.tsx`) must strictly adhere to the visual specification documented in `Context/Homepage/` (`Homepage.pdf`, `homepage_mockup.png`, `homepage_part_1.jpg` to `part_4.jpg`):
+
+1. **Top Navigation Dock**:
+   - Logo: Custom electric mint `tick8's` (`#00FFA3`).
+   - Location Selector: Default `📍 Sasaram, BR ⌄` with modal to select Rohtas, Gaya, Patna, Dehri, Kota.
+   - Global Search: `🔍 Search events, artists, fests...` with `⌘K` keyboard shortcut trigger.
+   - Action Items: Text link `Host an Event`, primary Chamfered CTA `Book Tickets ⚡` (`#00FFA3`), and Clerk authenticated user avatar.
+2. **Category Subnav**:
+   - Sticky ribbon below navbar with discovery genres on left (`DANDIYA`, `FESTS`, `SPORTS`, `THEATER`, `MUSIC`, `COMEDY`) and user shortcuts on right (`MY TICKETS`, `OFFERS`).
+3. **3D Coverflow Stage**:
+   - Perspective container with centered active world-tour concert pyrotechnics banner ("WORLD TOUR - LIVE IN MUMBAI - DEC 15"), electric mint "BOOK TICKETS" pill button, flanking perspective slides, `<` and `>` arrow controls, and mint pagination dots.
+4. **Explore Events Section (Asset Collection Workflow)**:
+   - Header: "Explore Events." with a glowing green accent dot.
+   - 6 Glassmorphic Category Cards: **Music**, **Nightlife**, **Comedy**, **Theatre**, **Food & Drinks**, and **Social Mixers**.
+   - *Design Asset Pipeline*: The user is currently collecting custom 3D green transparent isometric icons. The engineering team must build asset-ready slots with glowing SVG vector fallbacks to allow zero-downtime asset drop-in without code restructuring.
+5. **Artists in your District Carousel**:
+   - Header: "Artists in your District" with `<` and `>` navigation arrows.
+   - Circular artist avatars with double concentric glowing neon mint rings (`ring-2 ring-[#00FFA3]`): Aarav Sharma (Singer / Performer), Sukhvinder Singh (Folk Vocalist), Kabir Mehta (Rock Vocalist), Rohit Roy (Comedian), Adit Sen (Indie Singer), and VJ Aryan ✨ (DJ / Electronic).
+6. **All Events Section**:
+   - Header: "All Events 🟢" with glowing green sphere.
+   - Quick Filter Chips: `Filters ⌄`, `Today` [active mint pill], `Tomorrow`, `This Weekend`, `Under 10 km`, `Comedy`, and `Standups`.
+   - 4-Column Responsive Grid: Event poster (3:4 ratio), gold timestamp (`#FFB800`), Ghost White title, slate muted venue, and tabular price tag in JetBrains Mono (`₹399 onwards` / `₹6999` / `Coming soon`).
+   - Centered "LOAD MORE" pill button in `#00FFA3`.
+7. **5-Column Discovery Footer**:
+   - Column 1: `tick8's` logo + 6 mint square social buttons (FB, Instagram, X, YouTube, Threads, Telegram) + copyright & legal terms disclaimer.
+   - Columns 2–4: Structured links for Help, Quick Links (`List your events` in mint), and Useful Links.
+   - Column 5: App Download QR Card with live QR code ("Scan to Download", "Available on iOS & Android"), Terms & Conditions, and Privacy Policy.
 
 ---
 
@@ -195,13 +258,13 @@ Tick8’s eliminates cloud infrastructure burn by executing on a **production-gr
 │  │ • WhatsApp Webhook Ingress Worker    │  │ • Rate Limiting & Concurrency Guard          │ │
 │  └──────────────────────────────────────┘  └──────────────────────────────────────────────┘ │
 │                                                                                             │
-│  [ DATA & OBJECTS — SUPABASE FREE TIER ]   [ AUXILIARY COMPUTE/STORAGE — ORACLE FREE TIER]│
+│  [ DATA & OBJECTS — SUPABASE FREE TIER ]   [ CARD-FREE SERVICES (NO ORACLE / NO VPS) ]     │
 │  ┌──────────────────────────────────────┐  ┌──────────────────────────────────────────────┐ │
-│  │ Supabase Cloud Platform              │  │ Oracle Cloud Always Free (ARM Ampere A1)     │ │
-│  │ • Managed PostgreSQL 16 (500MB DB)   │  │ • 200 GB NVMe Block Storage (Backups/Media)  │ │
-│  │ • Supavisor Pooler (Port 6543)       │  │ • 24 GB RAM & 4 ARM OCPUs                    │ │
-│  │ • Supabase Storage (1GB Buckets)     │  │ • Self-Hosted Typesense Cluster (<20ms Geo)  │ │
-│  │ • Row-Level Security (Multi-Tenancy) │  │ • FFMPEG Drone Video & Media Workers         │ │
+│  │ Supabase Cloud Platform              │  │ Zero-Credit-Card Architecture                │ │
+│  │ • Managed PostgreSQL 17 (500MB DB)   │  │ • PostgreSQL 17 Full-Text Search (tsvector)  │ │
+│  │ • Supavisor Pooler (Port 6543)       │  │ • pg_trgm Fuzzy Typo-Tolerance (<16ms)      │ │
+│  │ • Supabase Storage (1GB Buckets)     │  │ • Client Canvas Multi-Ratio Image Transcode  │ │
+│  │ • Row-Level Security (Multi-Tenancy) │  │ • GitHub Actions Nightly Encrypted pg_dump   │ │
 │  └──────────────────────────────────────┘  └──────────────────────────────────────────────┘ │
 │                                                                                             │
 │  [ PAYMENTS & MESSAGING ]                  [ GATE MESH PROTOCOL ]                           │
@@ -232,9 +295,29 @@ Tick8’s eliminates cloud infrastructure burn by executing on a **production-gr
    - 10,000 commands/day, 256MB memory.
    - Enforces 30-minute Redis seat reservation locks during multi-ticket checkouts and split-payments.
    - Tracks promoter daily cash floats in-memory with sub-5ms atomic counter increments (`INCRBYFLOAT`).
-6. **Auxiliary Compute & Heavy Storage (Oracle Cloud Always Free Tier — As Needed):**
-   - **200 GB NVMe Block Storage:** Dedicated zero-cost persistence for heavy festival media archives, full PostgreSQL database backups, and raw 4K drone cinematography aftermovies.
-   - **24 GB RAM & 4 Ampere A1 ARM OCPUs:** Unmatched free computing power used to self-host the Typesense geospatial search cluster (eliminating paid search SaaS fees) and run background FFMPEG video transcoding workers.
+6. **Auxiliary Compute, Search & Storage (Strict Zero-Credit-Card Architecture — No Oracle Cloud / No VPS):**
+   - **Credit Card Constraint:** The developer does NOT have a credit card. Oracle Cloud Infrastructure (OCI) Always Free—as well as any other cloud VPS—requires a valid credit card for account creation and billing verification. Consequently, **Oracle Cloud and any VPS hosting are strictly excluded from the Tick8's platform architecture.**
+   - **Card-Free Search Engine:** Self-hosted Typesense is replaced with **Supabase PostgreSQL 17 Full-Text Search (FTS)** using GIN-indexed `tsvector`/`tsquery` and the `pg_trgm` extension for typo-tolerant fuzzy matching across Indian regional fests, districts, and colleges, paired with client-side filter caching for instant <16ms UI updates.
+   - **Card-Free Media Processing:** Heavy server FFmpeg transcoding is replaced with **browser client-side canvas / Web Workers** (`canvas.toBlob()`) in the organizer portal, producing standardized aspect ratios (16:9, 4:3, 2.39:1) before direct upload to Supabase Storage (1GB free tier).
+   - **Card-Free Cold Backups:** Automated **GitHub Actions cron workflows** run nightly `pg_dump` jobs, GPG-encrypt the archives, and store disaster recovery snapshots in private GitHub repository workflow artifacts or dedicated Supabase Storage backup buckets at zero cost.
+
+7. **WhatsApp Cloud API Economics & Multi-Rail Fallback Engine**:
+   - **Cost Recovery Model ($0.00 Runtime Invariant Guardrail)**: Meta charges per 24-hour conversation window in India (~₹0.35 to ₹0.40 for Utility messages, ~₹0.12 for Auth OTPs). To strictly protect the non-negotiable $0.00 platform runtime cost, messaging delivery costs are **100% absorbed into the 6% Platform Convenience Fee** (or an explicit ₹2.50 Digital Dispatch fee per order). The event host/organizer never incurs messaging charges. For free college society events, pass delivery defaults to direct client-side PDF download and IndexedDB (`Dexie.js`) offline vault storage, with WhatsApp dispatch offered as an optional organizer-funded upgrade.
+   - **Dual-Rail Messaging Fallback Routing**:
+     - *Primary Rail*: Meta WhatsApp Cloud API triggered asynchronously via Upstash QStash webhook workers.
+     - *Fallback Rail (SMS)*: When WhatsApp delivery returns errors (e.g., error `131026` "User not registered on WhatsApp", error `131042` "Payment issue", or delivery timeout > 90 seconds), Fastify auto-fails over to an SMS gateway (Fast2SMS Quick SMS / MSG91 DLT Transactional Route at ~₹0.18/SMS) dispatching an encrypted short URL (`https://tick8s.in/p/{ticket_hash}`).
+     - *Tertiary Defense (Offline Vault)*: Passes are written immediately to the attendee's browser IndexedDB on transaction completion, ensuring instant access even if all SMS/WhatsApp messaging networks fail.
+
+### 6.2 Harvested Open-Source Repositories & Accelerated Engineering Strategy
+
+Rather than building complex low-level mechanics from scratch, Tick8's adopts the 8 high-leverage, permissive (MIT / Apache-2.0) open-source GitHub repositories cataloged in [`HARVESTED_OPEN_SOURCE_MODULES.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/HARVESTED_OPEN_SOURCE_MODULES.md):
+- **Kanban OS Workstreams:** `Atlassian/pragmatic-drag-and-drop` + `clauderic/dnd-kit` for headless, high-performance event operations task boards.
+- **Seat Capacity Holds:** `mike-marcacci/node-redlock` + `taskforcesh/bullmq` for 10-15m seat reservation locks in Upstash Redis.
+- **Promoter Cash Ledger:** `tigerbeetle/tigerbeetle` financial transfer and immutable double-entry accounting data models in PostgreSQL.
+- **15-Second Rotating TOTP Pass:** `hectorm/otpauth` for RFC 6238 time-step generation and clock drift verification.
+- **Offline Venue Gate Mesh:** `Gimly/flutter-nearby-connections` + `juliansteenbakker/mobile_scanner` for P2P BLE 5.0 gossiping between bouncers.
+- **UPI QR & Webhooks:** `razorpay/razorpay-node` HMAC verifier + `soldair/node-qrcode` canvas renderer.
+- **1-Click Police NOC PDF:** `diegomura/react-pdf` for lightweight (<40MB RAM) administrative letter and invoice streaming.
 
 ---
 
@@ -258,6 +341,10 @@ Tick8’s eliminates cloud infrastructure burn by executing on a **production-gr
   - Automated generation of formal Indian administrative clearance documents: Sub-Divisional Officer (SDO) application, Station House Officer (SHO) Police Bandobast requisition, and Fire Safety declaration letters.
   - Tax compliance: Automated generation of GST-compliant PDF invoices detailing platform convenience fees and organizer payouts.
   - Data residency: All customer PII and transaction records must be stored exclusively within Indian data centers (Supabase Mumbai / AWS `ap-south-1`).
+  - **DPDP Act (2023) Statutory Data Privacy Compliance**:
+    - *Purpose Limitation & 90-Day Retention*: Ingress scan logs and attendee personal identifying information (phone number, full name, college roll number) are automatically anonymized 90 days post-event via scheduled `pg_cron` routines (`anonymize_expired_attendee_pii`).
+    - *Self-Serve Right to Erasure*: Attendees are provided a 1-click account erasure route in `/profile` (`DELETE /api/v1/users/me`) executing `request_user_account_erasure`.
+    - *Financial Audit Safe Harbor (Section 8(7) Exemption)*: While PII and auth credentials are irreversibly purged, double-entry financial transfers (`financial_transfers`) and GST totals remain retained in pseudonymized form for statutory 8-year tax compliance under the Indian GST and Companies Acts.
 
 ### 7.4 Zero-Cost Cloud Resilience & Free-Tier Optimization Strategy
 - **Render Idle Spin-Down Mitigation:** An automated cron ping (`GET /v1/health`) executes every 14 minutes from a GitHub Actions workflow or uptime service during event ticket drops to ensure the backend remains hot and eliminates 50-second cold start delays.

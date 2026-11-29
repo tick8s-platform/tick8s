@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Page Not Found · tick8's" };
 
@@ -7,31 +8,30 @@ export default function NotFoundPage() {
   return (
     <section
       className="page-top section"
-      style={{ minHeight: "70vh", display: "flex", alignItems: "center" }}
+      style={{ minHeight: "70dvh", display: "flex", alignItems: "center" }}
     >
       <div className="page-frame" style={{ maxWidth: 640, textAlign: "center" }}>
-        {/* Large ticket stub visual */}
+        {/* Ticket stub 404 marker */}
         <div
-          aria-hidden
+          aria-hidden="true"
           style={{
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            width: 96,
-            height: 96,
-            borderRadius: "50%",
-            background: "rgba(0, 255, 163, 0.08)",
-            border: "1px solid rgba(0, 255, 163, 0.2)",
-            marginBottom: 28,
+            padding: "10px 22px",
+            clipPath: "var(--chamfer)",
+            background: "rgba(0, 255, 163, 0.1)",
+            border: "1px solid rgba(0, 255, 163, 0.24)",
+            marginBottom: 24,
           }}
         >
           <span
             className="tabular"
             style={{
-              fontSize: 32,
-              fontWeight: 800,
+              fontSize: 26,
+              fontWeight: 700,
               color: "var(--mint)",
-              letterSpacing: "-0.04em",
+              letterSpacing: "-0.02em",
             }}
           >
             404
@@ -42,13 +42,13 @@ export default function NotFoundPage() {
           className="display"
           style={{
             fontSize: "clamp(2rem, 5vw, 3rem)",
-            fontWeight: 800,
+            fontWeight: 700,
             lineHeight: 1.05,
-            letterSpacing: "-0.03em",
+            letterSpacing: "-0.025em",
             marginBottom: 14,
           }}
         >
-          This ticket stub is empty.
+          This ticket stub is empty
         </h1>
 
         <p
@@ -73,12 +73,12 @@ export default function NotFoundPage() {
             flexWrap: "wrap",
           }}
         >
-          <Link href="/search" className="mint-button chamfer-button">
+          <Button variant="default" size="lg" render={<Link href="/search" />}>
             Browse live events
-          </Link>
-          <Link href="/" className="ghost-button">
+          </Button>
+          <Button variant="secondary" size="lg" render={<Link href="/" />}>
             Home
-          </Link>
+          </Button>
         </div>
       </div>
     </section>

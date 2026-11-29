@@ -1,0 +1,3 @@
+ux-copy
+https://github.com/anthropics/knowledge-work-plugins/blob/main/design/skills/ux-copy/SKILL.md
+https://open-design.ai/skills/anthropics-ux-copy/

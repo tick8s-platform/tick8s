@@ -2,15 +2,27 @@ import type { DistrictName } from "../../lib/district-context";
 
 export type StudentVerificationStatus = "verified" | "pending" | "unverified";
 
-export type OrderStatus = "Paid" | "Pending" | "Refunded";
+export type OrderStatus =
+  | "Paid"
+  | "Pending"
+  | "Refunded"
+  | "Expired"
+  | "Failed";
 
-export type PaymentModeLabel = "UPI · Razorpay Route" | "Squad UPI Split" | "Promoter Cash POS";
+export type PaymentModeLabel = "UPI · Razorpay Route" | "Promoter Cash POS";
 
 export interface UserNotificationPrefs {
   whatsappPassDelivery: boolean;
   smsFallbackAlerts: boolean;
   holdExpiryReminders: boolean;
   districtDropAlerts: boolean;
+}
+
+export interface SavedAddress {
+  id: string;
+  label: string;
+  line: string;
+  pinCode: string;
 }
 
 export interface UserProfile {
@@ -24,6 +36,10 @@ export interface UserProfile {
   studentVerificationStatus: StudentVerificationStatus;
   memberSince: string;
   avatarUrl?: string;
+  birthday?: string;
+  identity?: "Woman" | "Man" | "";
+  married?: "Yes" | "No" | "";
+  savedAddresses?: SavedAddress[];
   preferredCategories: string[];
   notifications: UserNotificationPrefs;
   erasedAt?: string;

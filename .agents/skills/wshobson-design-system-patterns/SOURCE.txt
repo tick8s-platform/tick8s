@@ -1,0 +1,3 @@
+design-system-patterns
+https://github.com/wshobson/agents/blob/main/plugins/ui-design/skills/design-system-patterns/SKILL.md
+https://open-design.ai/skills/wshobson-design-system-patterns/

@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #090d16;
+  --surface-card: #121a2b;
+  --surface-raised: #172236;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --accent-mint: #00ffa3;
+  --accent-amber: #ffb800;
+  --accent-crimson: #ff3366;
+  --text-primary: #f0f4f8;
+  --text-muted: #8b9bb4;
+}
+
+body {
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-jakarta), sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.chamfer-card {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.chamfer-btn {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    0 100%
+  );
+}

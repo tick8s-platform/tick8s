@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
+import "../lib/boneyard";
 import type { DiscoveryEvent } from "../lib/demo-data";
 import { useDistrict } from "../lib/district-context";
 import { EventCardGrid } from "./event-card-grid";
@@ -14,7 +16,13 @@ import { LoadMoreButton } from "./load-more-button";
 
 const PAGE_SIZE = 8;
 
-export function HomeEventsSection({ events }: { events: DiscoveryEvent[] }) {
+export function HomeEventsSection({
+  events,
+  loading = false,
+}: {
+  events: DiscoveryEvent[];
+  loading?: boolean;
+}) {
   const { district } = useDistrict();
   const [activeChip, setActiveChip] = useState<HomeChipFilter>("All");
   const [priceFilter, setPriceFilter] = useState<HomePriceFilter>("all");
@@ -112,43 +120,57 @@ export function HomeEventsSection({ events }: { events: DiscoveryEvent[] }) {
   const hasMore = visibleEvents.length < filteredEvents.length;
 
   return (
-    <section className="section" style={{ paddingTop: 20 }}>
-      <div className="page-frame">
-        <FilterChipsBar
-          activeChip={activeChip}
-          onSelectChip={handleSelectChip}
-          priceFilter={priceFilter}
-          onPriceChange={(price) => {
-            setPriceFilter(price);
-            setVisibleLimit(PAGE_SIZE);
-          }}
-          districtOnly={districtOnly}
-          onToggleDistrictOnly={() => {
-            setDistrictOnly((prev) => !prev);
-            setVisibleLimit(PAGE_SIZE);
-          }}
-          sortOrder={sortOrder}
-          onSortChange={setSortOrder}
-          district={district}
-          totalMatching={filteredEvents.length}
-          onResetAll={handleResetAll}
-        />
-        <EventCardGrid
-          events={visibleEvents}
-          onResetFilters={handleResetAll}
-          {...(districtOnly
-            ? {
-                emptyMessage: `No ${activeChip === "All" ? "" : `${activeChip} `}events in ${district} right now.`,
-              }
-            : {})}
-        />
-        <LoadMoreButton
-          visibleCount={visibleEvents.length}
-          totalCount={filteredEvents.length}
-          hasMore={hasMore}
-          onLoadMore={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
-        />
-      </div>
-    </section>
+    <Tick8sSkeleton
+      name="home-events-section"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{
+        excludeSelectors: [
+          ".event-poster-scrim",
+          ".event-card-offer-chip",
+          ".event-card-district-chip",
+          "[data-no-skeleton]",
+        ],
+      }}
+    >
+      <section className="section" style={{ paddingTop: 20 }}>
+        <div className="page-frame">
+          <FilterChipsBar
+            activeChip={activeChip}
+            onSelectChip={handleSelectChip}
+            priceFilter={priceFilter}
+            onPriceChange={(price) => {
+              setPriceFilter(price);
+              setVisibleLimit(PAGE_SIZE);
+            }}
+            districtOnly={districtOnly}
+            onToggleDistrictOnly={() => {
+              setDistrictOnly((prev) => !prev);
+              setVisibleLimit(PAGE_SIZE);
+            }}
+            sortOrder={sortOrder}
+            onSortChange={setSortOrder}
+            district={district}
+            totalMatching={filteredEvents.length}
+            onResetAll={handleResetAll}
+          />
+          <EventCardGrid
+            events={visibleEvents}
+            onResetFilters={handleResetAll}
+            {...(districtOnly
+              ? {
+                  emptyMessage: `No ${activeChip === "All" ? "" : `${activeChip} `}events in ${district} right now.`,
+                }
+              : {})}
+          />
+          <LoadMoreButton
+            visibleCount={visibleEvents.length}
+            totalCount={filteredEvents.length}
+            hasMore={hasMore}
+            onLoadMore={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
+          />
+        </div>
+      </section>
+    </Tick8sSkeleton>
   );
 }

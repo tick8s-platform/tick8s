@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal, CaretDown, Check, X } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 
 export const HOME_FILTER_CHIPS = [
   "All",
@@ -157,7 +158,7 @@ export function FilterChipsBar({
             </div>
 
             <div className="filters-popover-group">
-              <div className="filters-group-label tabular">LOCATION</div>
+              <div className="filters-group-label">Location</div>
               <button
                 type="button"
                 onClick={onToggleDistrictOnly}
@@ -169,7 +170,7 @@ export function FilterChipsBar({
             </div>
 
             <div className="filters-popover-group">
-              <div className="filters-group-label tabular">PASS PRICE</div>
+              <div className="filters-group-label">Pass price</div>
               <div className="filters-option-pills">
                 {(
                   [
@@ -193,7 +194,7 @@ export function FilterChipsBar({
             </div>
 
             <div className="filters-popover-group">
-              <div className="filters-group-label tabular">SORT BY</div>
+              <div className="filters-group-label">Sort by</div>
               <div className="filters-option-pills">
                 {(
                   [
@@ -217,23 +218,25 @@ export function FilterChipsBar({
 
             {(extraFilterCount > 0 || activeChip !== "All") && (
               <div className="filters-popover-foot">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     onResetAll();
                     setPopoverOpen(false);
                   }}
-                  className="filters-reset-link"
                 >
                   Reset all filters
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="default"
+                  size="sm"
                   onClick={() => setPopoverOpen(false)}
-                  className="filters-apply-btn"
                 >
                   Done
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -280,12 +283,12 @@ export function FilterChipsBar({
         }
 
         .filter-dropdown-btn {
-          min-height: 40px;
+          min-height: 44px;
           padding: 0 14px;
           border-radius: 8px;
           font-size: 13px;
           font-weight: 500;
-          background: rgba(18, 26, 43, 0.7);
+          background: #121a2b;
           color: var(--ink);
           border: 1px solid rgba(255, 255, 255, 0.12);
           display: inline-flex;
@@ -293,7 +296,7 @@ export function FilterChipsBar({
           gap: 7px;
           cursor: pointer;
           flex-shrink: 0;
-          transition: border-color 150ms ease, background 150ms ease;
+          transition: border-color 150ms ease, background-color 150ms ease;
         }
 
         .filter-dropdown-btn:hover {
@@ -312,24 +315,24 @@ export function FilterChipsBar({
           min-width: 18px;
           height: 18px;
           padding: 0 5px;
-          border-radius: 99px;
+          border-radius: 4px;
           background: var(--mint, #00FFA3);
           color: #090D16;
-          font-size: 10.5px;
+          font-size: 11px;
           font-weight: 700;
         }
 
         .filter-chip-btn {
-          min-height: 40px;
+          min-height: 44px;
           padding: 0 16px;
           border-radius: 8px;
           font-size: 13px;
           font-weight: 500;
-          background: rgba(18, 26, 43, 0.5);
+          background: #0e1624;
           color: var(--muted);
           border: 1px solid rgba(255, 255, 255, 0.08);
           cursor: pointer;
-          transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+          transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
           flex-shrink: 0;
         }
 
@@ -353,7 +356,7 @@ export function FilterChipsBar({
           width: min(340px, 100%);
           background: var(--surface-l2, rgba(22, 33, 54, 0.96));
           border: 1px solid rgba(255, 255, 255, 0.14);
-          clip-path: var(--chamfer);
+          border-radius: 12px;
           padding: 18px;
           box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
           backdrop-filter: blur(16px);
@@ -387,9 +390,9 @@ export function FilterChipsBar({
         }
 
         .filters-popover-close {
-          width: 36px;
-          height: 36px;
-          border-radius: 6px;
+          width: 44px;
+          height: 44px;
+          border-radius: 8px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -407,17 +410,16 @@ export function FilterChipsBar({
         }
 
         .filters-group-label {
-          font-size: 10px;
+          font-size: 12px;
           font-weight: 600;
-          letter-spacing: 0.08em;
           color: var(--muted);
         }
 
         .filters-toggle-row {
-          min-height: 42px;
+          min-height: 44px;
           padding: 0 12px;
           border-radius: 8px;
-          background: rgba(9, 13, 22, 0.5);
+          background: #090d16;
           border: 1px solid rgba(255, 255, 255, 0.08);
           display: flex;
           align-items: center;
@@ -433,11 +435,11 @@ export function FilterChipsBar({
         }
 
         .filters-pill-opt {
-          min-height: 36px;
-          padding: 0 12px;
-          border-radius: 6px;
-          font-size: 12px;
-          background: rgba(9, 13, 22, 0.5);
+          min-height: 44px;
+          padding: 0 14px;
+          border-radius: 8px;
+          font-size: 12.5px;
+          background: #090d16;
           border: 1px solid rgba(255, 255, 255, 0.08);
           color: var(--muted);
         }
@@ -460,6 +462,8 @@ export function FilterChipsBar({
         .filters-reset-link {
           font-size: 12.5px;
           color: var(--muted);
+          min-height: 44px;
+          padding: 0 8px;
         }
 
         .filters-reset-link:hover {
@@ -467,13 +471,40 @@ export function FilterChipsBar({
         }
 
         .filters-apply-btn {
-          height: 34px;
-          padding: 0 14px;
-          border-radius: 6px;
+          min-height: 44px;
+          padding: 0 16px;
+          border-radius: 8px;
           background: var(--mint, #00FFA3);
           color: #090D16;
-          font-size: 12px;
+          font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+          font-size: 13px;
           font-weight: 700;
+        }
+
+        @media (max-width: 640px) {
+          .filter-section-heading {
+            font-size: clamp(1.35rem, 4.8vw, 1.9rem);
+          }
+          .filter-chips-scroll {
+            margin: 0 -16px;
+            padding: 0 16px 4px;
+            scroll-padding-left: 16px;
+            overscroll-behavior-x: contain;
+          }
+          .filters-popover-panel {
+            position: fixed;
+            top: auto;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            z-index: 300;
+            border-radius: 16px 16px 0 0;
+            padding: 20px 16px max(20px, env(safe-area-inset-bottom, 0px));
+            max-height: 85dvh;
+            overflow-y: auto;
+            transform-origin: bottom center;
+          }
         }
       `}</style>
     </div>

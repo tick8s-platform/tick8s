@@ -1,57 +1,26 @@
 import type { FastifyPluginAsync } from "fastify";
-import type { Pool, PoolClient } from "pg";
 import { verifyHmacSignature } from "@tick8s/crypto";
 import { Webhook } from "svix";
-import { mintTicketsForOrder, type DbQueryable } from "../services/ticket-minting.js";
-
-/**
- * Runs a settlement unit inside a SQL transaction when backed by a real pg.Pool,
- * falling back transparently for minimal unit-test query mocks.
- */
-async function withSettlementTx<T>(
-  pool: Pool,
-  fn: (db: DbQueryable) => Promise<T>,
-): Promise<T> {
-  const poolWithConnect = pool as Pool & {
-    connect?: () => Promise<PoolClient>;
-  };
-  if (typeof poolWithConnect.connect !== "function") {
-    return fn(pool);
-  }
-  const client = await poolWithConnect.connect();
-  try {
-    await client.query("BEGIN");
-    const result = await fn(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw error;
-  } finally {
-    client.release();
-  }
-}
+import { RedisInventoryLock } from "../services/redlock.js";
+import { mintTicketsForOrder, withDbTransaction } from "../services/ticket-minting.js";
 
 interface RazorpayPaymentEntity {
   id?: string;
   order_id?: string;
+  amount?: number;
+  currency?: string;
+  status?: string;
   notes?: Record<string, string>;
 }
 
 interface OrderCaptureRow {
   id: string;
   event_id: string;
+  user_id?: string | null;
+  tier_id?: string | null;
+  quantity?: number | null;
+  net_amount?: string | number | null;
   status: string;
-  attendee_name: string | null;
-  attendee_phone: string | null;
-}
-
-interface SplitFinalizeRow {
-  split_id: string;
-  order_id: string;
-  event_id: string;
-  tier_id: string;
-  quantity: number;
   attendee_name: string | null;
   attendee_phone: string | null;
 }
@@ -100,116 +69,130 @@ export const webhookRoutes: FastifyPluginAsync = async (fastify) => {
       return { status: "PROCESSED", ignored: true };
     }
 
+    if (entity.currency && entity.currency.toUpperCase() !== "INR") {
+      return reply.code(400).send({
+        status: "ERROR",
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Unsupported payment currency",
+          requestId: request.id,
+        },
+      });
+    }
+
+    const paidAmountPaise =
+      typeof entity.amount === "number" && Number.isFinite(entity.amount)
+        ? Math.round(entity.amount)
+        : null;
+    if (process.env.NODE_ENV === "production" && paidAmountPaise === null) {
+      return reply.code(400).send({
+        status: "ERROR",
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Payment amount is required",
+          requestId: request.id,
+        },
+      });
+    }
+
     const gatewayOrderId = entity?.order_id ?? null;
     const notes = entity?.notes ?? {};
 
-    const outcome = await withSettlementTx(fastify.db, async (txDb) => {
-      // Check idempotency across orders and split shares
+    const outcome = await withDbTransaction(fastify.db, async (txDb) => {
+      // Check idempotency across orders
       const existingOrder = await txDb.query<{ id: string }>(
         "SELECT id FROM public.orders WHERE gateway_payment_id = $1",
         [paymentId],
       );
-      const existingShare = await txDb.query<{ id: string }>(
-        "SELECT id FROM public.order_split_shares WHERE gateway_payment_id = $1",
-        [paymentId],
-      );
-      if (existingOrder.rows[0] || existingShare.rows[0]) {
-        return { status: "PROCESSED", duplicate: true };
+      if (existingOrder.rows[0]) {
+        return { status: "PROCESSED", duplicate: true } as const;
       }
 
-      // 1. Check if this payment settles one or more squad split shares
-      if (gatewayOrderId) {
-        const shareUpdate = await txDb.query<{ split_id: string }>(
-          `UPDATE public.order_split_shares
-           SET status = 'paid', gateway_payment_id = $1, paid_at = now()
-           WHERE gateway_order_id = $2 AND status = 'pending'
-           RETURNING split_id`,
-          [paymentId, gatewayOrderId],
-        );
-
-        if (shareUpdate.rows.length > 0) {
-          const splitId = shareUpdate.rows[0]!.split_id;
-          const pendingCheck = await txDb.query<{ pending_count: string | number }>(
-            `SELECT COUNT(*)::int AS pending_count
-             FROM public.order_split_shares
-             WHERE split_id = $1 AND status <> 'paid'`,
-            [splitId],
-          );
-          const pendingCount = Number(pendingCheck.rows[0]?.pending_count ?? 1);
-
-          if (pendingCount === 0) {
-            const splitInfoRes = await txDb.query<SplitFinalizeRow>(
-              `SELECT s.id AS split_id, s.order_id, s.event_id, s.tier_id, s.quantity,
-                      o.attendee_name, o.attendee_phone
-               FROM public.order_splits s
-               JOIN public.orders o ON o.id = s.order_id
-               WHERE s.id = $1 AND s.status = 'pending'`,
-              [splitId],
-            );
-            const splitInfo = splitInfoRes.rows[0];
-            if (splitInfo) {
-              await txDb.query(
-                "UPDATE public.order_splits SET status = 'settled' WHERE id = $1",
-                [splitInfo.split_id],
-              );
-              await txDb.query(
-                "UPDATE public.orders SET status = 'paid', gateway_payment_id = $1 WHERE id = $2",
-                [paymentId, splitInfo.order_id],
-              );
-              await txDb.query(
-                "UPDATE public.ticket_tiers SET seats_sold = LEAST(total_capacity, seats_sold + $1) WHERE id = $2",
-                [splitInfo.quantity, splitInfo.tier_id],
-              );
-              await mintTicketsForOrder({
-                db: txDb,
-                orderId: splitInfo.order_id,
-                eventId: splitInfo.event_id,
-                tierId: splitInfo.tier_id,
-                quantity: splitInfo.quantity,
-                attendeeName: splitInfo.attendee_name ?? "Squad Attendee",
-                attendeePhone: splitInfo.attendee_phone ?? "+910000000000",
-              });
-            }
-          }
-
-          return { status: "PROCESSED", duplicate: false };
-        }
-      }
-
-      // 2. Standard single-payer order settlement
+      // Standard single-payer order settlement: reject expired holds and underpayments
       const orderLookupKey = notes.orderId ?? gatewayOrderId ?? "";
       const orderRes = await txDb.query<OrderCaptureRow>(
         `UPDATE public.orders
          SET status = 'paid', gateway_payment_id = $1
          WHERE (gateway_order_id = $2 OR id::text = $3)
            AND status = 'pending'
-         RETURNING id, event_id, status, attendee_name, attendee_phone`,
-        [paymentId, gatewayOrderId, orderLookupKey],
+           AND (hold_expires_at IS NULL OR hold_expires_at > now())
+           AND ($4::integer IS NULL OR ROUND(net_amount * 100)::integer <= $4)
+         RETURNING id, event_id, user_id, tier_id, quantity, net_amount, status, attendee_name, attendee_phone`,
+        [paymentId, gatewayOrderId, orderLookupKey, paidAmountPaise],
       );
       const capturedOrder = orderRes.rows[0];
-      if (capturedOrder && notes.tierId) {
-        const qty = Math.max(1, Math.min(10, Number(notes.quantity ?? 1) || 1));
-        await txDb.query(
-          "UPDATE public.ticket_tiers SET seats_sold = LEAST(total_capacity, seats_sold + $1) WHERE id = $2",
-          [qty, notes.tierId],
-        );
-        await mintTicketsForOrder({
-          db: txDb,
-          orderId: capturedOrder.id,
-          eventId: capturedOrder.event_id,
-          tierId: notes.tierId,
-          quantity: qty,
-          attendeeName:
-            notes.attendeeName ?? capturedOrder.attendee_name ?? "Tick8s Attendee",
-          attendeePhone:
-            notes.attendeePhone ?? capturedOrder.attendee_phone ?? "+910000000000",
-        });
+      if (!capturedOrder) {
+        return { status: "PROCESSED", duplicate: false } as const;
       }
 
-      return { status: "PROCESSED", duplicate: false };
+      const resolvedTierId = capturedOrder.tier_id ?? notes.tierId ?? null;
+      const resolvedQty =
+        typeof capturedOrder.quantity === "number" && capturedOrder.quantity > 0
+          ? capturedOrder.quantity
+          : Math.max(1, Math.min(10, Number(notes.quantity ?? 1) || 1));
+
+      if (!resolvedTierId) {
+        throw Object.assign(
+          new Error("Order has no associated ticket tier for minting"),
+          { statusCode: 409 },
+        );
+      }
+
+      const tierRes = await txDb.query<{ id: string }>(
+        `UPDATE public.ticket_tiers
+         SET seats_sold = seats_sold + $1
+         WHERE id = $2
+           AND event_id = $3
+           AND seats_sold + $1 <= total_capacity
+         RETURNING id`,
+        [resolvedQty, resolvedTierId, capturedOrder.event_id],
+      );
+      if (!tierRes.rows[0]) {
+        throw Object.assign(
+          new Error("Insufficient remaining capacity to fulfill order"),
+          { statusCode: 409 },
+        );
+      }
+
+      await mintTicketsForOrder({
+        db: txDb,
+        orderId: capturedOrder.id,
+        eventId: capturedOrder.event_id,
+        tierId: resolvedTierId,
+        quantity: resolvedQty,
+        attendeeName:
+          notes.attendeeName ?? capturedOrder.attendee_name ?? "Tick8s Attendee",
+        attendeePhone:
+          notes.attendeePhone ?? capturedOrder.attendee_phone ?? "+910000000000",
+        ...(capturedOrder.user_id ? { holderUserId: capturedOrder.user_id } : {}),
+      });
+
+      return {
+        status: "PROCESSED",
+        duplicate: false,
+        consumedHold: capturedOrder.user_id
+          ? {
+              eventId: capturedOrder.event_id,
+              tierId: resolvedTierId,
+              userId: capturedOrder.user_id,
+              orderId: capturedOrder.id,
+            }
+          : null,
+      } as const;
     });
 
-    return outcome;
+    if ("consumedHold" in outcome && outcome.consumedHold) {
+      await new RedisInventoryLock(fastify.redis)
+        .consume(
+          outcome.consumedHold.eventId,
+          outcome.consumedHold.tierId,
+          outcome.consumedHold.userId,
+          outcome.consumedHold.orderId,
+        )
+        .catch(() => {});
+    }
+
+    return { status: outcome.status, duplicate: outcome.duplicate };
   });
 
   fastify.post("/api/v1/webhooks/clerk", async (request, reply) => {
@@ -265,15 +248,36 @@ export const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           `${payload.data.first_name ?? ""} ${payload.data.last_name ?? ""}`.trim() ||
           "Tick8s Attendee";
 
-        await fastify.db.query(
-          `INSERT INTO public.users (clerk_user_id, phone_number, email, full_name)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (clerk_user_id) DO UPDATE
-           SET phone_number = COALESCE(EXCLUDED.phone_number, public.users.phone_number),
-               email = COALESCE(EXCLUDED.email, public.users.email),
-               full_name = CASE WHEN EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE public.users.full_name END`,
-          [payload.data.id, phone, email, fullName],
-        );
+        try {
+          await fastify.db.query(
+            `INSERT INTO public.users (clerk_user_id, phone_number, email, full_name)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (clerk_user_id) DO UPDATE
+             SET phone_number = COALESCE(EXCLUDED.phone_number, public.users.phone_number),
+                 email = COALESCE(EXCLUDED.email, public.users.email),
+                 full_name = CASE WHEN EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE public.users.full_name END`,
+            [payload.data.id, phone, email, fullName],
+          );
+        } catch (err) {
+          if (
+            typeof err === "object" &&
+            err !== null &&
+            "code" in err &&
+            (err as { code?: string }).code === "23505"
+          ) {
+            // Avoid failing Clerk user sync if an unverified profile claimed the phone number
+            await fastify.db.query(
+              `INSERT INTO public.users (clerk_user_id, email, full_name)
+               VALUES ($1, $2, $3)
+               ON CONFLICT (clerk_user_id) DO UPDATE
+               SET email = COALESCE(EXCLUDED.email, public.users.email),
+                   full_name = CASE WHEN EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE public.users.full_name END`,
+              [payload.data.id, email, fullName],
+            );
+          } else {
+            throw err;
+          }
+        }
       }
       return { status: "PROCESSED" };
     } catch {

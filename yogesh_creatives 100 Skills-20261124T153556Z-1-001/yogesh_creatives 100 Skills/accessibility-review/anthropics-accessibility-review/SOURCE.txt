@@ -1,0 +1,3 @@
+accessibility-review
+https://github.com/anthropics/knowledge-work-plugins/blob/main/design/skills/accessibility-review/SKILL.md
+https://open-design.ai/skills/anthropics-accessibility-review/

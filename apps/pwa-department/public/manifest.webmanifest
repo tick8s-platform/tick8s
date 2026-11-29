@@ -1,0 +1,10 @@
+{
+  "name": "Tick8's Ops — Department Portal",
+  "short_name": "Tick8's Ops",
+  "description": "Zero-latency offline-first event department operations portal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090D16",
+  "theme_color": "#00FFA3",
+  "icons": []
+}

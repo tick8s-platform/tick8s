@@ -1,8 +1,8 @@
 # 🏛️ Tick8’s™ Master Engineering Progress Tracker & Living Telemetry Dashboard (`progress_tracker.md`)
 
 > **Document Status:** LIVING OPERATIONAL CONTRACT & PERSISTENT SPRINT LEDGER (SSOT)  
-> **Current Version:** v1.2.0-TELEMETRY  
-> **Last Synchronized:** `2026-11-25T16:36:00+05:30`  
+> **Current Version:** v1.3.0-TELEMETRY  
+> **Last Synchronized:** `2026-11-27T17:06:00+05:30`  
 > **Governing Specifications:** [`build_plan.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/build_plan.md) • [`pages.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/pages.md) • [`architecture.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/architecture.md) • [`library_docs.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/library_docs.md) • [`ui_rules.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/ui_rules.md) • [`ui_registry.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/ui_registry.md) • [`Context/Homepage/`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/Context/Homepage)  
 > **Target Pilot Deployment:** Genesis Fest 2026, Sasaram Ground Zero (4,500 Attendees, 4 Gates, 15 Student Promoters, 0 kbps Cellular Blackout Perimeter)
 
@@ -25,10 +25,10 @@ SYSTEM BASELINE:  8 Phases • 25 Pages (7 Consumer Ready) • 5 Core Packages �
 | :--- | :---: | :---: | :--- | :--- |
 | **Homepage Design Specs** | 🟢 `HEALTHY` | 2026-11-25 | 100% Alignment with Cyber-Hyperlocal UI | Live visual & responsive QA passed at `1440px` & `375px` |
 | **Design Asset Collection** | 🟢 `VERIFIED` | 2026-11-25 | All referenced `/assets/...` verified on disk | 0 broken images across all consumer routes |
-| **TypeScript Monorepo Build** | 🟢 `HEALTHY` | 2026-11-25 | Strict Mode (`noImplicitAny`, zero `any`) | `typecheck` (10/10), `lint` (6/6), & `next build --turbopack` pass |
-| **Unit & Integration Tests** | 🟢 `PASSING` | 2026-11-25 | 100% pass across all 5 packages (`22` tests) | `ui` (1), `types` (1), `crypto` (3), `database` (5), `api-core` (12) |
+| **TypeScript Monorepo Build** | 🟢 `HEALTHY` | 2026-11-27 | Strict Mode (`noImplicitAny`, zero `any`) | `typecheck` (10/10), `lint` (6/6), & `next build --turbopack` pass (39 static/SSG pages) |
+| **Unit & Integration Tests** | 🟢 `PASSING` | 2026-11-27 | 100% pass across all 5 packages (`29` tests) | `ui` (1), `types` (1), `crypto` (3), `database` (5), `api-core` (19) |
 | **Consumer Browser QA** | 🟢 `VERIFIED` | 2026-11-25 | Desktop `1440px` & Mobile `375px` routes pass | Zero console errors, zero overflow across `/`, `/search`, `/events`, `/checkout`, `/split`, `/tickets`, `/profile`, `/help`, `/privacy`, `/terms` |
-| **Security Audit Gate (Cloudflare)** | 🟢 `CLEAN` | 2026-11-25 | Zero leaks across `2,884+` tracked files | `audit:secrets` pass; `.env*`, `.mcp.json`, `keys.txt` untracked |
+| **Security Audit Gate (Cloudflare)** | 🟢 `CLEAN` | 2026-11-27 | Zero leaks across `2,716` tracked files | `audit:secrets` pass; `.env*`, `.mcp.json`, `keys.txt` untracked |
 | **Free-Tier Render Keepalive** | 🟢 `ACTIVE` | 2026-11-25 | Sub-2ms public `/api/v1/health` verified | Tested for non-dependency response & repeated keepalive calls |
 | **Supabase DB & Pooler Health** | 🟡 `PENDING_APPLY` | 2026-11-25 | Migrations `001`-`004` pass locally on PGlite | Pooler TLS + port `6543` verified; awaiting live Supabase `004` apply |
 | **Upstash Redis Command Ceiling** | 🟢 `NOMINAL` | 2026-11-25 | Redlock atomic hold & release wired | Caching strictly reserved for volatile 15-min seat holds |
@@ -388,6 +388,52 @@ CHRONOLOGICAL BUILD AUDIT TRAIL (APPEND-ONLY LEDGER)
   - `pnpm run verify:migrations` (`4/4` pass) & `pnpm run audit:secrets` (`node scripts/scan-secrets.mjs` clean).
   - Headless Browser QA on `http://localhost:3100` (`1440x900` Desktop & `375x812` Mobile) across `/`, `/search`, `/events/genesis-fest-rohtas-after-dark`, `/checkout/11111111-1111-4111-8111-111111111111`, `/checkout/.../split`, `/tickets`, `/profile`, `/help#organizers`, `/privacy`, `/terms`: zero console errors, zero broken visible images, zero horizontal overflow.
 - **Impact on Overall Progress:** Phases 0, 1, and 3 (`apps/web-consumer`) are `100%` verified (`47%` weighted monorepo completion). Next: Promoter POS PWA (Phase 4), Organizer Command Center (Phase 5), Flutter Gate Scanner (Phase 6), and applying migration `004` + seed `004` to live Supabase.
+
+---
+
+#### Build Entry: `BUILD-005` — Dedicated Artist Roster, Profile Pages & Engagement API
+- **Timestamp:** `2026-11-25T18:35:00+05:30`
+- **Author:** Antigravity
+- **Scope:** Implemented end-to-end artist discovery, profile pages (`/artists` and `/artists/[slug]`), event lineup deep-linking, search artist matching, profile Following tab, interactive star rating & follow persistence across Postgres + Fastify + `localStorage`:
+  - **Schemas & API (`@tick8s/types`, `@tick8s/database`, `@tick8s/api-core`):** Added `artistSlugSchema`, `rateArtistSchema`, `followArtistSchema`, `artistDtoSchema`, `artistEngagementResponseSchema`; migration `005_artists_roster.sql` + seed `005_seed_artists.sql` creating RLS-protected `public.artists`, `public.artist_stars`, and `public.artist_follows` tables seeded with 18 Bihar performers; Fastify routes `GET /api/v1/artists`, `GET /api/v1/artists/district`, `GET /api/v1/artists/:slug`, `POST|DELETE /api/v1/artists/:slug/star`, `POST /api/v1/artists/:slug/follow`.
+  - **Consumer Portal (`@tick8s/web-consumer`):** Added `ArtistProfileView` (`[CMP-29]`), `ArtistsDirectoryView` (`[CMP-30]`), `/artists` + `/artists/[slug]` routes with SSR metadata & skeletons, local persistence store (`lib/artist-interactions.ts`), wired homepage `ArtistsDistrictCarousel` cards to `/artists/[slug]` and header action to `/artists`, wired `EventDetailView` lineup cards to `/artists/[slug]`, added `Matching artists` strip in `SearchMatrix`, and added `Following` tab in `ProfileLedger`.
+- **Verification Gates Executed:**
+  - `@tick8s/types`, `@tick8s/database` (`5/5`), `@tick8s/api-core` (`14/14`), `verify:migrations` (`4/4`), `@tick8s/web-consumer` `tsc --noEmit`, Next.js build (`32` static paths including `/artists` & 18 `/artists/[slug]`), and Playwright E2E + responsive/visual QA across `1536x730`, `1440x900`, `768x1024`, `375x812`.
+
+---
+
+#### Build Entry: `BUILD-006` — Host Quick-Create Backend, Cloudinary Image Uploads & Portal Wiring
+- **Timestamp:** `2026-11-27T17:06:00+05:30`
+- **Author:** Antigravity
+- **Scope:** Completed Milestone 1 closing out the Web Consumer Portal and `/host` + `/host/quick-create` portal gaps:
+  - **Schemas & API (`@tick8s/types`, `@tick8s/api-core`):** Added `cloudinarySignatureRequestSchema` and `quickCreateEventSchema` (`packages/types`); added SHA-1 signed direct-upload helper (`packages/api-core/src/services/cloudinary.ts`), `POST /api/v1/organizer/uploads/cloudinary-signature`, and `POST /api/v1/organizer/events` (`packages/api-core/src/routes/organizer.ts`) with instant self-service `organizations` + `organization_members` (`admin`) auto-provisioning, collision-safe slugs, and default `ticket_tiers` creation; documented `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` in `.env.example`.
+  - **Consumer & Host Portals (`@tick8s/web-consumer`):** Added `res.cloudinary.com` to `next.config.ts` `images.remotePatterns`; added `uploadImageToCloudinary()` & `createQuickEvent()` in `lib/api.ts`; wired `QuickCreateContainer` (`components/quick-create/quick-create-container.tsx`) to Cloudinary upload + live API publish with `sessionStorage` draft preservation across sign-in; wired `ProfileLedger` avatar save to Cloudinary (`avatars` folder) with Clerk fallback; removed unused `host-analytics-section.tsx` & `host-analytics.css`; updated `HostBannerStrip` & `DiscoveryFooter` links to `/host`; updated `AuthShell` for `?intent=host`; added `/host`, `/offers`, `/social`, `/about` to `sitemap.ts`.
+- **Verification Gates Executed:**
+  - `pnpm run typecheck` (`10/10` tasks pass), `pnpm run lint` (`6/6` packages pass), `pnpm run build` (`6/6` packages, `next build --turbopack` 39 static/SSG pages + dynamic routes pass).
+  - `pnpm run test` (`ui` `1/1`, `types` `1/1`, `crypto` `3/3`, `database` `5/5`, `api-core` `19/19` = `29` passing tests, including `tests/organizer-events.test.mjs`).
+  - `pnpm run verify:migrations` (`4/4` pass) & `pnpm run audit:secrets` (`2,716` tracked files clean).
+
+---
+
+#### Build Entry: `BUILD-007` — Explore Events Raw Card Artwork & Search Category Parity
+- **Timestamp:** `2026-11-27T18:32:00+05:30`
+- **Author:** Antigravity
+- **Scope:** Updated homepage `ExploreEventsGrid` to render the 6 raw card PNGs (`/assets/host/cards/*.png`, identical to `cards/`) directly in serial order (`Music` → `Parties` → `Comedy` → `Workshops` → `Activities` → `Food & Drinks`) without duplicate card frames/text, aligned `SearchMatrix` category filters (`Parties`, `Workshops`, `Activities`) so all 6 card deep-links resolve cleanly, and verified both `Hero3DCoverflow` and `AuthShowcaseStage` have no pause buttons in source.
+- **Verification Gates Executed:**
+  - `@tick8s/web-consumer` `typecheck` (`next typegen && tsc --noEmit`), `lint`, and `next build --turbopack` (39 static/SSG pages + dynamic routes) passed; `pnpm run audit:secrets` clean (`2,716` tracked files).
+
+---
+
+#### Build Entry: `BUILD-008` — Host Dashboard Operational MVP & Organizer Telemetry API
+- **Timestamp:** `2026-11-28T01:42:00+05:30`
+- **Author:** Antigravity
+- **Scope:** Built the Host Dashboard MVP mounted at `/host/dashboard` in `apps/web-consumer` (isolated App Router layout, cyber-hyperlocal dark SaaS UI elevated from `dashboard-dark.webp`) and added Organizer telemetry/operations endpoints:
+  - **Schemas & API (`@tick8s/types`, `@tick8s/api-core`):** Added `issueCompTicketSchema`, `updateEventStatusSchema`, and organizer DTO schemas (`OrganizerWorkspaceDto`, `OrganizerEventItemDto`, `OrganizerEventSummaryDto`, `OrganizerLiveStatsDto`, `OrganizerPromoterItemDto`, `OrganizerAttendeeItemDto`); added `GET /api/v1/organizer/workspaces`, `GET /api/v1/organizer/events`, `GET /api/v1/organizer/events/:id/summary`, `GET /api/v1/organizer/events/:id/live-stats`, `GET /api/v1/organizer/events/:id/promoters`, `GET /api/v1/organizer/events/:id/attendees`, and `POST /api/v1/organizer/events/:id/comp-ticket` in `packages/api-core/src/routes/organizer.ts` with multi-tenant host access verification (`verifyEventHostAccess`) and unit tests (`tests/organizer-dashboard.test.mjs`).
+  - **Host Dashboard MVP (`@tick8s/web-consumer`):** Suppressed consumer chrome on `/host/dashboard/*` (`site-chrome.tsx`, `mobile-bottom-nav.tsx`); added typed API client + Genesis Fest '26 interactive prototype fallback (`lib/host-dashboard-api.ts`) and shared state (`host-dashboard-context.tsx`); built `DashboardSidebar`, `DashboardHeader`, `OverviewMetricCards`, `RevenueVelocityChart`, `SetupReadinessChecklist`, `TierCapacityCard`, `PromoterLedgerPreview`, `LiveGateRail`, `LiveIngressWidget`, `EventRosterTable`, `CompTicketModal`, `QuickHandshakeModal`, and `NocGeneratorModal` across `/host/dashboard`, `/host/dashboard/events`, `/host/dashboard/live`, `/host/dashboard/promoters`, and `/host/dashboard/attendees`.
+- **Verification Gates Executed:**
+  - `pnpm run typecheck` (`10/10` tasks pass), `pnpm run lint` (`6/6` packages pass), `pnpm run build` (`6/6` packages, `next build --turbopack` 44 static/SSG pages + dynamic routes pass).
+  - `pnpm run test` (`ui` `1/1`, `types` `1/1`, `crypto` `3/3`, `database` `5/5`, `api-core` `26/26` = `36` passing tests).
+  - `pnpm run audit:secrets` clean (`2,781` tracked files).
 
 ---
 

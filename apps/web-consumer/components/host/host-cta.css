@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Scoped CSS for the Closing CTA Banner on /host#contact
+   Interactive WebGL2 gradient blinds backdrop adapted to Tick8's Cyber-Hyperlocal tokens
+   ========================================================================== */
+
+.host-closing-cta-root {
+  --host-cta-void: #090d16;
+  --host-cta-surface: #0d1524;
+  --host-cta-ink: #f0f4f8;
+  --host-cta-body: rgba(240, 244, 248, 0.78);
+  --host-cta-eyebrow: rgba(240, 244, 248, 0.68);
+  --host-cta-mint: #00ffa3;
+  --host-cta-mint-hover: #52ffc0;
+  --host-cta-emerald: #0a8a5c;
+  --host-cta-border: rgba(255, 255, 255, 0.1);
+  --host-cta-secondary-bg: rgba(9, 13, 22, 0.74);
+  --host-cta-secondary-hover: rgba(0, 255, 163, 0.12);
+  --host-cta-secondary-border: rgba(255, 255, 255, 0.22);
+  --host-cta-secondary-hover-border: #00ffa3;
+  --host-cta-scrim-a: rgba(9, 13, 22, 0.78);
+  --host-cta-scrim-b: rgba(9, 13, 22, 0.42);
+  --host-cta-scrim-c: rgba(9, 13, 22, 0.14);
+  --host-cta-scrim-d: rgba(9, 13, 22, 0.08);
+  --host-cta-glow: rgba(0, 255, 163, 0.16);
+  --host-cta-rule: rgba(0, 255, 163, 0.72);
+  --host-cta-shadow: rgba(0, 0, 0, 0.62);
+  --host-cta-inset: rgba(255, 255, 255, 0.08);
+
+  position: relative;
+  width: 100%;
+  background: var(--host-cta-void);
+  color: var(--host-cta-ink);
+  padding: 28px 24px 116px;
+  /* Covers DiscoveryFooter's 64px marginTop cleanly with the dark background */
+  margin-bottom: -64px;
+  scroll-margin-top: 112px;
+}
+
+.host-closing-cta-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.host-chamfer-box {
+  --cta-pad-y: clamp(2rem, 4.2cqw, 3.25rem);
+  --cta-pad-x: clamp(1.35rem, 4.5cqw, 3.25rem);
+  --cta-gap: clamp(0.6rem, 1.4cqw, 0.95rem);
+  --cta-heading: clamp(1.65rem, 3.45cqw, 2.75rem);
+  --cta-body: clamp(0.9rem, 1.35cqw, 1.03rem);
+  --cta-action: clamp(0.875rem, 1.15cqw, 0.96rem);
+
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: clamp(390px, 41.67cqw, 468px);
+  padding: var(--cta-pad-y) var(--cta-pad-x);
+  border-radius: clamp(1rem, 2cqw, 1.35rem);
+  border: 1px solid var(--host-cta-border);
+  background: var(--host-cta-surface);
+  color: var(--host-cta-ink);
+  box-shadow:
+    0 1px 0 var(--host-cta-inset) inset,
+    0 28px 56px -28px var(--host-cta-shadow);
+}
+
+/* WebGL2 Interactive Gradient Blinds Layer */
+.host-cta-blinds {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: auto;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.host-cta-blinds-container,
+.host-cta-blinds-layer,
+.host-cta-blinds-canvas,
+.host-cta-blinds-fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.host-cta-blinds-fallback {
+  background:
+    repeating-linear-gradient(
+      110deg,
+      rgba(0, 255, 163, 0.14) 0px,
+      rgba(10, 138, 92, 0.22) 34px,
+      rgba(9, 13, 22, 0.85) 68px,
+      rgba(0, 255, 163, 0.14) 72px
+    ),
+    radial-gradient(
+      80% 90% at 78% 50%,
+      rgba(0, 255, 163, 0.24),
+      var(--host-cta-void) 72%
+    );
+}
+
+/* Directional scrim ensures WCAG AAA contrast over animated blinds */
+.host-cta-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      105deg,
+      var(--host-cta-scrim-a) 0%,
+      var(--host-cta-scrim-b) 44%,
+      var(--host-cta-scrim-c) 76%,
+      var(--host-cta-scrim-d) 100%
+    );
+}
+
+/* Minimalistic Editorial Copy Stack */
+.host-cta-copy {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 40rem);
+  display: grid;
+  gap: var(--cta-gap);
+  pointer-events: none;
+}
+
+.host-cta-copy a {
+  pointer-events: auto;
+}
+
+.host-cta-heading {
+  margin: 0;
+  max-width: 24ch;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: var(--cta-heading);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--host-cta-ink);
+  text-wrap: balance;
+}
+
+.host-cta-body {
+  margin: 0;
+  max-width: 48ch;
+  font-family: var(--font-body), "Inter", sans-serif;
+  font-size: var(--cta-body);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--host-cta-body);
+  text-wrap: pretty;
+}
+
+/* Action Buttons Row */
+.host-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: clamp(0.35rem, 1cqw, 0.7rem);
+}
+
+.host-chamfer-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  background: var(--host-cta-mint);
+  color: var(--host-cta-void);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: var(--cta-action);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.host-chamfer-btn-primary:hover {
+  background: var(--host-cta-mint-hover);
+  transform: translateY(-1px);
+}
+
+.host-chamfer-btn-primary:focus-visible {
+  outline: 2px solid var(--host-cta-void);
+  outline-offset: -4px;
+}
+
+.host-chamfer-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--host-cta-secondary-bg);
+  border: 1px solid var(--host-cta-secondary-border);
+  color: var(--host-cta-ink);
+  font-family: var(--font-body), "Inter", sans-serif;
+  font-size: var(--cta-action);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.host-chamfer-btn-secondary:hover {
+  background: var(--host-cta-secondary-hover);
+  border-color: var(--host-cta-secondary-hover-border);
+  color: var(--host-cta-mint);
+  transform: translateY(-1px);
+}
+
+.host-chamfer-btn-secondary:focus-visible {
+  outline: 2px solid var(--host-cta-mint);
+  outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  .host-closing-cta-root {
+    padding: 20px 16px 96px;
+  }
+
+  .host-chamfer-box {
+    min-height: 360px;
+    padding: 2rem 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .host-chamfer-box {
+    min-height: 22rem;
+    border-radius: 1rem;
+    padding: 2rem 1.35rem;
+    --cta-heading: clamp(1.55rem, 6.8vw, 2.05rem);
+    --cta-body: 0.9375rem;
+    --cta-action: 0.9rem;
+    --cta-gap: 0.8rem;
+  }
+
+  .host-cta-scrim {
+    background:
+      linear-gradient(
+        180deg,
+        var(--host-cta-scrim-c) 0%,
+        var(--host-cta-scrim-b) 42%,
+        var(--host-cta-scrim-a) 100%
+      );
+  }
+
+  .host-cta-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .host-cta-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host-chamfer-btn-primary,
+  .host-chamfer-btn-secondary {
+    transition: none !important;
+    transform: none !important;
+  }
+}

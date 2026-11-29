@@ -10,30 +10,19 @@ import type {
   ProfilePass,
   UserProfile,
 } from "../components/profile/profile-types";
+import {
+  demoOfflinePasses,
+  demoOrders,
+  demoSavedEventIds,
+  demoUserProfile,
+} from "./demo-data";
 
 export const PROFILE_STORAGE_KEY = "tick8s_user_profile";
 export const ORDERS_STORAGE_KEY = "tick8s_user_orders";
 export const SAVED_EVENTS_STORAGE_KEY = "tick8s_saved_events";
 export const CACHED_INVOICES_STORAGE_KEY = "tick8s_cached_invoices";
 
-export const DEFAULT_USER_PROFILE: UserProfile = {
-  userId: "",
-  fullName: "",
-  phone: "",
-  email: "",
-  homeDistrict: "Sasaram",
-  institutionName: "",
-  studentRollNo: "",
-  studentVerificationStatus: "unverified",
-  memberSince: "Nov 2026",
-  preferredCategories: [],
-  notifications: {
-    whatsappPassDelivery: true,
-    smsFallbackAlerts: true,
-    holdExpiryReminders: true,
-    districtDropAlerts: false,
-  },
-};
+export const DEFAULT_USER_PROFILE: UserProfile = demoUserProfile;
 
 function safeReadJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -80,7 +69,7 @@ export function saveLocalProfile(profile: UserProfile): void {
 
 export function loadLocalOrders(): ProfileOrder[] {
   const stored = safeReadJson<ProfileOrder[] | null>(ORDERS_STORAGE_KEY, null);
-  return Array.isArray(stored) ? stored : [];
+  return Array.isArray(stored) ? stored : demoOrders;
 }
 
 export function saveLocalOrders(orders: ProfileOrder[]): void {
@@ -89,7 +78,7 @@ export function saveLocalOrders(orders: ProfileOrder[]): void {
 
 export function loadSavedEventIds(): string[] {
   const stored = safeReadJson<string[] | null>(SAVED_EVENTS_STORAGE_KEY, null);
-  return Array.isArray(stored) ? stored : [];
+  return Array.isArray(stored) ? stored : demoSavedEventIds;
 }
 
 export function saveSavedEventIds(ids: string[]): void {
@@ -101,7 +90,7 @@ export function loadCachedInvoiceIds(): string[] {
     CACHED_INVOICES_STORAGE_KEY,
     null,
   );
-  return Array.isArray(stored) ? stored : [];
+  return Array.isArray(stored) ? stored : ["order-demo-001", "order-demo-003"];
 }
 
 export function markInvoiceCached(orderId: string): string[] {
@@ -156,7 +145,9 @@ export function derivePassesFromOrders(orders: ProfileOrder[]): {
       ...(order.scannedAtLabel ? { scannedAtLabel: order.scannedAtLabel } : {}),
       ...(order.gateLabel ? { gateLabel: order.gateLabel } : {}),
       cardImage: order.cardImage,
-      totpSecret: "",
+      totpSecret:
+        demoOfflinePasses.find((p) => p.ticketId === order.ticketId)
+          ?.totpSecret ?? "",
     };
 
     if (isPast) {
@@ -177,7 +168,8 @@ export async function syncPassRecordToOfflineVault(
 }
 
 export async function readAllOfflinePasses(): Promise<OfflinePassRecord[]> {
-  return listOfflinePasses();
+  const stored = await listOfflinePasses();
+  return stored.length > 0 ? stored : demoOfflinePasses;
 }
 
 export async function clearAllOfflinePasses(): Promise<void> {
@@ -186,6 +178,29 @@ export async function clearAllOfflinePasses(): Promise<void> {
   } catch {
     // Ignore IndexedDB unavailable in restricted environments
   }
+}
+
+/** Clears personal account caches on sign-out so a guest session never inherits user data. */
+export async function clearUserLocalSessionData(): Promise<void> {
+  if (typeof window !== "undefined") {
+    const personalKeys = [
+      PROFILE_STORAGE_KEY,
+      ORDERS_STORAGE_KEY,
+      SAVED_EVENTS_STORAGE_KEY,
+      CACHED_INVOICES_STORAGE_KEY,
+      "tick8s_saved_upi_methods",
+      "tick8s_squad_contacts",
+      "tick8s_checkout_autopay",
+    ];
+    for (const key of personalKeys) {
+      try {
+        window.localStorage.removeItem(key);
+      } catch {
+        // Ignore storage unavailable in restricted environments
+      }
+    }
+  }
+  await clearAllOfflinePasses();
 }
 
 export async function computeSha256Hex(payload: string): Promise<string> {

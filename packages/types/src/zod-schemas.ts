@@ -27,13 +27,17 @@ const attendeeFields = {
   attendeeRollNo: z.string().trim().min(1).max(100).optional(),
   attendeeInstitution: z.string().trim().min(1).max(255).optional(),
 };
+const optionalPromoCodeField = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9_-]{3,20}$/)
+  .optional();
 // Identity and price are determined by the authenticated server, never supplied by checkout.
 export const initiateOrderSchema = SeatHoldRequest.extend({
   ...attendeeFields,
-  referralCode: z
-    .string()
-    .regex(/^[A-Z0-9_-]{3,20}$/)
-    .optional(),
+  referralCode: optionalPromoCodeField,
+  promoCode: optionalPromoCodeField,
 });
 export const issueCashTicketSchema = z.strictObject({
   eventId: idSchema,
@@ -93,20 +97,115 @@ export const syncBatchSchema = z.strictObject({
     .max(500),
 });
 
-export const splitMemberInputSchema = z.strictObject({
-  name: z.string().trim().min(1).max(120),
-  phone: phoneSchema.optional(),
-  amountPaise: moneySchema.min(100),
+export const artistSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .max(100);
+
+export const clientKeySchema = z
+  .string()
+  .trim()
+  .min(8)
+  .max(80)
+  .regex(/^[A-Za-z0-9_-]+$/);
+
+export const rateArtistSchema = z.strictObject({
+  stars: z.number().int().min(1).max(5),
+  clientKey: clientKeySchema,
 });
 
-export const splitInitiateSchema = SeatHoldRequest.extend({
-  quantity: z.number().int().min(2).max(10),
-  ...attendeeFields,
-  members: z.array(splitMemberInputSchema).min(2).max(10),
+export const followArtistSchema = z.strictObject({
+  following: z.boolean(),
+  clientKey: clientKeySchema,
 });
 
-export const splitPayShareSchema = z.strictObject({
-  payerName: z.string().trim().min(1).max(120).optional(),
-  payerPhone: phoneSchema.optional(),
-  coverRemaining: z.boolean().optional(),
+export const initiateTransferSchema = z.strictObject({
+  recipientName: z.string().trim().min(2).max(120),
+  recipientPhone: phoneSchema,
 });
+
+export const transferTokenParamSchema = z.strictObject({
+  token: z.string().trim().regex(/^[a-f0-9]{32,64}$/i),
+});
+
+export const cloudinarySignatureRequestSchema = z.strictObject({
+  folder: z.enum(["events", "avatars", "artists"]).default("events"),
+});
+
+const ALLOWED_POSTER_HOSTS = new Set([
+  "res.cloudinary.com",
+  "img.clerk.com",
+  "images.clerk.dev",
+  "lh3.googleusercontent.com",
+]);
+
+function isAllowedPosterUrl(value: string): boolean {
+  if (value.startsWith("/assets/")) return true;
+  if (!value.startsWith("https://")) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && ALLOWED_POSTER_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export const quickCreateEventSchema = z
+  .strictObject({
+    organizationId: idSchema.optional(),
+    title: z.string().trim().min(2).max(255),
+    description: z.string().trim().max(20000).default(""),
+    category: z.string().trim().min(1).max(80),
+    district: z.string().trim().min(1).max(100),
+    state: z.string().trim().min(1).max(100).default("Bihar"),
+    venueName: z.string().trim().min(1).max(255),
+    venueAddress: z.string().trim().max(1000).optional(),
+    showFormat: z.enum(["single", "recurring"]).default("single"),
+    doorsOpenAt: timestampSchema.optional(),
+    startsAt: timestampSchema,
+    endsAt: timestampSchema,
+    ticketPriceInr: z.number().finite().min(0).max(100000),
+    ticketCapacity: z.number().int().min(1).max(200000).default(100),
+    organizerName: z.string().trim().min(1).max(255).optional(),
+    posterUrl: z
+      .string()
+      .trim()
+      .max(2048)
+      .refine(
+        isAllowedPosterUrl,
+        "Poster URL must use an allowed HTTPS asset host or /assets/",
+      )
+      .nullable()
+      .optional(),
+  })
+  .refine(
+    (event) =>
+      Date.parse(event.startsAt) < Date.parse(event.endsAt) &&
+      (!event.doorsOpenAt ||
+        Date.parse(event.doorsOpenAt) <= Date.parse(event.startsAt)),
+    "Invalid event chronology",
+  );
+
+export const issueCompTicketSchema = z.strictObject({
+  tierId: idSchema,
+  attendeeName: z.string().trim().min(1).max(255),
+  attendeePhone: phoneSchema,
+  attendeeRollNo: z.string().trim().min(1).max(100).optional(),
+  attendeeInstitution: z.string().trim().min(1).max(255).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const updateEventStatusSchema = z.strictObject({
+  status: z.enum([
+    "draft",
+    "upcoming",
+    "doors_open",
+    "live",
+    "completed",
+    "cancelled",
+    "archived",
+  ]),
+});
+

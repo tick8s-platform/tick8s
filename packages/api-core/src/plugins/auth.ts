@@ -36,27 +36,57 @@ export const authPlugin: FastifyPluginAsync = fp(
         throw Object.assign(new Error("Authentication required"), {
           statusCode: 401,
         });
-      const token = authorization.slice(7);
-      const verifyOptions = process.env.CLERK_ISSUER
-        ? {
-            issuer: process.env.CLERK_ISSUER,
-            ...(process.env.CLERK_AUDIENCE
-              ? { audience: [process.env.CLERK_AUDIENCE] }
-              : {}),
-          }
-        : {};
-      const verified = await jwtVerify(token, jwks, verifyOptions);
+      const token = authorization.slice(7).trim();
+      if (!token) {
+        throw Object.assign(new Error("Authentication required"), {
+          statusCode: 401,
+        });
+      }
+      const verifyOptions = {
+        ...(process.env.CLERK_ISSUER
+          ? { issuer: process.env.CLERK_ISSUER }
+          : {}),
+        ...(process.env.CLERK_AUDIENCE
+          ? { audience: [process.env.CLERK_AUDIENCE] }
+          : {}),
+      };
+      let verified;
+      try {
+        verified = await jwtVerify(token, jwks, verifyOptions);
+      } catch {
+        throw Object.assign(
+          new Error("Invalid or expired authentication token"),
+          { statusCode: 401 },
+        );
+      }
       const claims = verified.payload;
+      if (typeof claims.sub !== "string" || claims.sub.length === 0) {
+        throw Object.assign(new Error("Invalid authentication subject"), {
+          statusCode: 401,
+        });
+      }
       const orgId =
         typeof claims.org_id === "string" ? claims.org_id : undefined;
-      request.user = {
-        id: String(claims.sub),
-        role: parseRole(
-          claims.metadata && typeof claims.metadata === "object"
+      const email =
+        typeof claims.email === "string"
+          ? claims.email.trim().toLowerCase()
+          : undefined;
+      const emailVerified =
+        typeof claims.email_verified === "boolean"
+          ? claims.email_verified
+          : undefined;
+      const metadataRole =
+        claims.public_metadata && typeof claims.public_metadata === "object"
+          ? (claims.public_metadata as Record<string, unknown>).role
+          : claims.metadata && typeof claims.metadata === "object"
             ? (claims.metadata as Record<string, unknown>).role
-            : undefined,
-        ),
+            : undefined;
+      request.user = {
+        id: claims.sub,
+        role: parseRole(metadataRole),
         ...(orgId ? { orgId } : {}),
+        ...(email ? { email } : {}),
+        ...(emailVerified !== undefined ? { emailVerified } : {}),
       };
     });
   },
@@ -67,7 +97,21 @@ export function requireRoles(
 ): preHandlerHookHandler {
   return async (request) => {
     await request.server.authenticate(request);
-    if (!request.user || !allowed.includes(request.user.role))
+    if (!request.user) {
+      throw Object.assign(new Error("Forbidden"), { statusCode: 403 });
+    }
+    let effectiveRole = request.user.role;
+    const dbRes = await request.server.db
+      .query<{ role: string }>(
+        "SELECT role FROM public.users WHERE clerk_user_id = $1 LIMIT 1",
+        [request.user.id],
+      )
+      .catch(() => ({ rows: [] as Array<{ role: string }> }));
+    if (dbRes.rows[0]?.role) {
+      effectiveRole = parseRole(dbRes.rows[0].role);
+      request.user.role = effectiveRole;
+    }
+    if (!allowed.includes(effectiveRole))
       throw Object.assign(new Error("Forbidden"), { statusCode: 403 });
   };
 }

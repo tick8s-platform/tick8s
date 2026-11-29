@@ -1,0 +1,582 @@
+/* Scoped styles for <HostAgencySection> — 5-card Collapsing Cards Accordion */
+
+.host-agency-root {
+  --agency-bg: #090d16;
+  --agency-panel: #0d1524;
+  --agency-ink: #f0f4f8;
+  --agency-secondary: #cbd5e1;
+  --agency-muted: #8b9bb4;
+  --agency-mint: #00ffa3;
+  --agency-mint-hover: #1affad;
+  --agency-border: rgba(255, 255, 255, 0.1);
+  --agency-border-active: rgba(0, 255, 163, 0.42);
+  --agency-border-subtle: rgba(255, 255, 255, 0.06);
+  --agency-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --agency-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  width: 100%;
+  background: var(--agency-bg);
+  color: var(--agency-ink);
+  padding: 48px 24px 76px;
+  border-top: 1px solid var(--agency-border-subtle);
+  scroll-margin-top: 112px;
+}
+
+.host-agency-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.host-agency-section-header {
+  margin-bottom: 28px;
+}
+
+/* ==========================================================================
+   Horizontal Collapsing Cards Accordion (Desktop >= 769px)
+   ========================================================================== */
+.host-cc-cards {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  height: clamp(420px, 57vh, 500px);
+}
+
+.host-cc-card {
+  position: relative;
+  flex: 0.55;
+  min-width: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--agency-panel);
+  border: 1px solid var(--agency-border);
+  transition:
+    flex 0.42s var(--agency-ease),
+    border-color 0.3s ease,
+    box-shadow 0.34s ease;
+}
+
+.host-cc-card.is-active {
+  flex: 4.1;
+  border-color: var(--agency-border-active);
+  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.72);
+}
+
+/* Full-bleed keyboard-accessible selection button */
+.host-cc-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.host-cc-trigger:focus-visible {
+  outline: 2px solid var(--agency-mint);
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+
+.host-cc-card.is-active .host-cc-trigger {
+  cursor: default;
+}
+
+/* Image Layer (GPU-composited transform + dual opacity scrims, zero heavy filter animation) */
+.host-cc-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.host-cc-img {
+  object-fit: cover;
+  transform: scale(1.045) translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: transform 0.5s var(--agency-ease);
+  user-select: none;
+}
+
+.host-cc-card.is-active .host-cc-img {
+  transform: scale(1) translateZ(0);
+}
+
+/* Dual cross-fading scrims so brightness transitions smoothly via GPU opacity (never snapping gradient strings) */
+.host-cc-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transition: opacity 0.38s var(--agency-ease);
+}
+
+.host-cc-scrim--collapsed {
+  opacity: 1;
+  background: linear-gradient(
+    to top,
+    rgba(9, 13, 22, 0.94) 0%,
+    rgba(9, 13, 22, 0.72) 50%,
+    rgba(9, 13, 22, 0.88) 100%
+  );
+}
+
+.host-cc-scrim--active {
+  opacity: 0;
+  background: linear-gradient(
+    to top,
+    rgba(9, 13, 22, 0.96) 0%,
+    rgba(9, 13, 22, 0.88) 32%,
+    rgba(9, 13, 22, 0.4) 48%,
+    rgba(9, 13, 22, 0.03) 66%,
+    rgba(9, 13, 22, 0.42) 100%
+  );
+}
+
+.host-cc-card.is-active .host-cc-scrim--collapsed {
+  opacity: 0;
+}
+
+.host-cc-card.is-active .host-cc-scrim--active {
+  opacity: 1;
+}
+
+/* Collapsed Vertical Wordmark — fades out immediately on open, settles smoothly back on close */
+.host-cc-v-title {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+  z-index: 2;
+  pointer-events: none;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(240, 244, 248, 0.92);
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity 0.22s ease 0.18s;
+}
+
+.host-cc-card.is-active .host-cc-v-title {
+  opacity: 0;
+  transition: opacity 0.11s ease 0s;
+}
+
+/* Foreground Content Layer */
+.host-cc-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  color: var(--agency-ink);
+}
+
+.host-cc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.host-cc-idx {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(9, 13, 22, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--agency-secondary);
+  white-space: nowrap;
+  transition: border-color 0.3s ease, color 0.3s ease;
+}
+
+.host-cc-card.is-active .host-cc-idx {
+  border-color: rgba(0, 255, 163, 0.36);
+  color: var(--agency-mint);
+}
+
+.host-cc-mobile-wordmark,
+.host-cc-mobile-plus {
+  display: none;
+}
+
+/* Bottom Meta Row — fixed minimum layout width on desktop prevents line-rewrap jitter while flexing */
+.host-cc-meta {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 590px;
+}
+
+@media (min-width: 1200px) {
+  .host-cc-meta {
+    min-width: 710px;
+  }
+}
+
+.host-cc-text {
+  flex: 1;
+  min-width: 0;
+  max-width: 540px;
+}
+
+/* Exit transitions (0ms delay, crisp 140ms fade) prevent text overlap/squishing while closing */
+.host-cc-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: rgba(9, 13, 22, 0.86);
+  border: 1px solid rgba(0, 255, 163, 0.34);
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--agency-mint);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.14s ease 0s,
+    transform 0.2s ease 0s;
+}
+
+.host-cc-title {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.1875rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--agency-ink);
+  margin: 0 0 6px;
+  text-wrap: balance;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.14s ease 0s,
+    transform 0.2s ease 0s;
+}
+
+.host-cc-summary {
+  font-family: var(--font-body), "Inter", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--agency-secondary);
+  margin: 0;
+  text-wrap: pretty;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.14s ease 0s,
+    transform 0.2s ease 0s;
+}
+
+/* Active Card Chamfered Mint CTA */
+.host-cc-cta {
+  pointer-events: none;
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 0;
+  clip-path: var(--chamfer);
+  background: var(--agency-mint);
+  color: #090d16;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.14s ease 0s,
+    transform 0.2s ease 0s,
+    background-color 0.16s ease;
+}
+
+/* Staggered smooth entrance when opening */
+.host-cc-card.is-active .host-cc-tag {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.28s ease 0.08s,
+    transform 0.34s var(--agency-ease-out) 0.08s;
+}
+
+.host-cc-card.is-active .host-cc-title {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.28s ease 0.11s,
+    transform 0.34s var(--agency-ease-out) 0.11s;
+}
+
+.host-cc-card.is-active .host-cc-summary {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.28s ease 0.14s,
+    transform 0.34s var(--agency-ease-out) 0.14s;
+}
+
+.host-cc-card.is-active .host-cc-cta {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.28s ease 0.17s,
+    transform 0.34s var(--agency-ease-out) 0.17s,
+    background-color 0.16s ease;
+}
+
+.host-cc-cta:hover {
+  background: var(--agency-mint-hover);
+}
+
+.host-cc-cta:focus-visible {
+  outline: 2px solid var(--agency-ink);
+  outline-offset: -4px;
+}
+
+.host-cc-cta:active {
+  transform: translateY(1px);
+}
+
+/* ==========================================================================
+   Tablet Landscape / Compact Laptop (769px - 1080px)
+   ========================================================================== */
+@media (max-width: 1080px) and (min-width: 769px) {
+  .host-agency-root {
+    padding: 44px 20px 68px;
+  }
+
+  .host-cc-cards {
+    height: 390px;
+    gap: 8px;
+  }
+
+  .host-cc-card {
+    flex: 0.52;
+    min-width: 56px;
+  }
+
+  .host-cc-card.is-active {
+    flex: 4.3;
+  }
+
+  .host-cc-content {
+    padding: 16px;
+  }
+
+  .host-cc-v-title {
+    left: 18px;
+    bottom: 18px;
+    font-size: 0.75rem;
+  }
+
+  .host-cc-meta {
+    min-width: 400px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+/* ==========================================================================
+   Mobile & Tablet Portrait (<= 768px) — Vertical Accordion with Clean 16:9 Media
+   ========================================================================== */
+@media (max-width: 768px) {
+  .host-agency-root {
+    padding: 44px 16px 60px;
+  }
+
+  .host-agency-section-header {
+    margin-bottom: 24px;
+  }
+
+  .host-cc-cards {
+    flex-direction: column;
+    height: auto;
+    gap: 10px;
+  }
+
+  .host-cc-card {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 64px;
+  }
+
+  .host-cc-card.is-active {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.65);
+  }
+
+  .host-cc-v-title {
+    display: none;
+  }
+
+  .host-cc-content {
+    height: auto;
+    padding: 14px 16px;
+  }
+
+  /* Collapsed mobile strip */
+  .host-cc-card:not(.is-active) .host-cc-top {
+    min-height: 36px;
+  }
+
+  .host-cc-card:not(.is-active) .host-cc-mobile-wordmark {
+    display: inline-block;
+    margin-right: auto;
+    font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--agency-ink);
+    letter-spacing: -0.01em;
+  }
+
+  .host-cc-card:not(.is-active) .host-cc-tag {
+    display: none;
+  }
+
+  .host-cc-card:not(.is-active) .host-cc-mobile-plus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--agency-mint);
+    flex-shrink: 0;
+  }
+
+  .host-cc-card:not(.is-active) .host-cc-meta {
+    display: none;
+  }
+
+  /* Expanded mobile card: full unobscured 16:9 image above crisp copy panel */
+  .host-cc-card.is-active .host-cc-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    flex-shrink: 0;
+  }
+
+  .host-cc-card.is-active .host-cc-scrim--active {
+    background: linear-gradient(
+      to top,
+      rgba(9, 13, 22, 0.22) 0%,
+      transparent 40%
+    );
+  }
+
+  .host-cc-card.is-active .host-cc-content {
+    background: var(--agency-panel);
+    border-top: 1px solid var(--agency-border-subtle);
+    padding: 16px 16px 18px;
+    gap: 12px;
+  }
+
+  .host-cc-card.is-active .host-cc-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .host-cc-meta {
+    min-width: 0;
+    margin-top: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .host-cc-title {
+    font-size: 1.15rem;
+  }
+
+  .host-cc-summary {
+    font-size: 0.875rem;
+  }
+
+  .host-cc-cta {
+    width: 100%;
+  }
+}
+
+/* Reduced motion preference: eliminate vestibular zoom/slide transforms while keeping a crisp, non-overlapping open/close glide */
+@media (prefers-reduced-motion: reduce) {
+  .host-cc-card {
+    transition-duration: 0.28s !important;
+    transition-timing-function: var(--agency-ease) !important;
+  }
+
+  .host-cc-scrim,
+  .host-cc-idx {
+    transition-duration: 0.22s !important;
+    transition-delay: 0ms !important;
+  }
+
+  .host-cc-v-title {
+    transition-duration: 0.16s !important;
+    transition-delay: 0.14s !important;
+  }
+
+  .host-cc-card.is-active .host-cc-v-title {
+    transition-duration: 0.1s !important;
+    transition-delay: 0ms !important;
+  }
+
+  .host-cc-tag,
+  .host-cc-title,
+  .host-cc-summary,
+  .host-cc-cta {
+    transform: none !important;
+    transition-property: opacity, background-color !important;
+    transition-duration: 0.1s !important;
+    transition-delay: 0ms !important;
+  }
+
+  .host-cc-card.is-active .host-cc-tag,
+  .host-cc-card.is-active .host-cc-title,
+  .host-cc-card.is-active .host-cc-summary,
+  .host-cc-card.is-active .host-cc-cta {
+    transition-duration: 0.18s !important;
+    transition-delay: 0.12s !important;
+  }
+
+  .host-cc-img {
+    transform: scale(1) !important;
+    transition-duration: 0.2s !important;
+  }
+}

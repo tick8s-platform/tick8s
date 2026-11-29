@@ -1,0 +1,3 @@
+Component Canvas
+https://github.com/ibelick/ui-skills/blob/4907a526b07943b3a338177558d42fae4fdf0a86/skills/component-canvas/SKILL.md
+https://open-design.ai/skills/component-canvas/

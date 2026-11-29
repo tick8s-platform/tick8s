@@ -1,0 +1,300 @@
+/* Scoped CSS for the Minimalist Fee & Payout Calculator */
+
+.host-calc-root {
+  --calc-bg: #090d16;
+  --calc-surface: #0d1422;
+  --calc-surface-alt: rgba(255, 255, 255, 0.015);
+  --calc-ink: #f0f4f8;
+  --calc-secondary: #cbd5e1;
+  --calc-muted: #8b9bb4;
+  --calc-subtle: #64748b;
+  --calc-accent: #00ffa3;
+  --calc-danger: #ff3366;
+  --calc-border: rgba(255, 255, 255, 0.08);
+
+  position: relative;
+  width: 100%;
+  background: var(--calc-bg);
+  color: var(--calc-ink);
+  padding: 88px 24px 104px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.host-calc-inner {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+/* Header */
+.host-calc-header {
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto 48px;
+}
+
+.host-calc-title {
+  font-size: clamp(1.875rem, 3.5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--calc-ink);
+  text-wrap: balance;
+  margin-bottom: 14px;
+}
+
+.host-calc-desc {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--calc-muted);
+  text-wrap: pretty;
+}
+
+/* Flat Architectural Split Frame */
+.host-calc-frame {
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--calc-surface);
+  border: 1px solid var(--calc-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+@media (min-width: 860px) {
+  .host-calc-frame {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Left Column: Controls */
+.host-calc-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 36px;
+  padding: 28px 24px;
+}
+
+@media (min-width: 640px) {
+  .host-calc-controls {
+    padding: 40px;
+  }
+}
+
+.host-calc-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.host-calc-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.host-calc-group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.host-calc-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--calc-secondary);
+}
+
+.host-calc-value {
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--calc-ink);
+}
+
+/* Precision Range Slider */
+.host-calc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+  cursor: pointer;
+}
+
+.host-calc-slider:focus-visible {
+  outline: 2px solid var(--calc-accent);
+  outline-offset: 6px;
+}
+
+.host-calc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--calc-accent);
+  border: 3px solid var(--calc-surface);
+  cursor: grab;
+  transition: transform 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .host-calc-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+}
+
+.host-calc-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.18);
+}
+
+.host-calc-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--calc-accent);
+  border: 3px solid var(--calc-surface);
+  cursor: grab;
+  transition: transform 0.15s ease;
+}
+
+.host-calc-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--calc-subtle);
+}
+
+/* Gross Sales Footer Row */
+.host-calc-gross {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 24px;
+  border-top: 1px solid var(--calc-border);
+}
+
+.host-calc-gross-label {
+  font-size: 0.875rem;
+  color: var(--calc-muted);
+}
+
+.host-calc-gross-amount {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--calc-ink);
+}
+
+/* Right Column: Results Ledger */
+.host-calc-results {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 24px;
+  background: var(--calc-surface-alt);
+  border-top: 1px solid var(--calc-border);
+}
+
+@media (min-width: 640px) {
+  .host-calc-results {
+    padding: 40px;
+  }
+}
+
+@media (min-width: 860px) {
+  .host-calc-results {
+    border-top: none;
+    border-left: 1px solid var(--calc-border);
+  }
+}
+
+.host-calc-hero-metric {
+  margin-bottom: 28px;
+}
+
+.host-calc-hero-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--calc-muted);
+  margin-bottom: 8px;
+}
+
+.host-calc-hero-number {
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--calc-accent);
+  margin-bottom: 8px;
+}
+
+.host-calc-hero-sub {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--calc-muted);
+  text-wrap: pretty;
+}
+
+/* Comparison Ledger */
+.host-calc-ledger {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--calc-border);
+}
+
+.host-calc-ledger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--calc-border);
+}
+
+.host-calc-ledger-term {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.host-calc-ledger-name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--calc-ink);
+}
+
+.host-calc-ledger-meta {
+  font-size: 0.75rem;
+  color: var(--calc-subtle);
+}
+
+.host-calc-ledger-fee {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--calc-secondary);
+  white-space: nowrap;
+}
+
+.host-calc-ledger-fee--danger {
+  color: var(--calc-danger);
+}
+
+/* Quiet Footnote */
+.host-calc-footnote {
+  margin-top: 24px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--calc-subtle);
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host-calc-slider::-webkit-slider-thumb,
+  .host-calc-slider::-moz-range-thumb {
+    transition: none !important;
+  }
+}

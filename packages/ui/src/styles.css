@@ -16,21 +16,18 @@
 }
 
 .tick8s-glass-card {
-  background: var(--tick8s-surface);
+  background: #0e1624;
   border: 1px solid var(--tick8s-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  border-radius: 12px;
   color: var(--tick8s-text);
 }
 
 .tick8s-glass-card[data-hover-glow] {
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease;
 }
 
 .tick8s-glass-card[data-hover-glow]:hover {
   border-color: rgba(0, 255, 163, 0.35);
-  box-shadow: 0 0 24px rgba(0, 255, 163, 0.08);
 }
 
 .tick8s-display {

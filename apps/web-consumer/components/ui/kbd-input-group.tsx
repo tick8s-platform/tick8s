@@ -46,7 +46,6 @@ export default function KbdInputGroup() {
       style={{
         display: "flex",
         width: "100%",
-        maxWidth: 420,
         flexDirection: "column",
       }}
     >

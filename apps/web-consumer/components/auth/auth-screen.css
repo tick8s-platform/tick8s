@@ -11,7 +11,6 @@
 
   position: relative;
   width: 100%;
-  height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
   display: grid;
@@ -398,7 +397,7 @@
 /* Primary Chamfered CTA & Google SSO Button */
 .auth-primary-btn {
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -408,11 +407,9 @@
   color: var(--void);
   font-family: var(--font-display), sans-serif;
   font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-weight: 700;
   clip-path: var(--chamfer);
-  box-shadow: 0 0 24px rgba(0, 255, 163, 0.24);
-  transition: background 160ms ease, transform 120ms ease, opacity 160ms ease;
+  transition: background-color 150ms ease, transform 120ms ease, opacity 150ms ease;
 }
 
 .auth-primary-btn:hover:not(:disabled) {
@@ -447,25 +444,25 @@
 
 .auth-oauth-btn {
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   padding: 0 18px;
   border-radius: 8px;
-  background: rgba(18, 26, 43, 0.85);
+  background: #121a2b;
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--ink);
   font-family: var(--font-display), sans-serif;
   font-size: 13.5px;
   font-weight: 600;
-  transition: border-color 160ms ease, background 160ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .auth-oauth-btn:hover:not(:disabled) {
   border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(27, 38, 59, 0.92);
+  background: #1b263b;
 }
 
 .auth-spinner {
@@ -562,17 +559,6 @@
   justify-content: center;
 }
 
-/* Subtle atmospheric stage lighting behind cards */
-.auth-stage-ambient {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 68% 54% at 52% 48%, rgba(0, 255, 163, 0.16) 0%, rgba(0, 163, 255, 0.05) 48%, transparent 76%),
-    radial-gradient(ellipse 46% 42% at 24% 82%, rgba(0, 255, 163, 0.09) 0%, transparent 72%);
-  z-index: 0;
-}
-
 /* Angled 3-column infinite marquee grid (Desktop):
    Positive +12deg clockwise tilt aligns upper portion toward top-right corner
    and bottom portion toward bottom-left corner, all flowing top-to-bottom. */
@@ -638,17 +624,12 @@
   animation: auth-scroll-down 44s linear infinite;
 }
 
-.auth-marquee-track--down-mid {
-  animation: auth-scroll-down 36s linear infinite;
+.auth-marquee-track--up-mid {
+  animation: auth-scroll-up 36s linear infinite;
 }
 
 .auth-marquee-track--down-fast {
   animation: auth-scroll-down 40s linear infinite;
-}
-
-.auth-stage-col:hover .auth-marquee-track,
-.auth-stage-col[data-paused="true"] .auth-marquee-track {
-  animation-play-state: paused;
 }
 
 @keyframes auth-scroll-down {
@@ -657,6 +638,15 @@
   }
   to {
     transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes auth-scroll-up {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
   }
 }
 
@@ -727,8 +717,7 @@
 }
 
 .auth-card--chamfer {
-  border-radius: 0;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  border-radius: 14px;
 }
 
 .auth-card--poster {
@@ -870,7 +859,7 @@
   font-weight: 700;
   color: var(--void);
   background: var(--mint);
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  border-radius: 6px;
 }
 
 .auth-qr-box {
@@ -947,7 +936,7 @@
   font-size: 11.5px;
 }
 
-/* Bottom Stage Context & Pause Control */
+/* Bottom Stage Context */
 .auth-stage-footer {
   position: absolute;
   left: 24px;
@@ -961,46 +950,11 @@
   flex-wrap: wrap;
 }
 
-.auth-stage-pills {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.auth-stage-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(9, 13, 22, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 12.5px;
+.auth-stage-caption {
+  margin: 0;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--ink);
-}
-
-.auth-pause-btn {
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(9, 13, 22, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--secondary);
-  font-size: 12px;
-  font-weight: 500;
-  transition: border-color 150ms ease, color 150ms ease;
-}
-
-.auth-pause-btn:hover {
-  border-color: rgba(0, 255, 163, 0.45);
-  color: var(--ink);
 }
 
 /* Mobile / Tablet Horizontal Marquee Strip */
@@ -1076,7 +1030,7 @@
 
   .auth-primary-btn,
   .auth-oauth-btn {
-    min-height: 41px;
+    min-height: 44px;
   }
 
   .auth-legal-footer {
@@ -1158,10 +1112,6 @@
     will-change: transform;
   }
 
-  .auth-stage-col[data-paused="true"] .auth-mobile-track {
-    animation-play-state: paused;
-  }
-
   .auth-mobile-group {
     display: flex;
     flex-direction: row;
@@ -1197,6 +1147,40 @@
   }
 }
 
+@media (max-width: 768px) {
+  .auth-page {
+    grid-template-rows: 1fr;
+  }
+
+  .auth-form-col {
+    min-height: 100dvh;
+    border-bottom: 0;
+  }
+
+  .auth-center-wrap {
+    margin: auto;
+    padding: 14px 0 10px;
+  }
+
+  .auth-stage-col {
+    display: none;
+  }
+
+  .auth-input {
+    font-size: 16px;
+  }
+
+  .t-tab.auth-tab,
+  .auth-inline-action,
+  .auth-mode-btn,
+  .auth-legal-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 520px) {
   .auth-two-col-row {
     grid-template-columns: 1fr;
@@ -1220,17 +1204,45 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-marquee-track,
-  .auth-mobile-track,
-  .auth-input-shell.is-shaking,
-  .auth-spinner {
+  .auth-input-shell.is-shaking {
     animation: none !important;
   }
+}
 
-  .t-tabs-pill.auth-tabs-pill,
-  .t-tab.auth-tab,
-  .auth-primary-btn,
-  .auth-oauth-btn {
-    transition: none !important;
-  }
+/* Boneyard-JS deterministic capture normalization (zero animation/skew drift) */
+.auth-page[data-boneyard-capture="true"],
+.auth-page[data-boneyard-capture="true"] .auth-form-col,
+.auth-page[data-boneyard-capture="true"] .auth-stage-col {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.auth-page[data-boneyard-capture="true"] .auth-input-shell {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.auth-page[data-boneyard-capture="true"] .auth-eye-btn {
+  display: none !important;
+}
+
+.auth-page[data-boneyard-capture="true"] .auth-stage-desktop-tracks {
+  inset: 28px 28px 80px !important;
+  transform: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  overflow: hidden !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.auth-page[data-boneyard-capture="true"] .auth-marquee-col--stagger-mid,
+.auth-page[data-boneyard-capture="true"] .auth-marquee-col--stagger-right {
+  margin-top: 0 !important;
+  height: 100% !important;
+}
+
+.auth-page[data-boneyard-capture="true"] .auth-marquee-track,
+.auth-page[data-boneyard-capture="true"] .auth-mobile-track {
+  animation: none !important;
+  transform: none !important;
 }

@@ -1,0 +1,155 @@
+/* Scoped styles for the "How to list your events" section on /host */
+
+.host-steps-root {
+  position: relative;
+  width: 100%;
+  background: var(--void, #090d16);
+  padding: 40px 24px 64px;
+}
+
+.host-steps-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.host-steps-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.host-steps-title {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink, #f0f4f8);
+  text-wrap: balance;
+}
+
+/* Solid Elevated Master Container */
+.host-steps-glass-card {
+  position: relative;
+  border-radius: 16px;
+  background: #0e1624;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 44px 40px;
+  transition: border-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .host-steps-glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+}
+
+.host-steps-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 16px;
+}
+
+.host-step-wrapper {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 20px;
+}
+
+.host-step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.host-step-num {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(2.4rem, 3.8vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  margin-bottom: 18px;
+  user-select: none;
+}
+
+.host-step-title {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ink, #f0f4f8);
+  margin: 0 0 10px;
+}
+
+.host-step-desc {
+  max-width: 250px;
+}
+
+/* Connectors between cards */
+.host-step-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+  margin-bottom: 24px;
+}
+
+/* Tablet & Mobile Breakpoints */
+@media (max-width: 900px) {
+  .host-steps-glass-card {
+    padding: 40px 28px;
+  }
+  .host-steps-list {
+    gap: 12px;
+  }
+  .host-step-wrapper {
+    gap: 12px;
+  }
+  .host-step-desc {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 720px) {
+  .host-steps-root {
+    padding: 32px 16px 84px;
+  }
+  .host-steps-glass-card {
+    padding: 36px 20px;
+    border-radius: 18px;
+  }
+  .host-steps-list {
+    flex-direction: column;
+    gap: 28px;
+  }
+  .host-step-wrapper {
+    flex-direction: column;
+    width: 100%;
+    gap: 28px;
+  }
+  .host-step-divider {
+    transform: rotate(90deg);
+    margin-bottom: 0;
+  }
+  .host-step-desc {
+    max-width: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host-steps-glass-card {
+    transition: none !important;
+  }
+}

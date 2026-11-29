@@ -2,66 +2,337 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  BookmarkSimple,
   CalendarBlank,
+  CaretDown,
+  CaretLeft,
+  CaretRight,
   Check,
   Clock,
+  DeviceMobile,
+  FileText,
+  FirstAid,
+  Hourglass,
+  IdentificationCard,
+  Images,
+  Info,
   Lightning,
   MapPin,
+  Minus,
+  Plus,
+  Question,
   ShareNetwork,
   ShieldCheck,
-  Ticket,
-  UsersThree,
+  Tag,
+  Translate,
   X,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
+import "../lib/boneyard";
+import "./event-pass/pass-tokens.css";
+import "./event-detail-view.css";
 import {
+  PassHighlightCards,
+  type PassHighlightItem,
+} from "./event-pass/pass-highlight-cards";
+import {
+  PassGalleryGrid,
+  type PassGalleryImage,
+} from "./event-pass/pass-gallery-grid";
+import { PassOrganizerCard } from "./event-pass/pass-organizer-card";
+import {
+  artistByName,
   getEventTiers,
+  resolveArtistSlug,
   type DiscoveryEvent,
 } from "../lib/demo-data";
+import {
+  deriveEventFacilities,
+  deriveEventFaqs,
+  deriveEventHighlights,
+  deriveEventLanguages,
+  deriveGateRules,
+  deriveScheduleSteps,
+  formatDurationLabel,
+  formatGatesOpenLabel,
+  getEventGallery,
+} from "../lib/event-detail-helpers";
+import { useClerkSession } from "../lib/clerk-session-context";
+import { loadSavedEventIds, saveSavedEventIds } from "../lib/profile-store";
 import { EventCardGrid } from "./event-card-grid";
+
+type ActiveModal =
+  | null
+  | "noc"
+  | "schedule"
+  | "mticket"
+  | "facilities"
+  | "rules"
+  | "faq"
+  | "terms"
+  | "lineup"
+  | "mobile-sheet";
+
+function DetailDialog({
+  open,
+  title,
+  eyebrow,
+  onClose,
+  maxWidth = 500,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  eyebrow?: string;
+  onClose: () => void;
+  maxWidth?: number;
+  children: ReactNode;
+}) {
+  const headingId = useId();
+  if (!open) return null;
+
+  return (
+    <div
+      className="ed-modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        className="ed-modal-panel"
+        style={{ maxWidth }}
+      >
+        <div className="ed-modal-head">
+          <div>
+            {eyebrow && <div className="ed-modal-eyebrow">{eyebrow}</div>}
+            <h2 id={headingId} className="ed-modal-title display">
+              {title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="ed-modal-close"
+            aria-label={`Close ${title}`}
+          >
+            <X size={18} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
+        <div>{children}</div>
+      </div>
+    </div>
+  );
+}
 
 export function EventDetailView({
   event,
   relatedEvents,
+  organizerEventCount = 1,
+  loading = false,
 }: {
   event: DiscoveryEvent;
   relatedEvents: DiscoveryEvent[];
+  organizerEventCount?: number;
+  loading?: boolean;
 }) {
+  const session = useClerkSession();
+  const isGuest = session.clerkEnabled && !session.isSignedIn;
   const tiers = getEventTiers(event);
+
   const [selectedTierIdx, setSelectedTierIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [copiedShare, setCopiedShare] = useState(false);
-  const [nocModalOpen, setNocModalOpen] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [aboutExpanded, setAboutExpanded] = useState(false);
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [heroImgLoaded, setHeroImgLoaded] = useState(false);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+
+  const heroParallaxRef = useRef<HTMLDivElement | null>(null);
+  const heroScrollScrimRef = useRef<HTMLDivElement | null>(null);
+
+  const durationLabel = useMemo(
+    () => formatDurationLabel(event.startsAt, event.endsAt),
+    [event.startsAt, event.endsAt],
+  );
+  const gatesOpenLabel = useMemo(
+    () => formatGatesOpenLabel(event.startsAt),
+    [event.startsAt],
+  );
+  const scheduleSteps = useMemo(() => deriveScheduleSteps(event), [event]);
+  const languagesLabel = useMemo(
+    () =>
+      event.languages && event.languages.length > 0
+        ? event.languages.slice(0, 4).join(", ")
+        : deriveEventLanguages(event.performers),
+    [event.languages, event.performers],
+  );
+  const highlights = useMemo<PassHighlightItem[]>(
+    () =>
+      (event.highlightNotes && event.highlightNotes.length > 0
+        ? event.highlightNotes.map((item, idx) => ({
+            id: `hl-${idx}`,
+            label: item.label,
+            detail: item.detail,
+          }))
+        : deriveEventHighlights(event, tiers)
+      ).map((item, idx) => ({
+        ...item,
+        tone: idx % 2 === 1 ? "warm" : "mint",
+      })),
+    [event, tiers],
+  );
+  const galleryImages = useMemo<PassGalleryImage[]>(() => {
+    const urls = getEventGallery(event);
+    return urls.map((src, idx) => ({
+      src,
+      alt: `${event.title} photo ${idx + 1}`,
+    }));
+  }, [event]);
+  const facilities = useMemo(
+    () =>
+      event.facilities && event.facilities.length > 0
+        ? event.facilities.map((f, idx) => ({
+            id: `fac-${idx}`,
+            title: f.title,
+            ...(f.note ? { note: f.note } : {}),
+          }))
+        : deriveEventFacilities(event),
+    [event],
+  );
+  const gateRules = useMemo(
+    () =>
+      event.gateRules && event.gateRules.length > 0
+        ? event.gateRules
+        : deriveGateRules(event),
+    [event],
+  );
+  const faqs = useMemo(
+    () =>
+      event.faqs && event.faqs.length > 0
+        ? event.faqs.map((f, idx) => ({
+            id: `faq-${idx}`,
+            question: f.question,
+            answer: f.answer,
+          }))
+        : deriveEventFaqs(event, tiers),
+    [event, tiers],
+  );
 
   useEffect(() => {
-    if (!nocModalOpen) return;
-    const prev = document.body.style.overflow;
+    if (isGuest) {
+      setIsSaved(false);
+      return;
+    }
+    setIsSaved(loadSavedEventIds().includes(event.id));
+  }, [event.id, isGuest]);
+
+  // Mobile scroll-linked parallax + appbar transition (60fps via refs + rAF)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let rafId = 0;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    const updateScrollEffects = () => {
+      rafId = 0;
+      const isMobile = window.innerWidth <= 768;
+      const y = Math.max(0, window.scrollY);
+      setScrolledPastHero(isMobile && y > 180);
+
+      if (heroParallaxRef.current) {
+        if (isMobile && !reducedMotion) {
+          const offset = Math.max(-44, -y * 0.14);
+          heroParallaxRef.current.style.transform = `translate3d(0, ${offset}px, 0) scale(1.02)`;
+        } else {
+          heroParallaxRef.current.style.transform = "";
+        }
+      }
+
+      if (heroScrollScrimRef.current) {
+        heroScrollScrimRef.current.style.opacity = isMobile
+          ? String(Math.min(0.84, y / 240))
+          : "0";
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateScrollEffects);
+      }
+    };
+
+    updateScrollEffects();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateScrollEffects, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", updateScrollEffects);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const anyOverlayOpen = activeModal !== null || lightboxIndex !== null;
+
+  useEffect(() => {
+    if (!anyOverlayOpen) return;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setNocModalOpen(false);
+      if (e.key === "Escape") {
+        setActiveModal(null);
+        setLightboxIndex(null);
+      } else if (lightboxIndex !== null && galleryImages.length > 1) {
+        if (e.key === "ArrowRight") {
+          setLightboxIndex((prev) =>
+            prev === null ? null : (prev + 1) % galleryImages.length,
+          );
+        } else if (e.key === "ArrowLeft") {
+          setLightboxIndex((prev) =>
+            prev === null
+              ? null
+              : (prev - 1 + galleryImages.length) % galleryImages.length,
+          );
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [nocModalOpen]);
+  }, [anyOverlayOpen, lightboxIndex, galleryImages.length]);
 
-  const selectedTier = tiers[selectedTierIdx] ?? tiers[0]!;
-  const squadMinQty = selectedTier.squadMinQty ?? 4;
-  const squadDiscountPct = selectedTier.squadDiscountPct ?? 15;
-  const rawSubtotal = selectedTier.price * quantity;
-  const squadDiscount =
-    quantity >= squadMinQty && squadDiscountPct > 0
-      ? Math.round((rawSubtotal * squadDiscountPct) / 100)
-      : 0;
-  const finalSubtotal = rawSubtotal - squadDiscount;
-
-  const checkoutHref = `/checkout/${event.id}?tier=${selectedTierIdx}&qty=${quantity}`;
-  const mapsQuery = encodeURIComponent(`${event.venue}, ${event.district}, ${event.state}`);
+  const handleToggleSave = () => {
+    if (isGuest) {
+      session.openSignIn(`/events/${event.slug}`);
+      return;
+    }
+    const existing = loadSavedEventIds();
+    const next = existing.includes(event.id)
+      ? existing.filter((id) => id !== event.id)
+      : [event.id, ...existing];
+    saveSavedEventIds(next);
+    setIsSaved(next.includes(event.id));
+  };
 
   const handleShare = async () => {
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -80,1266 +351,1394 @@ export function EventDetailView({
         window.setTimeout(() => setCopiedShare(false), 2200);
       }
     } catch {
-      // User cancelled native share sheet
+      // User dismissed native share sheet
     }
   };
 
-  const scrollToTickets = () => {
-    document
-      .getElementById("ticket-selector")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const selectedTier = tiers[selectedTierIdx] ?? tiers[0]!;
+  const maxSelectableQty = Math.min(10, selectedTier.maxPerOrder ?? 10);
+  const clampedQty = Math.min(quantity, maxSelectableQty);
+  const squadMinQty = selectedTier.squadMinQty ?? 4;
+  const squadDiscountPct = selectedTier.squadDiscountPct ?? 15;
+  const rawSubtotal = selectedTier.price * clampedQty;
+  const squadDiscount =
+    clampedQty >= squadMinQty && squadDiscountPct > 0
+      ? Math.round((rawSubtotal * squadDiscountPct) / 100)
+      : 0;
+  const finalSubtotal = rawSubtotal - squadDiscount;
+  const checkoutHref = `/checkout/${event.id}?tier=${selectedTierIdx}&qty=${clampedQty}`;
+  const mapsQuery = encodeURIComponent(
+    `${event.venue}, ${event.district}, ${event.state}`,
+  );
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+  const shouldClampDescription = event.description.length > 150;
+  const primaryPoster = event.heroImage || event.cardImage;
+  const activeLightboxImage =
+    lightboxIndex !== null
+      ? (galleryImages[lightboxIndex] ?? {
+          src: primaryPoster,
+          alt: event.title,
+        })
+      : null;
 
-  return (
-    <div className="event-detail-root">
-      {/* ================= MOBILE HERO ARTWORK (100vw Edge-to-Edge) ================= */}
-      <div className="mobile-hero-artwork show-mobile-block">
-        <div className="mobile-artwork-image-wrap">
-          <Image
-            src={event.heroImage || event.cardImage}
-            alt={event.title}
-            fill
-            sizes="100vw"
-            priority
-            style={{ objectFit: "cover", objectPosition: "center 30%" }}
-          />
-
-          <div className="mobile-artwork-scrim" aria-hidden="true" />
-
-          <Link
-            href="/search"
-            className="mobile-back-floating-btn touch-target"
-            aria-label="Back to discovery"
+  const renderTierOptions = () => (
+    <div className="ed-tiers-list" role="radiogroup" aria-label="Ticket tiers">
+      {tiers.map((tier, index) => {
+        const isSelected = index === selectedTierIdx;
+        const isLowStock = tier.passesLeft > 0 && tier.passesLeft <= 40;
+        return (
+          <button
+            key={tier.name}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => {
+              setSelectedTierIdx(index);
+              const nextMax = Math.min(10, tier.maxPerOrder ?? 10);
+              if (quantity > nextMax) setQuantity(nextMax);
+            }}
+            className={`ed-tier-btn ${isSelected ? "ed-tier-btn--active" : ""}`}
           >
-            <ArrowLeft size={20} weight="bold" />
-          </Link>
-
-          <div className="mobile-hero-top-right">
-            <span className="mobile-badge-accent tabular">
-              {event.district} · {event.category}
+            <span className="ed-tier-radio" aria-hidden="true">
+              {isSelected && <Check size={11} weight="bold" />}
             </span>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="mobile-share-floating-btn touch-target"
-              aria-label="Share event"
-            >
-              {copiedShare ? <Check size={18} weight="bold" /> : <ShareNetwork size={18} weight="bold" />}
-            </button>
-          </div>
 
-          <div className="mobile-hero-overlay-text">
-            <h1 className="mobile-hero-title display">{event.title}</h1>
-            <div className="mobile-hero-meta-row">
-              <span className="mobile-meta-item">
-                <CalendarBlank size={14} weight="bold" style={{ color: "var(--amber)" }} />
-                <span className="tabular">{event.dateLabel}</span>
+            <span className="ed-tier-info">
+              <span className="ed-tier-name-row">
+                <span className="ed-tier-name display">{tier.name}</span>
+                {isLowStock && (
+                  <span className="ed-tier-urgency tabular">
+                    {tier.passesLeft} left
+                  </span>
+                )}
               </span>
-              <span className="mobile-meta-dot" />
-              <span className="mobile-meta-item">
-                <MapPin size={14} weight="fill" style={{ color: "var(--mint)" }} />
-                <span>{event.venue}</span>
-              </span>
-            </div>
-          </div>
+              <span className="ed-tier-note">{tier.note}</span>
+            </span>
+
+            <span className="ed-tier-price-col">
+              <span className="ed-tier-price tabular">₹{tier.price}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderQuantityStepper = () => (
+    <div className="ed-qty-row">
+      <div>
+        <div className="ed-qty-label display">Passes</div>
+        <div className="ed-qty-hint">
+          {squadDiscountPct > 0
+            ? clampedQty >= squadMinQty
+              ? `${squadDiscountPct}% squad rate applied`
+              : `Add ${squadMinQty - clampedQty} more for ${squadDiscountPct}% off`
+            : `Up to ${maxSelectableQty} per order`}
         </div>
       </div>
 
-      {/* ================= MAIN CONTENT SECTION ================= */}
-      <section className="page-top section event-main-section">
-        <div className="page-frame">
-          {/* Desktop Breadcrumb + Share Bar */}
-          <div className="desktop-top-bar hide-mobile">
-            <nav aria-label="Breadcrumb" className="event-breadcrumb">
-              <Link href="/" className="breadcrumb-link">Home</Link>
-              <span aria-hidden="true">/</span>
-              <Link
-                href={`/search?category=${encodeURIComponent(event.category.toLowerCase())}`}
-                className="breadcrumb-link"
-              >
-                {event.category}
-              </Link>
-              <span aria-hidden="true">/</span>
-              <span className="breadcrumb-current">{event.title}</span>
-            </nav>
+      <div className="ed-stepper">
+        <button
+          type="button"
+          className="ed-stepper-btn"
+          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+          disabled={clampedQty <= 1}
+          aria-label="Decrease pass quantity"
+        >
+          <Minus size={14} weight="bold" aria-hidden="true" />
+        </button>
+        <span className="ed-stepper-val tabular" aria-live="polite">
+          {clampedQty}
+        </span>
+        <button
+          type="button"
+          className="ed-stepper-btn"
+          onClick={() => setQuantity((q) => Math.min(maxSelectableQty, q + 1))}
+          disabled={clampedQty >= maxSelectableQty}
+          aria-label="Increase pass quantity"
+        >
+          <Plus size={14} weight="bold" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
 
+  const renderTotalsAndCheckout = () => (
+    <>
+      <div className="ed-total-box">
+        <div className="ed-total-row">
+          <span>
+            {selectedTier.name} × {clampedQty}
+          </span>
+          <span className="tabular ed-total-val">₹{rawSubtotal}</span>
+        </div>
+        {squadDiscount > 0 && (
+          <div className="ed-total-row ed-total-row--discount">
+            <span>Squad discount ({squadDiscountPct}%)</span>
+            <span className="tabular">−₹{squadDiscount}</span>
+          </div>
+        )}
+        <div className="ed-grand-row">
+          <span className="display">Total</span>
+          <span className="ed-grand-price tabular">₹{finalSubtotal}</span>
+        </div>
+      </div>
+
+      <Button
+        variant="default"
+        size="xl"
+        className="w-full justify-between px-4"
+        render={<Link href={checkoutHref} />}
+      >
+        <span className="flex items-center gap-2">
+          <span>Proceed to Checkout</span>
+          <Lightning size={16} weight="fill" aria-hidden="true" />
+        </span>
+        <span className="tabular">₹{finalSubtotal}</span>
+      </Button>
+
+      <p className="ed-guarantee tabular">
+        UPI · GPay · PhonePe · Offline gate pass
+      </p>
+    </>
+  );
+
+  return (
+    <Tick8sSkeleton
+      name="event-detail-view"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{
+        excludeSelectors: [
+          ".ed-hero-scrim",
+          ".ed-hero-scroll-scrim",
+          ".ed-hero-backdrop",
+          ".ed-hero-stage img",
+          "[data-no-skeleton]",
+        ],
+      }}
+    >
+      <div className="ed-root">
+        {/* ================= MOBILE FLOATING OVERLAY APP BAR ================= */}
+        <div
+          className={`ed-mobile-appbar ${
+            scrolledPastHero ? "ed-mobile-appbar--scrolled" : ""
+          }`}
+        >
+          <div className="ed-mobile-appbar-left">
+            <Link
+              href="/search"
+              className="ed-circle-btn"
+              aria-label="Back to discovery"
+            >
+              <ArrowLeft size={19} weight="bold" aria-hidden="true" />
+            </Link>
+            <span
+              className="ed-mobile-appbar-title"
+              style={{
+                opacity: scrolledPastHero ? 1 : 0,
+                transform: scrolledPastHero
+                  ? "translateY(0)"
+                  : "translateY(4px)",
+              }}
+            >
+              {event.title}
+            </span>
+          </div>
+
+          <div className="ed-mobile-appbar-right">
+            <button
+              type="button"
+              onClick={handleToggleSave}
+              className={`ed-circle-btn ${isSaved ? "ed-circle-btn--saved" : ""}`}
+              aria-label={isSaved ? "Remove from saved events" : "Save event"}
+              aria-pressed={isSaved}
+            >
+              <BookmarkSimple
+                size={18}
+                weight={isSaved ? "fill" : "bold"}
+                aria-hidden="true"
+              />
+            </button>
             <button
               type="button"
               onClick={handleShare}
-              className="share-event-btn"
+              className="ed-circle-btn"
+              aria-label="Share event"
             >
               {copiedShare ? (
-                <>
-                  <Check size={15} weight="bold" style={{ color: "var(--mint)" }} />
-                  <span style={{ color: "var(--mint)" }}>Link copied</span>
-                </>
+                <Check
+                  size={18}
+                  weight="bold"
+                  style={{ color: "var(--pass-accent)" }}
+                  aria-hidden="true"
+                />
               ) : (
-                <>
-                  <ShareNetwork size={15} weight="bold" />
-                  <span>Share</span>
-                </>
+                <ShareNetwork size={18} weight="bold" aria-hidden="true" />
               )}
             </button>
           </div>
+        </div>
 
-          {/* Desktop District / BookMyShow Split Hero Banner */}
-          <div className="detail-hero-card hide-mobile">
-            {/* Left: Crisp Full-Clarity Poster */}
-            <div className="detail-poster-frame">
-              <Image
-                src={event.heroImage || event.cardImage}
-                alt={`${event.title} artwork`}
-                fill
-                priority
-                sizes="(max-width: 1200px) 50vw, 620px"
-                style={{ objectFit: "cover", objectPosition: "center" }}
-              />
-              <div className="detail-poster-vignette" aria-hidden="true" />
-              <div className="detail-poster-badges">
-                <span className="detail-category-badge tabular">{event.category}</span>
-                {event.offerLabel && (
-                  <span className="detail-offer-badge tabular">{event.offerLabel}</span>
-                )}
+        {/* ================= MAIN PASS CANVAS ================= */}
+        <section className="ed-main-section">
+          <div className="ed-page-frame">
+            {/* Desktop & Tablet Top Breadcrumb + Actions */}
+            <div className="ed-desktop-topbar hide-mobile">
+              <nav aria-label="Breadcrumb" className="ed-breadcrumb">
+                <Link href="/" className="ed-breadcrumb-link">
+                  Home
+                </Link>
+                <span aria-hidden="true">/</span>
+                <Link
+                  href={`/search?category=${encodeURIComponent(event.category.toLowerCase())}`}
+                  className="ed-breadcrumb-link"
+                >
+                  {event.category}
+                </Link>
+                <span aria-hidden="true">/</span>
+                <span className="ed-breadcrumb-current">{event.title}</span>
+              </nav>
+
+              <div className="ed-topbar-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  onClick={handleToggleSave}
+                  aria-pressed={isSaved}
+                >
+                  <BookmarkSimple
+                    size={15}
+                    weight={isSaved ? "fill" : "bold"}
+                    style={isSaved ? { color: "var(--pass-accent)" } : undefined}
+                    aria-hidden="true"
+                  />
+                  <span
+                    style={isSaved ? { color: "var(--pass-accent)" } : undefined}
+                  >
+                    {isGuest ? "Save" : isSaved ? "Saved" : "Save"}
+                  </span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  onClick={handleShare}
+                >
+                  {copiedShare ? (
+                    <>
+                      <Check
+                        size={15}
+                        weight="bold"
+                        style={{ color: "var(--pass-accent)" }}
+                        aria-hidden="true"
+                      />
+                      <span style={{ color: "var(--pass-accent)" }}>
+                        Link copied
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ShareNetwork size={15} weight="bold" aria-hidden="true" />
+                      <span>Share</span>
+                    </>
+                  )}
+                </Button>
               </div>
             </div>
 
-            {/* Right: Booking Summary Card */}
-            <div className="detail-summary-panel">
-              <div className="eyebrow" style={{ marginBottom: 8 }}>
-                {event.district}, {event.state}
-              </div>
-              <h1 className="detail-hero-title display">{event.title}</h1>
-
-              <div className="detail-meta-list">
-                <div className="detail-meta-row">
-                  <CalendarBlank size={18} weight="bold" style={{ color: "var(--amber)", flexShrink: 0 }} />
-                  <div>
-                    <div className="detail-meta-primary tabular">{event.dateLabel}</div>
-                    <div className="detail-meta-sub">Gates open 45 mins before showtime</div>
+            {/* Unified Responsive Pass Grid */}
+            <div className="ed-body-grid">
+              {/* LEFT COLUMN: Cover Hero + Overlapping Frosted Sheet + Pass Sections */}
+              <div className="ed-left-col">
+                <div className="ed-hero-stage">
+                  <div
+                    className="ed-hero-backdrop"
+                    style={{ backgroundImage: `url(${primaryPoster})` }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    data-no-skeleton=""
+                    aria-hidden="true"
+                    className="tick8s-sk-bar tick8s-sk-bar--surface tick8s-hero-shimmer"
+                    data-loaded={heroImgLoaded || undefined}
+                  />
+                  <div
+                    ref={heroParallaxRef}
+                    style={{ position: "absolute", inset: 0 }}
+                  >
+                    <Image
+                      src={primaryPoster}
+                      alt={event.title}
+                      fill
+                      priority
+                      fetchPriority="high"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 92vw, 760px"
+                      onLoad={() => setHeroImgLoaded(true)}
+                      onError={() => setHeroImgLoaded(true)}
+                      className="ed-hero-img"
+                    />
                   </div>
+                  <div className="ed-hero-scrim" aria-hidden="true" />
+                  <div
+                    ref={heroScrollScrimRef}
+                    className="ed-hero-scroll-scrim"
+                    aria-hidden="true"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(0)}
+                    className="ed-poster-expand"
+                  >
+                    <Images size={15} weight="bold" aria-hidden="true" />
+                    <span>Expand poster</span>
+                  </button>
                 </div>
 
-                <div className="detail-meta-row">
-                  <MapPin size={18} weight="fill" style={{ color: "var(--mint)", flexShrink: 0 }} />
-                  <div>
-                    <div className="detail-meta-primary">{event.venue}</div>
-                    <div className="detail-meta-sub">{event.district}, {event.state}</div>
-                  </div>
-                </div>
-
-                <div className="detail-meta-row">
-                  <ShieldCheck size={18} weight="fill" style={{ color: "var(--mint)", flexShrink: 0 }} />
-                  <div>
-                    <div className="detail-meta-primary">
-                      {event.nocVerified ? (
+                {/* Overlapping Frosted-Glass Title Header + Graphite Pass Sheet */}
+                <div className="ed-sheet-wrap">
+                  <header className="pass-glass-header ed-glass-header">
+                    <div className="pass-pill-row">
+                      <span className="pass-pill">{event.category}</span>
+                      <span className="pass-pill">{event.district}</span>
+                      {event.offerLabel && (
+                        <span className="pass-pill pass-pill--mint">
+                          {event.offerLabel}
+                        </span>
+                      )}
+                      {event.nocVerified && (
                         <button
                           type="button"
-                          onClick={() => setNocModalOpen(true)}
-                          style={{
-                            textAlign: "left",
-                            textDecoration: "underline",
-                            textDecorationColor: "rgba(0, 255, 163, 0.5)",
-                            textUnderlineOffset: 3,
-                            color: "#FFFFFF",
-                            whiteSpace: "normal",
-                          }}
+                          onClick={() => setActiveModal("noc")}
+                          className="pass-pill pass-pill--amber pass-pill--interactive"
                         >
-                          SDO / Police NOC verified · View clearance
+                          <ShieldCheck
+                            size={13}
+                            weight="fill"
+                            aria-hidden="true"
+                          />
+                          <span>NOC Verified</span>
                         </button>
-                      ) : (
-                        "Offline-proof Ed25519 QR pass"
                       )}
                     </div>
-                    <div className="detail-meta-sub">Scans at 0 kbps · Flat 2.5% transparent fee</div>
-                  </div>
-                </div>
-              </div>
 
-              <div className="detail-hero-cta-box">
-                <div>
-                  <div className="detail-price-eyebrow tabular">PASSES FROM</div>
-                  <div className="detail-hero-price tabular">
-                    ₹{event.priceInr}
-                    <span className="detail-hero-onwards"> onwards</span>
-                  </div>
-                </div>
+                    <h1 className="ed-title display">{event.title}</h1>
 
-                <button
-                  type="button"
-                  onClick={scrollToTickets}
-                  className="mint-button chamfer-button detail-book-now-btn"
-                >
-                  <span>Book Tickets</span>
-                  <Lightning size={16} weight="fill" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* ================= 2-COLUMN BODY + STICKY TICKET SELECTOR ================= */}
-          <div className="detail-body-grid">
-            {/* Left Content Column */}
-            <div className="detail-info-col">
-              {/* About */}
-              <div className="glass detail-card-block">
-                <h2 className="detail-block-heading display">About the event</h2>
-                <p className="detail-about-copy">{event.description}</p>
-                <div className="detail-highlights-row">
-                  <span className="highlight-pill">
-                    <Ticket size={14} weight="fill" style={{ color: "var(--mint)" }} />
-                    <span>Instant M-Ticket</span>
-                  </span>
-                  {squadDiscountPct > 0 && (
-                    <span className="highlight-pill">
-                      <UsersThree size={14} weight="fill" style={{ color: "var(--amber)" }} />
-                      <span>
-                        {squadDiscountPct}% Off on {squadMinQty}+ Squad Passes
+                    <div className="ed-date-kicker">
+                      <span className="tabular">{event.dateLabel}</span>
+                      <span className="hide-mobile" aria-hidden="true">
+                        ·
                       </span>
-                    </span>
+                      <span className="ed-date-kicker-venue hide-mobile">
+                        {event.venue}
+                        {typeof event.distanceKm === "number"
+                          ? ` (${event.distanceKm} km away)`
+                          : ""}
+                      </span>
+                    </div>
+                  </header>
+
+                  <div className="ed-sheet-content">
+                    {/* Mobile & Tablet Quick-Action Icon-Tile Rows (Desktop puts these in sticky Right Rail) */}
+                    <div className="ed-inline-specs">
+                      <div className="ed-pass-rows">
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ed-pass-row"
+                          aria-label={`Open ${event.venue} in Google Maps`}
+                        >
+                          <span className="pass-icon-tile" aria-hidden="true">
+                            <MapPin size={19} weight="regular" />
+                          </span>
+                          <span className="ed-pass-row-text">
+                            <span className="ed-pass-row-primary block">
+                              {event.venue}
+                            </span>
+                            <span className="ed-pass-row-secondary block">
+                              {event.district}, {event.state}
+                              {typeof event.distanceKm === "number"
+                                ? ` · ${event.distanceKm} km away`
+                                : ""}
+                            </span>
+                          </span>
+                          <ArrowUpRight
+                            size={17}
+                            weight="bold"
+                            className="ed-pass-row-chevron"
+                            aria-hidden="true"
+                          />
+                        </a>
+
+                        {gatesOpenLabel && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveModal("schedule")}
+                            className="ed-pass-row"
+                          >
+                            <span className="pass-icon-tile" aria-hidden="true">
+                              <Clock size={19} weight="regular" />
+                            </span>
+                            <span className="ed-pass-row-text">
+                              <span className="ed-pass-row-primary block">
+                                Gates open at {gatesOpenLabel}
+                              </span>
+                              <span className="ed-pass-row-secondary block">
+                                {durationLabel
+                                  ? `Duration ${durationLabel} · View full timeline`
+                                  : "View full schedule and timeline"}
+                              </span>
+                            </span>
+                            <CaretRight
+                              size={17}
+                              weight="bold"
+                              className="ed-pass-row-chevron"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal("mticket")}
+                          className="ed-pass-row"
+                        >
+                          <span
+                            className="pass-icon-tile pass-icon-tile--mint"
+                            aria-hidden="true"
+                          >
+                            <DeviceMobile size={19} weight="regular" />
+                          </span>
+                          <span className="ed-pass-row-text">
+                            <span className="ed-pass-row-primary block">
+                              M-Ticket · Works offline at gate
+                            </span>
+                            <span className="ed-pass-row-secondary block">
+                              15-min checkout hold · Dynamic QR pass
+                            </span>
+                          </span>
+                          <Info
+                            size={17}
+                            weight="regular"
+                            className="ed-pass-row-chevron"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Contour-Ribbon Highlights Carousel / Grid */}
+                    <section
+                      className="ed-section"
+                      aria-label="Event highlights"
+                    >
+                      <div className="ed-highlights-edge">
+                        <PassHighlightCards items={highlights} layout="rail" />
+                      </div>
+                    </section>
+
+                    {/* About the Event */}
+                    <section
+                      className="ed-section"
+                      aria-labelledby="ed-about-heading"
+                    >
+                      <h2
+                        id="ed-about-heading"
+                        className="ed-section-heading display"
+                      >
+                        About the event
+                      </h2>
+                      <p
+                        className={`ed-about-copy ${
+                          shouldClampDescription && !aboutExpanded
+                            ? "ed-about-copy--clamped"
+                            : ""
+                        }`}
+                      >
+                        {event.description}
+                      </p>
+                      {shouldClampDescription && (
+                        <button
+                          type="button"
+                          onClick={() => setAboutExpanded((prev) => !prev)}
+                          className="ed-inline-toggle"
+                          aria-expanded={aboutExpanded}
+                        >
+                          <span>{aboutExpanded ? "Show less" : "Read more"}</span>
+                          <CaretDown
+                            size={14}
+                            weight="bold"
+                            className={aboutExpanded ? "ed-rotate-180" : undefined}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )}
+                    </section>
+
+                    {/* Lineup */}
+                    {event.performers.length > 0 && (
+                      <section
+                        className="ed-section"
+                        aria-labelledby="ed-lineup-heading"
+                      >
+                        <div className="ed-section-head-row">
+                          <h2
+                            id="ed-lineup-heading"
+                            className="ed-section-heading display"
+                          >
+                            Lineup
+                          </h2>
+                          {event.performers.length > 4 ? (
+                            <button
+                              type="button"
+                              onClick={() => setActiveModal("lineup")}
+                              className="ed-text-action"
+                            >
+                              <span>View all ({event.performers.length})</span>
+                              <CaretRight
+                                size={14}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          ) : (
+                            <span className="ed-section-count tabular">
+                              {event.performers.length}{" "}
+                              {event.performers.length === 1 ? "act" : "acts"}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="ed-lineup-list">
+                          {event.performers
+                            .slice(0, 4)
+                            .map((performer, index) => {
+                              const artistSlug = resolveArtistSlug(performer);
+                              const artistData = artistByName(performer);
+                              const roleLabel =
+                                artistData?.roleTitle ??
+                                (index === 0
+                                  ? "Headliner"
+                                  : index === 1
+                                    ? "Live set"
+                                    : "Special guest");
+                              const initials =
+                                artistData?.initials ??
+                                performer
+                                  .split(" ")
+                                  .map((part) => part[0])
+                                  .join("")
+                                  .slice(0, 2)
+                                  .toUpperCase();
+
+                              return (
+                                <Link
+                                  key={performer}
+                                  href={`/artists/${artistSlug}`}
+                                  className="ed-artist-row"
+                                  aria-label={`Open ${performer} artist profile`}
+                                >
+                                  <div className="ed-artist-avatar">
+                                    {artistData?.image ? (
+                                      <Image
+                                        src={artistData.image}
+                                        alt={performer}
+                                        width={48}
+                                        height={48}
+                                        style={{
+                                          width: "100%",
+                                          height: "100%",
+                                          objectFit: "cover",
+                                        }}
+                                      />
+                                    ) : (
+                                      <span
+                                        className="ed-artist-initials display"
+                                        aria-hidden="true"
+                                      >
+                                        {initials}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="ed-artist-info">
+                                    <div className="ed-artist-name display">
+                                      {performer}
+                                    </div>
+                                    <div className="ed-artist-role">
+                                      {roleLabel}
+                                      {artistData?.setDuration
+                                        ? ` · ${artistData.setDuration}`
+                                        : ""}
+                                    </div>
+                                  </div>
+
+                                  <ArrowUpRight
+                                    size={16}
+                                    weight="bold"
+                                    className="ed-artist-chevron"
+                                    aria-hidden="true"
+                                  />
+                                </Link>
+                              );
+                            })}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Gallery */}
+                    {galleryImages.length > 0 && (
+                      <section
+                        className="ed-section"
+                        aria-labelledby="ed-gallery-heading"
+                      >
+                        <div className="ed-section-head-row">
+                          <h2
+                            id="ed-gallery-heading"
+                            className="ed-section-heading display"
+                          >
+                            Gallery
+                          </h2>
+                          <span className="ed-section-count tabular">
+                            {galleryImages.length}{" "}
+                            {galleryImages.length === 1 ? "photo" : "photos"}
+                          </span>
+                        </div>
+                        <PassGalleryGrid
+                          images={galleryImages}
+                          onSelectIndex={(idx) => setLightboxIndex(idx)}
+                        />
+                      </section>
+                    )}
+
+                    {/* Facilities & Entry Setup */}
+                    <section
+                      className="ed-section"
+                      aria-labelledby="ed-facilities-heading"
+                    >
+                      <div className="ed-section-head-row">
+                        <h2
+                          id="ed-facilities-heading"
+                          className="ed-section-heading display"
+                        >
+                          Facilities &amp; entry setup
+                        </h2>
+                        {facilities.length > 3 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveModal("facilities")}
+                            className="ed-text-action"
+                          >
+                            <span>View all</span>
+                            <CaretRight
+                              size={14}
+                              weight="bold"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="ed-hairline-list">
+                        {facilities.slice(0, 4).map((facility) => (
+                          <div key={facility.id} className="ed-hairline-item">
+                            <span className="pass-icon-tile" aria-hidden="true">
+                              {facility.id === "mticket" ? (
+                                <DeviceMobile size={18} weight="regular" />
+                              ) : facility.id === "id-check" ? (
+                                <IdentificationCard size={18} weight="regular" />
+                              ) : facility.id === "noc-compliance" ? (
+                                <ShieldCheck size={18} weight="regular" />
+                              ) : (
+                                <FirstAid size={18} weight="regular" />
+                              )}
+                            </span>
+                            <div>
+                              <div className="ed-hairline-title">
+                                {facility.title}
+                              </div>
+                              {facility.note && (
+                                <div className="ed-hairline-note">
+                                  {facility.note}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+
+                    {/* Things to Know */}
+                    <section
+                      className="ed-section"
+                      aria-labelledby="ed-rules-heading"
+                    >
+                      <div className="ed-section-head-row">
+                        <h2
+                          id="ed-rules-heading"
+                          className="ed-section-heading display"
+                        >
+                          Things to know
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal("rules")}
+                          className="ed-text-action"
+                        >
+                          <span>View all</span>
+                          <CaretRight
+                            size={14}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+
+                      <ul className="ed-rules-list">
+                        {gateRules.slice(0, 3).map((rule) => (
+                          <li key={rule}>{rule}</li>
+                        ))}
+                      </ul>
+                    </section>
+
+                    {/* Organised By */}
+                    <section
+                      className="ed-section"
+                      aria-labelledby="ed-org-heading"
+                    >
+                      <h2
+                        id="ed-org-heading"
+                        className="ed-section-heading display"
+                      >
+                        Organised by
+                      </h2>
+                      <PassOrganizerCard
+                        mode="live"
+                        name={`${event.district} Live Collective`}
+                        monogram={event.district.slice(0, 2).toUpperCase()}
+                        locationLabel={`${event.district}, ${event.state}`}
+                        eventCount={organizerEventCount}
+                        nocVerified={Boolean(event.nocVerified)}
+                        onOpenNoc={() => setActiveModal("noc")}
+                      />
+                    </section>
+
+                    {/* More (FAQ & Terms) */}
+                    <section
+                      className="ed-section"
+                      aria-labelledby="ed-more-heading"
+                    >
+                      <h2
+                        id="ed-more-heading"
+                        className="ed-section-heading display"
+                      >
+                        More
+                      </h2>
+                      <div className="ed-more-box">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenFaqId(faqs[0]?.id ?? null);
+                            setActiveModal("faq");
+                          }}
+                          className="ed-more-row"
+                        >
+                          <span className="ed-more-left">
+                            <Question
+                              size={18}
+                              weight="regular"
+                              aria-hidden="true"
+                            />
+                            <span>Frequently asked questions</span>
+                          </span>
+                          <CaretRight
+                            size={16}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal("terms")}
+                          className="ed-more-row"
+                        >
+                          <span className="ed-more-left">
+                            <FileText
+                              size={18}
+                              weight="regular"
+                              aria-hidden="true"
+                            />
+                            <span>Terms &amp; gate entry rules</span>
+                          </span>
+                          <CaretRight
+                            size={16}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN: Sticky Booking Card + Icon-Tile Quick Specs (Desktop & Tablet Inline) */}
+              <aside
+                id="ticket-selector"
+                className="ed-right-rail"
+                aria-label="Booking and event details"
+              >
+                <div className="ed-booking-card">
+                  {(event.offerLabel || squadDiscountPct > 0) && (
+                    <div className="ed-booking-offer-strip">
+                      <Tag size={14} weight="fill" aria-hidden="true" />
+                      <span>
+                        {event.offerLabel
+                          ? `${event.offerLabel} · Auto-applied at checkout`
+                          : `Save ${squadDiscountPct}% on ${squadMinQty}+ squad passes`}
+                      </span>
+                    </div>
                   )}
-                  <span className="highlight-pill">
-                    <Clock size={14} weight="bold" style={{ color: "var(--mint)" }} />
-                    <span>15-Min Hold Lock</span>
-                  </span>
+
+                  <div className="ed-booking-inner">
+                    <div className="ed-booking-head">
+                      <h2 className="ed-booking-title display">
+                        Select passes
+                      </h2>
+                      <div className="ed-booking-from tabular">
+                        From ₹{event.priceInr}
+                      </div>
+                    </div>
+
+                    {renderTierOptions()}
+                    {renderQuantityStepper()}
+                    {renderTotalsAndCheckout()}
+                  </div>
+                </div>
+
+                {/* Desktop Fast-Scan Specs Card using Pass Icon Tiles */}
+                <div className="ed-specs-card">
+                  <div className="ed-spec-row">
+                    <span className="pass-icon-tile" aria-hidden="true">
+                      <CalendarBlank size={18} weight="regular" />
+                    </span>
+                    <div className="ed-spec-content">
+                      <div className="ed-spec-primary tabular">
+                        {event.dateLabel}
+                      </div>
+                      {durationLabel && (
+                        <div className="ed-spec-secondary">
+                          Duration: {durationLabel}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {gatesOpenLabel && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal("schedule")}
+                      className="ed-spec-row ed-spec-row--interactive"
+                    >
+                      <span className="pass-icon-tile" aria-hidden="true">
+                        <Clock size={18} weight="regular" />
+                      </span>
+                      <div className="ed-spec-content">
+                        <div className="ed-spec-primary">
+                          Gates open at {gatesOpenLabel}
+                        </div>
+                        <div className="ed-spec-secondary">
+                          View schedule &amp; timeline
+                        </div>
+                      </div>
+                      <CaretRight
+                        size={16}
+                        weight="bold"
+                        className="ed-spec-chevron"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
+
+                  {languagesLabel && (
+                    <div className="ed-spec-row">
+                      <span className="pass-icon-tile" aria-hidden="true">
+                        <Translate size={18} weight="regular" />
+                      </span>
+                      <div className="ed-spec-content">
+                        <div className="ed-spec-primary">{languagesLabel}</div>
+                        <div className="ed-spec-secondary">
+                          Performance languages
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="ed-spec-row">
+                    <span className="pass-icon-tile" aria-hidden="true">
+                      <MapPin size={18} weight="regular" />
+                    </span>
+                    <div className="ed-spec-content">
+                      <div className="ed-spec-primary">{event.venue}</div>
+                      <div className="ed-spec-secondary">
+                        {event.district}, {event.state}
+                        {typeof event.distanceKm === "number"
+                          ? ` · ${event.distanceKm} km away`
+                          : ""}
+                      </div>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      render={
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${event.venue} in Google Maps`}
+                        />
+                      }
+                    >
+                      <span>Maps</span>
+                      <ArrowUpRight size={12} weight="bold" aria-hidden="true" />
+                    </Button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal("mticket")}
+                    className="ed-spec-row ed-spec-row--interactive"
+                  >
+                    <span
+                      className="pass-icon-tile pass-icon-tile--mint"
+                      aria-hidden="true"
+                    >
+                      <Hourglass size={18} weight="regular" />
+                    </span>
+                    <div className="ed-spec-content">
+                      <div className="ed-spec-primary">
+                        M-Ticket · Works offline at gate
+                      </div>
+                      <div className="ed-spec-secondary">
+                        15-min checkout hold · How it works
+                      </div>
+                    </div>
+                    <Info
+                      size={16}
+                      weight="regular"
+                      className="ed-spec-chevron"
+                      aria-hidden="true"
+                    />
+                  </button>
+
                   {event.nocVerified && (
                     <button
                       type="button"
-                      onClick={() => setNocModalOpen(true)}
-                      className="highlight-pill"
-                      style={{
-                        borderColor: "rgba(0, 255, 163, 0.35)",
-                        cursor: "pointer",
-                        whiteSpace: "normal",
-                      }}
+                      onClick={() => setActiveModal("noc")}
+                      className="ed-spec-row ed-spec-row--interactive"
                     >
-                      <ShieldCheck size={14} weight="fill" style={{ color: "var(--mint)" }} />
-                      <span>SDO / Police NOC Verified</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Lineup (Clickable like District!) */}
-              <div className="detail-section-block">
-                <div className="detail-block-header">
-                  <h2 className="detail-block-heading display">Artist lineup</h2>
-                  <span className="eyebrow">{event.performers.length} acts</span>
-                </div>
-                <div className="lineup-grid">
-                  {event.performers.map((performer, index) => (
-                    <Link
-                      key={performer}
-                      href={`/search?q=${encodeURIComponent(performer)}`}
-                      className="glass lineup-card"
-                    >
-                      <div className="lineup-left">
-                        <div className="lineup-avatar tabular">0{index + 1}</div>
-                        <div>
-                          <div className="display" style={{ fontSize: 15.5, fontWeight: 600 }}>
-                            {performer}
-                          </div>
-                          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                            {index === 0 ? "Headliner" : index === 1 ? "Live set" : "Special guest"}
-                          </div>
+                      <span
+                        className="pass-icon-tile pass-icon-tile--mint"
+                        aria-hidden="true"
+                      >
+                        <ShieldCheck size={18} weight="fill" />
+                      </span>
+                      <div className="ed-spec-content">
+                        <div className="ed-spec-primary">
+                          SDO &amp; Police NOC verified
+                        </div>
+                        <div className="ed-spec-secondary">
+                          View venue clearance
                         </div>
                       </div>
-                      <ArrowUpRight size={16} weight="bold" style={{ color: "var(--muted)" }} />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              {/* Venue & Entry Guidelines */}
-              <div className="glass detail-card-block">
-                <div className="detail-block-header" style={{ marginBottom: 12 }}>
-                  <h2 className="detail-block-heading display">Venue &amp; gate guide</h2>
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="venue-maps-link"
-                  >
-                    <span>Open in Maps</span>
-                    <ArrowUpRight size={13} weight="bold" />
-                  </a>
-                </div>
-                <p style={{ fontSize: 14, color: "var(--ink)", fontWeight: 600, marginBottom: 4 }}>
-                  {event.venue}
-                </p>
-                <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 14 }}>
-                  {event.district}, {event.state}
-                </p>
-                <ul className="guidelines-list">
-                  <li>Carry a valid photo ID matching the pass holder name for fast entry.</li>
-                  <li>Passes rotate dynamically every 15 seconds — screenshots are rejected at the gate.</li>
-                  <li>Works at 0 kbps once opened in your pass wallet before arriving at the venue.</li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Right Column: Interactive Sticky Ticket Selector */}
-            <aside id="ticket-selector" className="ticket-selector-aside" aria-label="Choose passes">
-              <div className="ticket-selector-card">
-                <div className="selector-head">
-                  <h2 className="detail-block-heading display">
-                    Select passes
-                  </h2>
-                </div>
-
-                {/* Tier Radio Options */}
-                <div className="selector-tiers-list" role="radiogroup" aria-label="Ticket tiers">
-                  {tiers.map((tier, index) => {
-                    const isSelected = index === selectedTierIdx;
-                    return (
-                      <button
-                        key={tier.name}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        onClick={() => setSelectedTierIdx(index)}
-                        className={`selector-tier-btn ${isSelected ? "selector-tier-active" : ""}`}
-                      >
-                        <div className="selector-tier-info">
-                          <div className="selector-tier-name-row">
-                            <span className="display" style={{ fontSize: 15.5, fontWeight: 700, color: "#FFFFFF" }}>
-                              {tier.name}
-                            </span>
-                          </div>
-                          <div className="selector-tier-note">{tier.note}</div>
-                          <div className="selector-tier-seats tabular">{tier.seats}</div>
-                        </div>
-
-                        <div className="selector-tier-price-col">
-                          <span className="tabular selector-tier-price">₹{tier.price}</span>
-                          <span className="selector-tier-per">per pass</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Quantity Stepper */}
-                <div className="selector-qty-row">
-                  <div>
-                    <div className="display" style={{ fontSize: 14.5, fontWeight: 600 }}>
-                      Number of passes
-                    </div>
-                    <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                      {quantity >= squadMinQty
-                        ? `Squad ${squadDiscountPct}% discount applied`
-                        : `Add ${squadMinQty - quantity} more for ${squadDiscountPct}% squad rate`}
-                    </div>
-                  </div>
-
-                  <div className="selector-stepper">
-                    <button
-                      type="button"
-                      className="stepper-btn"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      disabled={quantity <= 1}
-                      aria-label="Decrease pass quantity"
-                    >
-                      −
+                      <CaretRight
+                        size={16}
+                        weight="bold"
+                        className="ed-spec-chevron"
+                        aria-hidden="true"
+                      />
                     </button>
-                    <span className="stepper-val tabular" aria-live="polite">
-                      {quantity}
-                    </span>
-                    <button
-                      type="button"
-                      className="stepper-btn"
-                      onClick={() => setQuantity((q) => Math.min(10, q + 1))}
-                      disabled={quantity >= 10}
-                      aria-label="Increase pass quantity"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                {/* Total & Primary CTA */}
-                <div className="selector-total-box">
-                  <div className="selector-total-row">
-                    <span className="muted" style={{ fontSize: 13 }}>
-                      {selectedTier.name} × {quantity}
-                    </span>
-                    <span className="tabular" style={{ fontSize: 13.5, color: "#FFFFFF" }}>
-                      ₹{rawSubtotal}
-                    </span>
-                  </div>
-                  {squadDiscount > 0 && (
-                    <div className="selector-total-row">
-                      <span style={{ fontSize: 12.5, color: "var(--mint)" }}>
-                        Squad discount ({squadDiscountPct}%)
-                      </span>
-                      <span className="tabular" style={{ fontSize: 13, color: "var(--mint)" }}>
-                        −₹{squadDiscount}
-                      </span>
-                    </div>
                   )}
-                  <div className="selector-grand-row">
-                    <span className="display" style={{ fontSize: 15, fontWeight: 700 }}>
-                      Subtotal
-                    </span>
-                    <span className="tabular" style={{ fontSize: 20, fontWeight: 800, color: "var(--mint)" }}>
-                      ₹{finalSubtotal}
-                    </span>
-                  </div>
                 </div>
-
-                <Link
-                  href={checkoutHref}
-                  className="mint-button chamfer-button selector-checkout-cta"
-                >
-                  <span>Proceed to Checkout · ₹{finalSubtotal}</span>
-                  <Lightning size={16} weight="fill" />
-                </Link>
-
-                <p className="selector-guarantee tabular">
-                  UPI · GPay · PhonePe · Paytm · Instant offline QR
-                </p>
-              </div>
-            </aside>
-          </div>
-
-          {/* More from district */}
-          {relatedEvents.length > 0 && (
-            <div style={{ marginTop: 56 }}>
-              <EventCardGrid
-                events={relatedEvents}
-                title={`More events around ${event.district}`}
-              />
+              </aside>
             </div>
-          )}
-        </div>
-      </section>
 
-      {/* ================= MOBILE STICKY BOTTOM ACTION DOCK ================= */}
-      <aside className="mobile-bottom-action-dock" aria-label="Book pass dock">
-        <div className="dock-left-meta">
-          <div className="dock-price-row">
-            <span className="dock-price-label tabular">{selectedTier.name.toUpperCase()} × {quantity}</span>
-            <span className="dock-price-value tabular">₹{finalSubtotal}</span>
+            {/* Related Events */}
+            {relatedEvents.length > 0 && (
+              <div className="ed-related-wrap">
+                <EventCardGrid
+                  events={relatedEvents}
+                  title={`More events around ${event.district}`}
+                />
+              </div>
+            )}
           </div>
-          <div className="dock-availability-pill tabular">
-            <span className="dock-pulse-indicator" aria-hidden="true" />
-            <span className="dock-tier-title">{selectedTier.seats}</span>
-          </div>
-        </div>
+        </section>
 
-        <Link
-          href={checkoutHref}
-          className="dock-book-cta-btn touch-target"
-          aria-label={`Proceed to checkout for ${event.title}`}
+        {/* ================= MOBILE DETACHED FLOATING FROSTED-GLASS BOOKING PILL ================= */}
+        <aside
+          className="ed-mobile-dock-wrap"
+          aria-label="Book event passes"
         >
-          <span>Book now</span>
-          <Lightning size={16} weight="fill" />
-        </Link>
-      </aside>
-
-      {nocModalOpen && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 300,
-            background: "rgba(4, 7, 13, 0.78)",
-            backdropFilter: "blur(8px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setNocModalOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="SDO and Police NOC verification"
-            style={{
-              position: "relative",
-              width: "100%",
-              maxWidth: 440,
-              padding: 24,
-              background: "var(--surface-l2)",
-              border: "1px solid rgba(0, 255, 163, 0.28)",
-              clipPath: "var(--chamfer)",
-            }}
-          >
+          <div className="pass-float-dock ed-mobile-dock-pill">
             <button
               type="button"
-              onClick={() => setNocModalOpen(false)}
-              aria-label="Close clearance dialog"
-              style={{
-                position: "absolute",
-                top: 12,
-                right: 12,
-                width: 44,
-                height: 44,
-                display: "grid",
-                placeItems: "center",
-                borderRadius: 8,
-                background: "rgba(9, 13, 22, 0.65)",
-                border: "1px solid rgba(255, 255, 255, 0.12)",
-              }}
+              onClick={() => setActiveModal("mobile-sheet")}
+              className="ed-mobile-dock-summary"
+              aria-label="Change ticket tier or quantity"
             >
-              <X size={16} weight="bold" />
+              <div className="ed-mobile-dock-tier">
+                <span className="tabular">
+                  {selectedTier.name} × {clampedQty}
+                </span>
+                <CaretDown size={13} weight="bold" aria-hidden="true" />
+              </div>
+              <div className="ed-mobile-dock-price-row">
+                <span className="ed-mobile-dock-price tabular">
+                  ₹{finalSubtotal}
+                </span>
+                {selectedTier.passesLeft <= 40 && (
+                  <span className="ed-mobile-dock-urgency tabular">
+                    · {selectedTier.passesLeft} left
+                  </span>
+                )}
+              </div>
             </button>
 
-            <div className="eyebrow" style={{ marginBottom: 8 }}>
-              Clearance verified · {event.district}
-            </div>
-            <h2 className="display" style={{ fontSize: 20, fontWeight: 700, margin: "0 0 10px" }}>
-              SDO &amp; Local Police NOC
-            </h2>
-            <p className="muted" style={{ fontSize: 13.5, lineHeight: 1.6, marginBottom: 16 }}>
-              The organizer for <strong>{event.title}</strong> has filed venue capacity, fire exit, and sound compliance records with the district administration for{" "}
-              <strong>{event.venue}</strong>.
-            </p>
-            <div
-              className="tabular"
-              style={{
-                display: "grid",
-                gap: 8,
-                padding: 14,
-                borderRadius: 8,
-                background: "rgba(9, 13, 22, 0.72)",
-                border: "1px solid rgba(255, 255, 255, 0.08)",
-                fontSize: 12,
-                color: "var(--secondary)",
-              }}
+            <Button
+              variant="default"
+              size="xl"
+              className="shrink-0"
+              render={<Link href={checkoutHref} />}
             >
-              <div>STATUS · APPROVED FOR ENTRY</div>
-              <div>GATE PROTOCOL · OFFLINE ED25519 TOTP</div>
-              <div>VENUE · {event.venue.toUpperCase()}</div>
+              <span>Book · ₹{finalSubtotal}</span>
+              <Lightning size={15} weight="fill" aria-hidden="true" />
+            </Button>
+          </div>
+        </aside>
+
+        {/* ================= MODALS ================= */}
+        <DetailDialog
+          open={activeModal === "mobile-sheet"}
+          title="Select passes"
+          eyebrow={`${event.title} · ${event.dateLabel}`}
+          onClose={() => setActiveModal(null)}
+          maxWidth={480}
+        >
+          <div style={{ display: "grid", gap: 14 }}>
+            {renderTierOptions()}
+            {renderQuantityStepper()}
+            {renderTotalsAndCheckout()}
+          </div>
+        </DetailDialog>
+
+        <DetailDialog
+          open={activeModal === "noc"}
+          title="SDO & Local Police NOC"
+          eyebrow={`Clearance verified · ${event.district}`}
+          onClose={() => setActiveModal(null)}
+          maxWidth={440}
+        >
+          <p className="ed-modal-copy">
+            The organizer for <strong>{event.title}</strong> has filed venue
+            capacity, fire exit, and sound compliance records with the district
+            administration for <strong>{event.venue}</strong>.
+          </p>
+          <div className="ed-clearance-box tabular">
+            <div>STATUS · APPROVED FOR ENTRY</div>
+            <div>GATE CHECK · DYNAMIC 15S OFFLINE PASS</div>
+            <div>VENUE · {event.venue.toUpperCase()}</div>
+          </div>
+        </DetailDialog>
+
+        <DetailDialog
+          open={activeModal === "schedule"}
+          title="Schedule & timeline"
+          eyebrow={event.dateLabel}
+          onClose={() => setActiveModal(null)}
+          maxWidth={460}
+        >
+          <div className="ed-schedule-list">
+            {scheduleSteps.map((step) => (
+              <div key={step.label} className="ed-schedule-step">
+                <div className="ed-schedule-time tabular">{step.time}</div>
+                <div>
+                  <div className="ed-schedule-label display">{step.label}</div>
+                  <div className="ed-schedule-detail">{step.detail}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DetailDialog>
+
+        <DetailDialog
+          open={activeModal === "mticket"}
+          title="How your M-Ticket works"
+          eyebrow="Fast-track gate entry"
+          onClose={() => setActiveModal(null)}
+          maxWidth={460}
+        >
+          <div className="ed-schedule-list">
+            <div className="ed-schedule-step">
+              <div className="ed-schedule-time tabular">01</div>
+              <div>
+                <div className="ed-schedule-label display">
+                  Instant Pass Vault
+                </div>
+                <div className="ed-schedule-detail">
+                  Passes appear inside your Tick8&apos;s Pass Vault immediately
+                  after UPI payment.
+                </div>
+              </div>
+            </div>
+            <div className="ed-schedule-step">
+              <div className="ed-schedule-time tabular">02</div>
+              <div>
+                <div className="ed-schedule-label display">
+                  Works without internet
+                </div>
+                <div className="ed-schedule-detail">
+                  Open the pass once before leaving home. It scans at the gate
+                  even in zero-network zones.
+                </div>
+              </div>
+            </div>
+            <div className="ed-schedule-step">
+              <div className="ed-schedule-time tabular">03</div>
+              <div>
+                <div className="ed-schedule-label display">
+                  Anti-fraud QR rotation
+                </div>
+                <div className="ed-schedule-detail">
+                  Codes refresh every 15 seconds so screenshots cannot be reused.
+                  Transfer passes safely inside the app.
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-
-      <style>{`
-        .event-detail-root {
-          width: 100%;
-          overflow-x: clip;
-        }
-
-        .desktop-top-bar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          margin-bottom: 18px;
-        }
-
-        .event-breadcrumb {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 13px;
-          color: var(--muted);
-          min-width: 0;
-        }
-
-        .breadcrumb-link {
-          color: var(--muted);
-          transition: color 150ms ease;
-          white-space: nowrap;
-        }
-
-        .breadcrumb-link:hover {
-          color: var(--mint);
-        }
-
-        .breadcrumb-current {
-          color: var(--ink);
-          font-weight: 500;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-
-        .share-event-btn {
-          min-height: 38px;
-          padding: 0 14px;
-          border-radius: 8px;
-          background: rgba(18, 26, 43, 0.7);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          color: var(--ink);
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 13px;
-          font-weight: 500;
-          flex-shrink: 0;
-        }
-
-        .share-event-btn:hover {
-          border-color: rgba(255, 255, 255, 0.28);
-        }
-
-        /* BookMyShow + District Split Hero Card */
-        .detail-hero-card {
-          display: grid;
-          grid-template-columns: 1.25fr 0.95fr;
-          gap: 28px;
-          background: rgba(14, 22, 36, 0.85);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
-          border-radius: 14px 0 14px 14px;
-          padding: 20px;
-          align-items: stretch;
-        }
-
-        .detail-poster-frame {
-          position: relative;
-          width: 100%;
-          min-height: 340px;
-          aspect-ratio: 16 / 10;
-          border-radius: 10px;
-          overflow: hidden;
-          background: #0D1424;
-        }
-
-        .detail-poster-vignette {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(180deg, rgba(9, 13, 22, 0.25) 0%, rgba(9, 13, 22, 0) 45%, rgba(9, 13, 22, 0.45) 100%);
-        }
-
-        .detail-poster-badges {
-          position: absolute;
-          top: 14px;
-          left: 14px;
-          z-index: 2;
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-        }
-
-        .detail-category-badge {
-          padding: 4px 10px;
-          border-radius: 6px;
-          background: rgba(9, 13, 22, 0.88);
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          color: #FFFFFF;
-          font-size: 11px;
-          font-weight: 600;
-          backdrop-filter: blur(8px);
-        }
-
-        .detail-offer-badge {
-          padding: 4px 10px;
-          border-radius: 6px;
-          background: rgba(0, 255, 163, 0.16);
-          border: 1px solid rgba(0, 255, 163, 0.45);
-          color: var(--mint);
-          font-size: 11px;
-          font-weight: 700;
-          backdrop-filter: blur(8px);
-        }
-
-        .detail-summary-panel {
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          padding: 8px 6px;
-        }
-
-        .detail-hero-title {
-          font-size: clamp(1.9rem, 3.2vw, 2.75rem);
-          font-weight: 800;
-          line-height: 1.08;
-          letter-spacing: -0.03em;
-          color: #FFFFFF;
-          margin: 0 0 20px;
-        }
-
-        .detail-meta-list {
-          display: grid;
-          gap: 14px;
-          margin-bottom: 24px;
-        }
-
-        .detail-meta-row {
-          display: flex;
-          align-items: flex-start;
-          gap: 12px;
-        }
-
-        .detail-meta-primary {
-          font-size: 14px;
-          font-weight: 600;
-          color: var(--ink);
-        }
-
-        .detail-meta-sub {
-          font-size: 12px;
-          color: var(--muted);
-          margin-top: 2px;
-        }
-
-        .detail-hero-cta-box {
-          margin-top: auto;
-          padding-top: 18px;
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-        }
-
-        .detail-price-eyebrow {
-          font-size: 10px;
-          font-weight: 600;
-          letter-spacing: 0.08em;
-          color: var(--muted);
-        }
-
-        .detail-hero-price {
-          font-size: 24px;
-          font-weight: 800;
-          color: var(--mint);
-        }
-
-        .detail-hero-onwards {
-          font-size: 12px;
-          font-weight: 500;
-          color: var(--muted);
-        }
-
-        .detail-book-now-btn {
-          min-height: 48px;
-          padding: 0 24px;
-          font-size: 14px;
-          font-weight: 700;
-        }
-
-        /* 2-Column Body + Sticky Ticket Selector */
-        .detail-body-grid {
-          display: grid;
-          grid-template-columns: 1.15fr 0.85fr;
-          gap: 32px;
-          margin-top: 32px;
-          align-items: start;
-        }
-
-        .detail-info-col {
-          display: grid;
-          gap: 24px;
-        }
-
-        .detail-card-block {
-          padding: 22px 24px;
-        }
-
-        .detail-section-block {
-          display: grid;
-          gap: 14px;
-        }
-
-        .detail-block-header {
-          display: flex;
-          align-items: baseline;
-          justify-content: space-between;
-          gap: 12px;
-        }
-
-        .detail-block-heading {
-          font-size: 20px;
-          font-weight: 700;
-          color: #FFFFFF;
-          margin: 0;
-          letter-spacing: -0.02em;
-        }
-
-        .detail-about-copy {
-          margin-top: 10px;
-          color: var(--secondary);
-          font-size: 14.5px;
-          line-height: 1.65;
-        }
-
-        .detail-highlights-row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-top: 16px;
-        }
-
-        .highlight-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 6px 12px;
-          border-radius: 6px;
-          background: rgba(9, 13, 22, 0.6);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          font-size: 12px;
-          color: var(--ink);
-        }
-
-        .lineup-grid {
-          display: grid;
-          gap: 10px;
-        }
-
-        .lineup-card {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 14px 18px;
-          min-height: 58px;
-          transition: border-color 150ms ease, transform 150ms ease;
-        }
-
-        .lineup-card:hover {
-          border-color: rgba(0, 255, 163, 0.4);
-          transform: translateX(2px);
-        }
-
-        .lineup-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .lineup-avatar {
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          background: rgba(0, 255, 163, 0.12);
-          border: 1px solid rgba(0, 255, 163, 0.35);
-          color: var(--mint);
-          display: grid;
-          place-items: center;
-          font-size: 12px;
-          font-weight: 700;
-          flex-shrink: 0;
-        }
-
-        .venue-maps-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          font-size: 12.5px;
-          font-weight: 600;
-          color: var(--mint);
-        }
-
-        .guidelines-list {
-          padding-left: 18px;
-          display: grid;
-          gap: 8px;
-          font-size: 13px;
-          color: var(--muted);
-          line-height: 1.55;
-        }
-
-        /* Sticky Ticket Selector */
-        .ticket-selector-aside {
-          position: sticky;
-          top: 128px;
-        }
-
-        .ticket-selector-card {
-          background: rgba(14, 22, 36, 0.92);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-          border-radius: 12px 0 12px 12px;
-          padding: 22px;
-          display: grid;
-          gap: 16px;
-        }
-
-        .selector-head {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 12px;
-        }
-
-        .selector-live-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          padding: 4px 8px;
-          border-radius: 4px;
-          background: rgba(0, 255, 163, 0.12);
-          border: 1px solid rgba(0, 255, 163, 0.35);
-          color: var(--mint);
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.06em;
-        }
-
-        .selector-tiers-list {
-          display: grid;
-          gap: 10px;
-        }
-
-        .selector-tier-btn {
-          width: 100%;
-          text-align: left;
-          padding: 14px 16px;
-          border-radius: 10px;
-          background: rgba(9, 13, 22, 0.55);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          white-space: normal;
-          transition: border-color 150ms ease, background 150ms ease;
-        }
-
-        .selector-tier-btn:hover {
-          border-color: rgba(255, 255, 255, 0.24);
-        }
-
-        .selector-tier-active {
-          border-color: rgba(0, 255, 163, 0.65) !important;
-          background: rgba(0, 255, 163, 0.09) !important;
-        }
-
-        .selector-tier-info {
-          min-width: 0;
-        }
-
-        .selector-tier-name-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-
-        .selector-best-tag {
-          font-size: 9.5px;
-          font-weight: 700;
-          padding: 2px 6px;
-          border-radius: 4px;
-          background: rgba(255, 184, 0, 0.14);
-          color: var(--amber);
-          letter-spacing: 0.05em;
-        }
-
-        .selector-tier-note {
-          font-size: 12px;
-          color: var(--muted);
-          margin-top: 3px;
-        }
-
-        .selector-tier-seats {
-          font-size: 11px;
-          color: var(--amber);
-          margin-top: 4px;
-          font-weight: 500;
-        }
-
-        .selector-tier-price-col {
-          text-align: right;
-          flex-shrink: 0;
-        }
-
-        .selector-tier-price {
-          display: block;
-          font-size: 18px;
-          font-weight: 800;
-          color: var(--mint);
-        }
-
-        .selector-tier-per {
-          font-size: 10.5px;
-          color: var(--muted);
-        }
-
-        .selector-qty-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 12px 14px;
-          border-radius: 10px;
-          background: rgba(9, 13, 22, 0.5);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .selector-stepper {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .stepper-btn {
-          width: 36px;
-          height: 36px;
-          border-radius: 8px;
-          background: rgba(18, 26, 43, 0.9);
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          color: #FFFFFF;
-          font-size: 18px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .stepper-val {
-          min-width: 24px;
-          text-align: center;
-          font-size: 15px;
-          font-weight: 700;
-          color: #FFFFFF;
-        }
-
-        .selector-total-box {
-          display: grid;
-          gap: 6px;
-          padding-top: 12px;
-          border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .selector-total-row,
-        .selector-grand-row {
-          display: flex;
-          align-items: baseline;
-          justify-content: space-between;
-        }
-
-        .selector-grand-row {
-          padding-top: 6px;
-          margin-top: 2px;
-          border-top: 1px dashed rgba(255, 255, 255, 0.12);
-        }
-
-        .selector-checkout-cta {
-          width: 100%;
-          min-height: 48px;
-          font-size: 14px;
-          font-weight: 700;
-        }
-
-        .selector-guarantee {
-          text-align: center;
-          font-size: 10.5px;
-          color: var(--muted);
-          letter-spacing: 0.04em;
-        }
-
-        /* Mobile Hero Artwork */
-        .mobile-hero-artwork {
-          width: 100%;
-          position: relative;
-        }
-
-        .mobile-artwork-image-wrap {
-          position: relative;
-          width: 100%;
-          height: 300px;
-          overflow: hidden;
-        }
-
-        .mobile-artwork-scrim {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(180deg, rgba(9, 13, 22, 0.2) 0%, rgba(9, 13, 22, 0.45) 42%, #090D16 100%);
-          z-index: 1;
-        }
-
-        .mobile-back-floating-btn,
-        .mobile-share-floating-btn {
-          width: 44px;
-          height: 44px;
-          border-radius: 50%;
-          background: rgba(9, 13, 22, 0.8);
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          backdrop-filter: blur(12px);
-          color: #FFFFFF;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          touch-action: manipulation;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
-        }
-
-        .mobile-back-floating-btn {
-          position: absolute;
-          top: 14px;
-          left: 14px;
-          z-index: 10;
-        }
-
-        .mobile-hero-top-right {
-          position: absolute;
-          top: 14px;
-          right: 14px;
-          z-index: 10;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .mobile-badge-accent {
-          display: inline-block;
-          padding: 5px 10px;
-          border-radius: 4px;
-          background: rgba(9, 13, 22, 0.85);
-          border: 1px solid rgba(0, 255, 163, 0.4);
-          color: #00FFA3;
-          font-family: var(--font-mono, monospace);
-          font-size: 10.5px;
-          font-weight: 700;
-          letter-spacing: 0.06em;
-          backdrop-filter: blur(8px);
-        }
-
-        .mobile-hero-overlay-text {
-          position: absolute;
-          bottom: 12px;
-          left: 16px;
-          right: 16px;
-          z-index: 2;
-        }
-
-        .mobile-hero-title {
-          font-size: clamp(1.75rem, 6.2vw, 2.4rem);
-          font-weight: 800;
-          color: #FFFFFF;
-          line-height: 1.05;
-          letter-spacing: -0.04em;
-          margin: 0 0 8px;
-          text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
-        }
-
-        .mobile-hero-meta-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-          font-size: 12px;
-          color: #CBD5E1;
-        }
-
-        .mobile-meta-item {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          font-weight: 600;
-        }
-
-        .mobile-meta-dot {
-          width: 3px;
-          height: 3px;
-          border-radius: 50%;
-          background: #8B9BB4;
-        }
-
-        /* Mobile Sticky Bottom Dock */
-        .mobile-bottom-action-dock {
-          display: none;
-        }
-
-        @media (max-width: 900px) {
-          .detail-body-grid {
-            grid-template-columns: 1fr;
-            gap: 24px;
+        </DetailDialog>
+
+        <DetailDialog
+          open={activeModal === "facilities"}
+          title="Facilities & entry setup"
+          eyebrow={event.venue}
+          onClose={() => setActiveModal(null)}
+          maxWidth={480}
+        >
+          <div className="ed-hairline-list">
+            {facilities.map((facility) => (
+              <div key={facility.id} className="ed-hairline-item">
+                <span className="pass-icon-tile" aria-hidden="true">
+                  <Check size={16} weight="bold" />
+                </span>
+                <div>
+                  <div className="ed-hairline-title">{facility.title}</div>
+                  {facility.note && (
+                    <div className="ed-hairline-note">{facility.note}</div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </DetailDialog>
+
+        <DetailDialog
+          open={activeModal === "rules" || activeModal === "terms"}
+          title={
+            activeModal === "terms"
+              ? "Terms & gate entry rules"
+              : "Things to know"
           }
-          .ticket-selector-aside {
-            position: static;
-          }
-        }
+          eyebrow={event.title}
+          onClose={() => setActiveModal(null)}
+          maxWidth={500}
+        >
+          <ul className="ed-rules-list" style={{ marginBottom: 14 }}>
+            {gateRules.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+            <li>
+              Selected passes are locked for 15 minutes during checkout. Unpaid
+              holds release automatically.
+            </li>
+            <li>
+              Platform fees and applicable GST are shown transparently before
+              you confirm UPI payment.
+            </li>
+          </ul>
+          {activeModal === "terms" && event.termsAndConditions?.trim() && (
+            <div className="mt-4 border-t border-white/10 pt-3 text-xs leading-relaxed text-[#CBD5E1] whitespace-pre-line">
+              {event.termsAndConditions}
+            </div>
+          )}
+        </DetailDialog>
 
-        @media (max-width: 768px) {
-          .event-main-section {
-            padding-top: 12px !important;
-            padding-bottom: 96px !important;
-          }
+        <DetailDialog
+          open={activeModal === "lineup"}
+          title="Full lineup"
+          eyebrow={`${event.performers.length} performing acts`}
+          onClose={() => setActiveModal(null)}
+          maxWidth={520}
+        >
+          <div style={{ display: "grid", gap: 10 }}>
+            {event.performers.map((performer, idx) => {
+              const artistSlug = resolveArtistSlug(performer);
+              const artistData = artistByName(performer);
+              return (
+                <Link
+                  key={performer}
+                  href={`/artists/${artistSlug}`}
+                  className="ed-artist-row"
+                >
+                  <div className="ed-artist-info">
+                    <div className="ed-artist-name display">{performer}</div>
+                    <div className="ed-artist-role">
+                      {artistData?.roleTitle ??
+                        (idx === 0 ? "Headliner" : "Live performer")}
+                      {artistData?.setDuration
+                        ? ` · ${artistData.setDuration}`
+                        : ""}
+                    </div>
+                  </div>
+                  <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
+                </Link>
+              );
+            })}
+          </div>
+        </DetailDialog>
 
-          .mobile-bottom-action-dock {
-            display: flex !important;
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            z-index: 95;
-            background: rgba(9, 13, 22, 0.96);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
-            padding: 10px 16px max(14px, env(safe-area-inset-bottom, 0px));
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.7);
-          }
+        <DetailDialog
+          open={activeModal === "faq"}
+          title="Frequently asked questions"
+          eyebrow={event.title}
+          onClose={() => setActiveModal(null)}
+          maxWidth={540}
+        >
+          <div className="ed-faq-list">
+            {faqs.map((faq) => {
+              const isOpen = openFaqId === faq.id;
+              return (
+                <div
+                  key={faq.id}
+                  className="t-acc ed-faq-item"
+                  data-open={isOpen ? "true" : "false"}
+                >
+                  <button
+                    type="button"
+                    className="t-acc-head ed-faq-head"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                  >
+                    <span>{faq.question}</span>
+                    <span className="t-acc-chevron" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path
+                          d="M4 6.5L8 10.5L12 6.5"
+                          stroke="currentColor"
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </span>
+                  </button>
+                  <div className="t-acc-panel">
+                    <div className="t-acc-panel-inner">
+                      <p className="ed-faq-answer">{faq.answer}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </DetailDialog>
 
-          .dock-left-meta {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            min-width: 0;
-          }
+        {/* Multi-Image Gallery & Poster Lightbox Modal */}
+        {activeLightboxImage && (
+          <div
+            className="ed-lightbox-backdrop"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLightboxIndex(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${event.title} gallery photo`}
+              className="ed-lightbox-shell"
+            >
+              <div className="ed-lightbox-top">
+                <div>
+                  <span className="display ed-lightbox-title">
+                    {event.title}
+                  </span>
+                  {galleryImages.length > 1 && lightboxIndex !== null && (
+                    <span className="ed-lightbox-counter tabular">
+                      {lightboxIndex + 1} / {galleryImages.length}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(null)}
+                  className="ed-modal-close"
+                  aria-label="Close photo viewer"
+                >
+                  <X size={18} weight="bold" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="ed-lightbox-frame">
+                <Image
+                  src={activeLightboxImage.src}
+                  alt={activeLightboxImage.alt}
+                  fill
+                  sizes="90vw"
+                  style={{ objectFit: "contain" }}
+                />
 
-          .dock-price-row {
-            display: flex;
-            align-items: baseline;
-            gap: 6px;
-          }
-
-          .dock-price-label {
-            font-family: var(--font-mono, monospace);
-            font-size: 9.5px;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            color: #8B9BB4;
-          }
-
-          .dock-price-value {
-            color: var(--mint, #00FFA3);
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-          }
-
-          .dock-availability-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 11px;
-            color: #FFB800;
-            font-weight: 500;
-          }
-
-          .dock-pulse-indicator {
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: #FFB800;
-          }
-
-          .dock-tier-title {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
-
-          .dock-book-cta-btn {
-            min-height: 46px;
-            padding: 0 22px;
-            background: var(--mint, #00FFA3);
-            color: #090D16;
-            font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-            font-size: 13.5px;
-            font-weight: 700;
-            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            flex-shrink: 0;
-            touch-action: manipulation;
-          }
-        }
-      `}</style>
-    </div>
+                {galleryImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="ed-lightbox-nav ed-lightbox-nav--prev"
+                      aria-label="Previous photo"
+                      onClick={() =>
+                        setLightboxIndex((prev) =>
+                          prev === null
+                            ? 0
+                            : (prev - 1 + galleryImages.length) %
+                              galleryImages.length,
+                        )
+                      }
+                    >
+                      <CaretLeft size={20} weight="bold" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ed-lightbox-nav ed-lightbox-nav--next"
+                      aria-label="Next photo"
+                      onClick={() =>
+                        setLightboxIndex((prev) =>
+                          prev === null
+                            ? 0
+                            : (prev + 1) % galleryImages.length,
+                        )
+                      }
+                    >
+                      <CaretRight size={20} weight="bold" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </Tick8sSkeleton>
   );
 }

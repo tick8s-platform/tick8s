@@ -1,5 +1,5 @@
 {
-  "name": "tick8's — Hyperlocal Event Passes",
+  "name": "tick8's: Hyperlocal Event Passes",
   "short_name": "tick8's",
   "description": "Find the next loud thing in Sasaram, Rohtas, and beyond. Offline gate passes that work at 0 kbps.",
   "start_url": "/",
@@ -28,7 +28,7 @@
     {
       "name": "My Passes",
       "short_name": "Passes",
-      "url": "/tickets",
+      "url": "/profile?tab=orders",
       "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
     },
     {

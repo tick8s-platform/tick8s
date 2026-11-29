@@ -1,0 +1,334 @@
+/* Scoped styles for the /host hero section (Dark backdrop with light-mode device screens) */
+
+.host-hero-root {
+  --host-bg: #090d16;
+  --host-ink: #f0f4f8;
+  --host-muted: #94a3b8;
+  --host-brand-accent: #00ffa3;
+  --host-flow: #0a8a5c;
+  --host-hot: #00ffa3;
+  --host-browser-bg: #111824;
+  --host-browser-viewport-bg: #eef2f6;
+  --host-browser-chrome: #18202c;
+  --host-browser-border: rgba(255, 255, 255, 0.13);
+  --host-browser-url-bg: #0f1520;
+  --host-browser-url-border: rgba(255, 255, 255, 0.09);
+  --host-browser-icon: #8b9bb4;
+  --host-browser-shadow:
+    0 32px 80px -18px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  --host-phone-shadow: drop-shadow(0 28px 48px rgba(0, 0, 0, 0.7));
+
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  background: var(--host-bg);
+  color: var(--host-ink);
+  padding: 56px 24px 72px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Halftone Flow WebGL Background Pattern (customized to Tick8's Void + Cyber Emerald + Mint) */
+.host-halftone-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.host-halftone-host,
+.host-halftone-canvas,
+.host-halftone-fallback,
+.host-halftone-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.host-halftone-fallback {
+  background:
+    radial-gradient(
+      70% 60% at 30% 25%,
+      color-mix(in oklab, var(--host-flow) 42%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 50% at 75% 70%,
+      color-mix(in oklab, var(--host-hot) 22%, transparent),
+      transparent 70%
+    );
+}
+
+.host-halftone-scrim {
+  background:
+    linear-gradient(to bottom, var(--host-bg) 0%, transparent 10%, transparent 76%, var(--host-bg) 100%),
+    radial-gradient(
+      64% 38% at 50% 22%,
+      rgba(9, 13, 22, 0.84) 0%,
+      rgba(9, 13, 22, 0.44) 55%,
+      transparent 100%
+    );
+}
+
+.host-hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* Editorial Hero Copy */
+.host-hero-copy {
+  max-width: 820px;
+  margin: 0 auto;
+  text-align: center;
+  animation: hostFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.host-hero-h1 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.15rem, 4.7vw, 3.85rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--host-ink);
+  text-wrap: balance;
+}
+
+.host-hero-brand-accent {
+  color: var(--host-brand-accent);
+}
+
+.host-hero-subtitle {
+  margin-top: 18px;
+}
+
+.host-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+/* Hardware Showcase Stage */
+.host-stage-wrap {
+  position: relative;
+  max-width: 1020px;
+  margin: 56px auto 0;
+  padding-bottom: 32px;
+  animation: hostFadeUp 480ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+/* Web Browser Mockup */
+.host-browser-frame {
+  position: relative;
+  z-index: 1;
+  width: 94%;
+  margin: 0 auto 0 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--host-browser-bg);
+  border: 1px solid var(--host-browser-border);
+  box-shadow: var(--host-browser-shadow);
+}
+
+.host-browser-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 14px;
+  background: var(--host-browser-chrome);
+  border-bottom: 1px solid var(--host-browser-border);
+}
+
+.host-browser-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.host-traffic-lights {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.host-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+}
+
+.host-dot--red {
+  background: #ff5f57;
+}
+
+.host-dot--yellow {
+  background: #febc2e;
+}
+
+.host-dot--green {
+  background: #28c840;
+}
+
+.host-browser-nav-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--host-browser-icon);
+}
+
+.host-browser-url {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 340px;
+  width: 100%;
+  height: 26px;
+  margin: 0 auto;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--host-browser-url-bg);
+  border: 1px solid var(--host-browser-url-border);
+  color: var(--host-muted);
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 11.5px;
+}
+
+.host-browser-url-center {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 auto;
+}
+
+.host-browser-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--host-browser-icon);
+}
+
+.host-browser-viewport {
+  position: relative;
+  width: 100%;
+  background: var(--host-browser-viewport-bg);
+}
+
+.host-browser-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Mobile Scanner Mockup Overlay */
+.host-phone-overlay {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: clamp(150px, 22.5%, 240px);
+  filter: var(--host-phone-shadow);
+  pointer-events: none;
+  animation: hostPhoneFloat 580ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+.host-phone-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@keyframes hostFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hostPhoneFloat {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 900px) {
+  .host-hero-root {
+    padding: 40px 20px 92px;
+  }
+  .host-browser-frame {
+    width: 96%;
+  }
+  .host-phone-overlay {
+    width: 24%;
+    right: 0;
+    bottom: -6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .host-hero-root {
+    padding: 28px 16px 84px;
+  }
+  .host-hero-actions {
+    flex-direction: column;
+    width: 100%;
+    max-width: 340px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .host-hero-btn {
+    width: 100%;
+  }
+  .host-stage-wrap {
+    margin-top: 36px;
+    padding-bottom: 24px;
+  }
+  .host-browser-frame {
+    width: 100%;
+    border-radius: 10px;
+  }
+  .host-browser-bar {
+    height: 32px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .host-browser-nav-icons,
+  .host-browser-right {
+    display: none;
+  }
+  .host-browser-url {
+    height: 22px;
+    font-size: 10.5px;
+    max-width: 200px;
+  }
+  .host-phone-overlay {
+    width: 31%;
+    right: -4px;
+    bottom: -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host-hero-copy,
+  .host-stage-wrap,
+  .host-phone-overlay {
+    animation: none;
+  }
+}

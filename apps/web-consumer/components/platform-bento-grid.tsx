@@ -176,7 +176,6 @@ function SplitLedger({ on, layout }: { on: boolean; layout: Layout }) {
           sidebar={
             <nav className="tb-side" aria-label="Organizer sidebar">
               <div className="tb-brand-pill">
-                <span className="tb-brand-dot" aria-hidden="true" />
                 <span>tick8&apos;s OS</span>
               </div>
               {[58, 72, 48, 64].map((w, i) => (
@@ -206,10 +205,10 @@ function SplitLedger({ on, layout }: { on: boolean; layout: Layout }) {
         <div className="tb-satellite" data-on={on || undefined}>
           <div className="tb-sat-top">
             <span>Host share</span>
-            <span style={{ color: "var(--accent)", fontWeight: 700 }}>97.5%</span>
+            <span style={{ color: "var(--accent)", fontWeight: 700 }}>93.5%</span>
           </div>
-          <div className="tb-sat-val">+₹973.05</div>
-          <div className="tb-sat-sub">2.5% fee · instant</div>
+          <div className="tb-sat-val">+₹933.13</div>
+          <div className="tb-sat-sub">6–7% fee · instant</div>
         </div>
       )}
     </>
@@ -243,12 +242,12 @@ function PayoutHeroTile() {
         </div>
       }
     >
-      Ticket revenue routes straight to organizers at checkout—never locked for weeks.
+      Ticket revenue routes straight to organizers at checkout, never locked for weeks.
     </Tile>
   );
 }
 
-/* ---------------- Tile 2 (1x1 Stat): 2.5% Commission ---------------- */
+/* ---------------- Tile 2 (1x1 Stat): 6–7% Commission ---------------- */
 
 function CommissionStatTile() {
   const reduced = useReducedMotion();
@@ -263,13 +262,13 @@ function CommissionStatTile() {
         </span>
         <span className="tb-stat-number">
           <Count
-            value={seen || reduced ? 2.5 : 15}
+            value={seen || reduced ? 6.5 : 15}
             format={(n) => `${n.toFixed(1)}%`}
             duration={1200}
           />
         </span>
         <span className="tb-stat-label">
-          flat micro-commission, down from 15% aggregator markups.
+          transparent commission, down from 15% aggregator markups.
         </span>
       </div>
     </Tile>
@@ -452,7 +451,7 @@ function TotpPassTile() {
         </div>
       }
     >
-      Ed25519 signatures refresh locally in IndexedDB—screenshots fail at the gate.
+      Ed25519 signatures refresh locally in IndexedDB. Screenshots fail at the gate.
     </Tile>
   );
 }
@@ -508,8 +507,7 @@ function DistrictsCollectionTile() {
                   >
                     {row.map((item) => (
                       <span key={item} className="tb-chip">
-                        <span className="tb-chip__dot" aria-hidden="true" />
-                        <span>{item}</span>
+                        {item}
                       </span>
                     ))}
                   </div>
@@ -534,9 +532,6 @@ export function PlatformBentoGrid() {
     >
       <div className="page-frame">
         <div style={{ marginBottom: 20 }}>
-          <div className="eyebrow" style={{ marginBottom: 4 }}>
-            Built for regional gates
-          </div>
           <h2
             className="display"
             style={{

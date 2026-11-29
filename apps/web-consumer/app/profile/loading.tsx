@@ -6,7 +6,7 @@ export default function ProfileLoading() {
       className="page-top section"
       style={{ paddingTop: 24, paddingBottom: 72 }}
     >
-      <div className="page-frame" style={{ maxWidth: 960 }}>
+      <div className="page-frame" style={{ maxWidth: 1140 }}>
         <ProfileLedgerSkeleton />
       </div>
     </section>

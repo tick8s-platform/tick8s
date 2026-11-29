@@ -27,6 +27,7 @@ interface EventDbRow {
   starts_at: string | Date;
   ends_at: string | Date;
   status: string;
+  entry_mode?: "mticket_totp" | "eticket_pdf" | "hybrid";
   category: string;
   poster_url: string | null;
   hero_url: string | null;
@@ -35,6 +36,15 @@ interface EventDbRow {
   performers: unknown;
   tags: unknown;
   noc_verified: boolean;
+  faqs?: unknown;
+  terms_and_conditions?: string | null;
+  gate_rules?: unknown;
+  facilities?: unknown;
+  gallery_urls?: unknown;
+  languages?: unknown;
+  age_restriction?: string | null;
+  highlight_notes?: unknown;
+  schedule_steps?: unknown;
 }
 
 interface TierDbRow {
@@ -57,6 +67,14 @@ function toIso(value: string | Date): string {
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string");
+}
+
+function toTypedArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
 }
 
 function mapEventDto(
@@ -91,7 +109,17 @@ function mapEventDto(
     tags: toStringArray(row.tags),
     minPriceInr,
     nocVerified: Boolean(row.noc_verified),
+    entryMode: row.entry_mode ?? "mticket_totp",
     tiers,
+    faqs: toTypedArray(row.faqs),
+    termsAndConditions: row.terms_and_conditions ?? "",
+    gateRules: toStringArray(row.gate_rules),
+    facilities: toTypedArray(row.facilities),
+    galleryUrls: toStringArray(row.gallery_urls),
+    languages: toStringArray(row.languages),
+    ageRestriction: row.age_restriction ?? "All Ages",
+    highlightNotes: toTypedArray(row.highlight_notes),
+    scheduleSteps: toTypedArray(row.schedule_steps),
   };
 }
 
@@ -148,9 +176,11 @@ export const eventRoutes: FastifyPluginAsync = async (fastify) => {
 
       if (query.q) {
         values.push(query.q);
-        const idx = values.length;
+        const qIdx = values.length;
+        values.push(escapeLikePattern(query.q));
+        const likeIdx = values.length;
         clauses.push(
-          `(e.search_document @@ plainto_tsquery('simple', $${idx}) OR e.title ILIKE '%' || $${idx} || '%' OR e.venue_name ILIKE '%' || $${idx} || '%' OR similarity(e.title, $${idx}) >= 0.2)`,
+          `(e.search_document @@ plainto_tsquery('simple', $${qIdx}) OR e.title ILIKE '%' || $${likeIdx} || '%' ESCAPE '\\' OR e.venue_name ILIKE '%' || $${likeIdx} || '%' ESCAPE '\\' OR similarity(e.title, $${qIdx}) >= 0.2)`,
         );
       }
 
@@ -160,9 +190,9 @@ export const eventRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       if (query.category && query.category.toLowerCase() !== "all") {
-        values.push(query.category.replace(/-/g, " "));
+        values.push(escapeLikePattern(query.category.replace(/-/g, " ")));
         clauses.push(
-          `LOWER(REPLACE(e.category, '&', '')) LIKE '%' || LOWER(REPLACE($${values.length}, '&', '')) || '%'`,
+          `LOWER(REPLACE(e.category, '&', '')) LIKE '%' || LOWER(REPLACE($${values.length}, '&', '')) || '%' ESCAPE '\\'`,
         );
       }
 
@@ -193,8 +223,10 @@ export const eventRoutes: FastifyPluginAsync = async (fastify) => {
 
       const result = await fastify.db.query<EventDbRow>(
         `SELECT e.id, e.organization_id, e.slug, e.title, e.description, e.district, e.state,
-                e.venue_name, e.venue_address, e.doors_open_at, e.starts_at, e.ends_at, e.status,
+                e.venue_name, e.venue_address, e.doors_open_at, e.starts_at, e.ends_at, e.status, e.entry_mode,
                 e.category, e.poster_url, e.hero_url, e.offer_label, e.is_featured, e.performers, e.tags,
+                e.faqs, e.terms_and_conditions, e.gate_rules, e.facilities, e.gallery_urls,
+                e.languages, e.age_restriction, e.highlight_notes, e.schedule_steps,
                 EXISTS (
                   SELECT 1 FROM public.noc_clearances nc
                   WHERE nc.event_id = e.id AND nc.status = 'approved'
@@ -240,8 +272,10 @@ export const eventRoutes: FastifyPluginAsync = async (fastify) => {
         );
       const result = await fastify.db.query<EventDbRow>(
         `SELECT e.id, e.organization_id, e.slug, e.title, e.description, e.district, e.state,
-                e.venue_name, e.venue_address, e.doors_open_at, e.starts_at, e.ends_at, e.status,
+                e.venue_name, e.venue_address, e.doors_open_at, e.starts_at, e.ends_at, e.status, e.entry_mode,
                 e.category, e.poster_url, e.hero_url, e.offer_label, e.is_featured, e.performers, e.tags,
+                e.faqs, e.terms_and_conditions, e.gate_rules, e.facilities, e.gallery_urls,
+                e.languages, e.age_restriction, e.highlight_notes, e.schedule_steps,
                 EXISTS (
                   SELECT 1 FROM public.noc_clearances nc
                   WHERE nc.event_id = e.id AND nc.status = 'approved'

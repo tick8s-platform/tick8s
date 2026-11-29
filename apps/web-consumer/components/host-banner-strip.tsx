@@ -1,9 +1,20 @@
-import Link from "next/link";
-import { ArrowRight, Storefront } from "@phosphor-icons/react/dist/ssr";
+"use client";
 
-export function HostBannerStrip() {
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
+import { ArrowRight, Storefront } from "@phosphor-icons/react";
+import "../lib/boneyard";
+
+export function HostBannerStrip({ loading = false }: { loading?: boolean }) {
   return (
-    <section className="section" style={{ padding: "20px 0 8px" }} aria-label="Host an event on tick8's">
+    <Tick8sSkeleton
+      name="host-banner-strip"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{ excludeSelectors: ["[data-no-skeleton]"] }}
+    >
+      <section className="section" style={{ padding: "20px 0 8px" }} aria-label="Host an event on tick8's">
       <div className="page-frame">
         <div className="host-banner-card">
           <div className="host-banner-left">
@@ -15,62 +26,38 @@ export function HostBannerStrip() {
                 Got a gig, fest, or campus night? List it on tick8&apos;s.
               </h2>
               <p className="host-banner-sub">
-                Replace cash books and 15% aggregator cuts with instant UPI splits &amp; offline QR gate scanning at a flat 2.5% commission.
+                Replace cash books and 15% aggregator cuts with instant UPI splits, offline QR gate scanning, and a flat 6–7% commission at ₹0 setup cost.
               </p>
-              <div className="host-banner-pills tabular">
-                <span className="host-pill">2.5% flat split</span>
-                <span className="host-pill">0 kbps gate mesh</span>
-                <span className="host-pill">₹0 setup cost</span>
-              </div>
             </div>
           </div>
 
-          <Link href="/help#organizers" className="mint-button chamfer-button host-banner-cta">
+          <Button
+            variant="default"
+            size="xl"
+            className="host-banner-cta"
+            render={<Link href="/host" />}
+          >
             <span>List your event</span>
             <ArrowRight size={15} weight="bold" />
-          </Link>
+          </Button>
         </div>
       </div>
 
       <style>{`
         .host-banner-card {
-          background:
-            radial-gradient(80% 100% at 95% 0%, rgba(0, 255, 163, 0.08), transparent 60%),
-            linear-gradient(
-              135deg,
-              rgba(18, 26, 43, 0.92) 0%,
-              rgba(12, 24, 38, 0.96) 100%
-            );
-          border: 1px solid rgba(0, 255, 163, 0.22);
-          clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-          border-radius: 12px 0 12px 12px;
+          background: #0e1626;
+          border: 1px solid rgba(0, 255, 163, 0.24);
+          border-radius: 12px;
           padding: 24px 28px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 24px;
-          transition: border-color 180ms ease, transform 220ms var(--ease-settle, ease);
+          transition: border-color 160ms ease;
         }
 
         .host-banner-card:hover {
-          border-color: rgba(0, 255, 163, 0.42);
-        }
-
-        .host-banner-pills {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-top: 12px;
-        }
-
-        .host-pill {
-          font-size: 11px;
-          font-weight: 600;
-          color: var(--mint);
-          background: rgba(0, 255, 163, 0.1);
-          border: 1px solid rgba(0, 255, 163, 0.26);
-          border-radius: 6px;
-          padding: 3px 9px;
+          border-color: rgba(0, 255, 163, 0.44);
         }
 
         .host-banner-left {
@@ -123,6 +110,7 @@ export function HostBannerStrip() {
           }
         }
       `}</style>
-    </section>
+      </section>
+    </Tick8sSkeleton>
   );
 }

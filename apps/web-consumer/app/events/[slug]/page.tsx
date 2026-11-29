@@ -49,5 +49,15 @@ export default async function EventDetailPage({
     })
     .slice(0, 4);
 
-  return <EventDetailView event={event} relatedEvents={relatedEvents} />;
+  const organizerEventCount = allEvents.filter(
+    (item) => item.organizationId === event.organizationId,
+  ).length;
+
+  return (
+    <EventDetailView
+      event={event}
+      relatedEvents={relatedEvents}
+      organizerEventCount={organizerEventCount}
+    />
+  );
 }

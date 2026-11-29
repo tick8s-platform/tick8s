@@ -1,22 +1,42 @@
-Design:
-https://github.com/miqdadbadjuber/anti-slop
+# ==============================================================================
+# TICK8'S™ MASTER SKILLS & AGENT CAPABILITY ROSTER
+# ==============================================================================
+
+### 🎨 1. Design, Anti-Slop & Cyber-Hyperlocal UI
+# Core Anti-Slop Suite:
 npx @skills-hub-ai/cli install anti-slop-antislop
-
 npx @skills-hub-ai/cli install anti-slop-antislop-ui
-
 npx @skills-hub-ai/cli install anti-slop-antislop-code
-
 npx @skills-hub-ai/cli install anti-slop-antislop-copywriting
-
 npx @skills-hub-ai/cli install anti-slop-antislop-layoutmobile
-
 npx @skills-hub-ai/cli install anti-slop-antislop-human
 
+# Taste-Skill & UI Pro Max:
 npx skills add Leonxlnx/taste-skill
+npx skills add nextlevelbuilder/ui-ux-pro-max-skill
+npx skills add ibelick/ui-skills
+npx skills add anthropics/skills/skills/frontend-design
+npx skills add Jakubantalik/transitions.dev
 
-https://github.com/anthropics/skills/tree/main/skills/frontend-design
+### ⚡ 2. Motion Performance & Accessibility
+npx skills add anthropics/skills/skills/fixing-motion-performance
+npx skills add anthropics/skills/skills/fixing-accessibility
+npx skills add anthropics/skills/skills/baseline-ui
 
-For Security:
+### 🛡️ 3. Security, Auditing & Pre-Deploy Gate
+# Cloudflare Security Audit (Mandatory Pre-Push Gate):
+npx skills add cloudflare/security-audit-skill
+# CodeGuard & Secrets Detection:
+npx skills add cosai-oasis/project-codeguard
+npx skills add UnitOneAI/SecuritySkills
+npx skills add OWASP/secure-agent-playbook
+npx skills add anthropics/skills/skills/secrets-scan
 
-https://github.com/cloudflare/security-audit-skill it must run after each build and before a push or deploy
+### 🏗️ 4. System Design, Caching & Architecture
+npx skills add proyecto26/system-design-skills
+npx skills add Jeffallan/claude-skills/skills/architecture-designer
+npx skills add softaworks/agent-toolkit
 
+### 🔄 5. Visual QA & Live Feedback Loop
+npm install agentation -D
+# Run feedback server: npx agentation-mcp doctor

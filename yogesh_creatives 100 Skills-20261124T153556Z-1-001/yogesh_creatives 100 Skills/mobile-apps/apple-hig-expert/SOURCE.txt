@@ -1,0 +1,3 @@
+Apple HIG Expert
+https://github.com/alirezarezvani/claude-skills/blob/19392f7a08264ed00486a251f5b2098321771f94/product-team/apple-hig-expert/skills/apple-hig-expert/SKILL.md
+https://open-design.ai/skills/apple-hig-expert/

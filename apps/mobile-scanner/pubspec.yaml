@@ -1,0 +1,26 @@
+name: tick8s_mobile_scanner
+description: Tick8's offline-first Gate Scanner with Ed25519/TOTP validation, BLE P2P mesh sync, and sensory bouncer HUD.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mobile_scanner: ^6.0.2
+  nearby_connections: ^4.3.0
+  cryptography: ^2.7.0
+  otp: ^3.1.4
+  vibration: ^2.0.1
+  audioplayers: ^6.1.0
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

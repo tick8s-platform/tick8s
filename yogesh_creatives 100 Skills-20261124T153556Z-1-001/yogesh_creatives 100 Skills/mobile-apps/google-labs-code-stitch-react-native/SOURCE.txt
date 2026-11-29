@@ -1,0 +1,3 @@
+stitch::react-native
+https://github.com/google-labs-code/stitch-skills/blob/main/plugins/stitch-build/skills/react-native/SKILL.md
+https://open-design.ai/skills/google-labs-code-stitch-react-native/

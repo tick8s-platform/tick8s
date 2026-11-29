@@ -1,0 +1,3 @@
+enhance-prompt
+https://github.com/google-labs-code/stitch-skills/blob/main/plugins/stitch-utilities/skills/enhance-prompt/SKILL.md
+https://open-design.ai/skills/google-labs-code-enhance-prompt/

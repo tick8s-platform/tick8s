@@ -9,11 +9,11 @@ import {
   Key,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import { AuthInputField } from "./auth-input-field";
 import { GoogleMark } from "./google-mark";
 import {
   extractClerkError,
-  hasClerkErrorCode,
   isValidEmail,
   normalizeIdentifier,
   normalizeIndianPhoneInput,
@@ -200,9 +200,9 @@ export function ClerkAuthPanel({
     if (!signIn || isSubmitting) return;
     setFormError(null);
 
-    const normalized = normalizeIdentifier(identifier);
+    const normalized = identifier.trim().toLowerCase();
     if (!normalized) {
-      setFieldErrors({ identifier: "Enter your email, +91 phone number, or username." });
+      setFieldErrors({ identifier: "Enter your email address or username." });
       bumpShake("identifier");
       return;
     }
@@ -272,7 +272,7 @@ export function ClerkAuthPanel({
       return;
     }
 
-    // OTP sign-in initiation
+    // Email OTP sign-in initiation
     if (normalized.includes("@")) {
       const { error } = await signIn.emailCode.sendCode({
         emailAddress: normalized,
@@ -288,23 +288,8 @@ export function ClerkAuthPanel({
       return;
     }
 
-    if (normalized.startsWith("+")) {
-      const { error } = await signIn.phoneCode.sendCode({
-        phoneNumber: normalized,
-      });
-      if (error) {
-        setFormError(extractClerkError(error));
-        bumpShake("identifier");
-        return;
-      }
-      setOtpCode("");
-      setResendCooldown(30);
-      setSignInStep("otp-phone");
-      return;
-    }
-
     setFieldErrors({
-      identifier: "Enter a 10-digit mobile number or email address for OTP.",
+      identifier: "Enter a valid email address to receive a sign-in code.",
     });
     bumpShake("identifier");
   }
@@ -316,7 +301,7 @@ export function ClerkAuthPanel({
     const normalized = normalizeIdentifier(identifier);
     if (!normalized) {
       setFieldErrors({
-        identifier: "Enter your email or +91 phone number first to reset your password.",
+        identifier: "Enter your email address first to reset your password.",
       });
       bumpShake("identifier");
       return;
@@ -552,32 +537,17 @@ export function ClerkAuthPanel({
       return;
     }
 
-    let result = await signUp.password({
+    const result = await signUp.password({
       firstName,
       ...(lastName ? { lastName } : {}),
       emailAddress: email.trim(),
-      phoneNumber: e164Phone,
       password: signUpPassword,
+      unsafeMetadata: { phone: e164Phone },
     });
-
-    // If phone_number is not enabled as a Clerk identifier in this instance, preserve phone in unsafeMetadata
-    if (
-      result.error &&
-      hasClerkErrorCode(result.error, "form_param_unknown")
-    ) {
-      result = await signUp.password({
-        firstName,
-        ...(lastName ? { lastName } : {}),
-        emailAddress: email.trim(),
-        password: signUpPassword,
-        unsafeMetadata: { phone: e164Phone },
-      });
-    }
 
     if (result.error) {
       setFormError(extractClerkError(result.error));
       if (signUpErrors?.fields?.emailAddress) bumpShake("email");
-      else if (signUpErrors?.fields?.phoneNumber) bumpShake("phoneDigits");
       else if (signUpErrors?.fields?.password) bumpShake("signUpPassword");
       else bumpShake("fullName");
       return;
@@ -748,18 +718,17 @@ export function ClerkAuthPanel({
             />
           )}
 
-          <button type="submit" className="auth-primary-btn" disabled={isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <span className="auth-spinner" aria-hidden="true" />
-                <span>Verifying...</span>
-              </>
-            ) : isResetNewPw ? (
-              "Update password & sign in"
-            ) : (
-              "Verify & sign in"
-            )}
-          </button>
+          <Button
+            type="submit"
+            variant="default"
+            size="xl"
+            className="w-full"
+            loading={isSubmitting}
+          >
+            {isResetNewPw
+              ? "Update password & sign in"
+              : "Verify & sign in"}
+          </Button>
 
           <div className="auth-otp-actions">
             <button
@@ -816,8 +785,8 @@ export function ClerkAuthPanel({
           id="signin-identifier"
           label={
             signInMethod === "otp"
-              ? "Email or 10-digit mobile number"
-              : "Email, phone number or username"
+              ? "Email address"
+              : "Email address or username"
           }
           value={identifier}
           onChange={(val) => {
@@ -835,8 +804,8 @@ export function ClerkAuthPanel({
           autoComplete="username"
           placeholder={
             signInMethod === "otp"
-              ? "you@example.com or 98XXXXXXXX"
-              : "Email, +91 phone, or username"
+              ? "you@example.com"
+              : "you@example.com or username"
           }
           required
         />
@@ -886,7 +855,7 @@ export function ClerkAuthPanel({
             {signInMethod === "password" ? (
               <>
                 <DeviceMobile size={15} weight="bold" style={{ color: "var(--mint)" }} aria-hidden="true" />
-                <span>Use phone or email OTP</span>
+                <span>Use email OTP instead</span>
               </>
             ) : (
               <>
@@ -897,32 +866,31 @@ export function ClerkAuthPanel({
           </button>
         </div>
 
-        <button type="submit" className="auth-primary-btn" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <>
-              <span className="auth-spinner" aria-hidden="true" />
-              <span>{signInMethod === "otp" ? "Sending code..." : "Signing in..."}</span>
-            </>
-          ) : signInMethod === "otp" ? (
-            "Send OTP code"
-          ) : (
-            "Continue"
-          )}
-        </button>
+        <Button
+          type="submit"
+          variant="default"
+          size="xl"
+          className="w-full"
+          loading={isSubmitting}
+        >
+          {signInMethod === "otp" ? "Send OTP code" : "Continue"}
+        </Button>
 
         <div className="auth-divider" aria-hidden="true">
           <span>or</span>
         </div>
 
-        <button
+        <Button
           type="button"
-          className="auth-oauth-btn"
+          variant="secondary"
+          size="xl"
+          className="w-full"
           disabled={isSubmitting}
           onClick={() => void handleGoogleSso()}
         >
           <GoogleMark />
           <span>Continue with Google</span>
-        </button>
+        </Button>
       </form>
     );
   }
@@ -992,18 +960,15 @@ export function ClerkAuthPanel({
           />
         )}
 
-        <button type="submit" className="auth-primary-btn" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <>
-              <span className="auth-spinner" aria-hidden="true" />
-              <span>Completing...</span>
-            </>
-          ) : isUsernameStep ? (
-            "Finish account setup"
-          ) : (
-            "Verify & continue"
-          )}
-        </button>
+        <Button
+          type="submit"
+          variant="default"
+          size="xl"
+          className="w-full"
+          loading={isSubmitting}
+        >
+          {isUsernameStep ? "Finish account setup" : "Verify & continue"}
+        </Button>
 
         <div className="auth-otp-actions">
           <button
@@ -1137,30 +1102,31 @@ export function ClerkAuthPanel({
       {/* Clerk Smart Bot / Captcha mount point */}
       <div id="clerk-captcha" />
 
-      <button type="submit" className="auth-primary-btn" disabled={isSubmitting}>
-        {isSubmitting ? (
-          <>
-            <span className="auth-spinner" aria-hidden="true" />
-            <span>Creating account...</span>
-          </>
-        ) : (
-          "Create Tick8's account"
-        )}
-      </button>
+      <Button
+        type="submit"
+        variant="default"
+        size="xl"
+        className="w-full"
+        loading={isSubmitting}
+      >
+        Create Tick8&apos;s account
+      </Button>
 
       <div className="auth-divider" aria-hidden="true">
         <span>or</span>
       </div>
 
-      <button
+      <Button
         type="button"
-        className="auth-oauth-btn"
+        variant="secondary"
+        size="xl"
+        className="w-full"
         disabled={isSubmitting}
         onClick={() => void handleGoogleSso()}
       >
         <GoogleMark />
         <span>Continue with Google</span>
-      </button>
+      </Button>
     </form>
   );
 }

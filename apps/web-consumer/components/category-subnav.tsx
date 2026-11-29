@@ -2,15 +2,26 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { House } from "@phosphor-icons/react";
+import { useClerkSession } from "@/lib/clerk-session-context";
+import { fetchOrganizerEvents } from "@/lib/host-dashboard-api";
 
 interface SubnavItem {
   label: string;
   href: string;
+  mobileOnly?: boolean;
+  desktopOnly?: boolean;
   match: (pathname: string, params: URLSearchParams) => boolean;
 }
 
 const LEFT_LINKS: SubnavItem[] = [
+  {
+    label: "Home",
+    href: "/",
+    mobileOnly: true,
+    match: (pathname) => pathname === "/",
+  },
   {
     label: "All",
     href: "/search",
@@ -20,8 +31,16 @@ const LEFT_LINKS: SubnavItem[] = [
       params.get("offers") !== "true",
   },
   {
+    label: "Music",
+    href: "/search?category=music",
+    match: (pathname, params) =>
+      pathname === "/search" &&
+      params.get("category")?.toLowerCase() === "music",
+  },
+  {
     label: "Dandiya",
     href: "/search?category=dandiya",
+    desktopOnly: true,
     match: (pathname, params) =>
       pathname === "/search" &&
       params.get("category")?.toLowerCase() === "dandiya",
@@ -34,8 +53,16 @@ const LEFT_LINKS: SubnavItem[] = [
       params.get("category")?.toLowerCase() === "fests",
   },
   {
+    label: "Comedy",
+    href: "/search?category=comedy",
+    match: (pathname, params) =>
+      pathname === "/search" &&
+      params.get("category")?.toLowerCase() === "comedy",
+  },
+  {
     label: "Sports",
     href: "/search?category=sports",
+    desktopOnly: true,
     match: (pathname, params) =>
       pathname === "/search" &&
       params.get("category")?.toLowerCase() === "sports",
@@ -43,44 +70,104 @@ const LEFT_LINKS: SubnavItem[] = [
   {
     label: "Theater",
     href: "/search?category=theatre",
+    desktopOnly: true,
     match: (pathname, params) => {
       const cat = params.get("category")?.toLowerCase();
       return pathname === "/search" && (cat === "theatre" || cat === "theater");
     },
   },
-  {
-    label: "Music",
-    href: "/search?category=music",
-    match: (pathname, params) =>
-      pathname === "/search" &&
-      params.get("category")?.toLowerCase() === "music",
-  },
-  {
-    label: "Comedy",
-    href: "/search?category=comedy",
-    match: (pathname, params) =>
-      pathname === "/search" &&
-      params.get("category")?.toLowerCase() === "comedy",
-  },
 ];
 
 const RIGHT_LINKS: SubnavItem[] = [
   {
+    label: "Host Dashboard",
+    href: "/host/dashboard",
+    desktopOnly: true,
+    match: (pathname) => pathname.startsWith("/host/dashboard"),
+  },
+  {
+    label: "Host an Event",
+    href: "/host",
+    match: (pathname) =>
+      pathname === "/host" || pathname.startsWith("/host/quick-create"),
+  },
+  {
     label: "My tickets",
-    href: "/tickets",
-    match: (pathname) => pathname.startsWith("/tickets"),
+    href: "/profile?tab=orders",
+    match: (pathname, params) =>
+      pathname === "/profile" &&
+      (params.get("tab") === "orders" || params.get("tab") === "passes"),
   },
   {
     label: "Offers",
-    href: "/search?offers=true",
+    href: "/offers",
     match: (pathname, params) =>
-      pathname === "/search" && params.get("offers") === "true",
+      pathname.startsWith("/offers") ||
+      (pathname === "/search" && params.get("offers") === "true"),
   },
 ];
 
 function CategorySubnavInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const session = useClerkSession();
+  const [hasHostedEvents, setHasHostedEvents] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const checkHostedEvents = async () => {
+      if (!session.isLoaded || !session.isSignedIn || !session.clerkUserId) {
+        if (!cancelled) setHasHostedEvents(false);
+        return;
+      }
+
+      const storageKey = `tick8s:has_hosted_events:${session.clerkUserId}`;
+      const cached =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem(storageKey)
+          : null;
+      if (cached === "1" && !cancelled) {
+        setHasHostedEvents(true);
+      }
+
+      try {
+        const token = await session.getToken();
+        if (!token || cancelled) return;
+        const events = await fetchOrganizerEvents(token);
+        if (cancelled) return;
+        const hasAny = events.length > 0;
+        setHasHostedEvents(hasAny);
+        if (typeof window !== "undefined") {
+          if (hasAny) {
+            window.localStorage.setItem(storageKey, "1");
+          } else {
+            window.localStorage.removeItem(storageKey);
+          }
+        }
+      } catch {
+        // If backend is unreachable, fall back to cached local publish state
+        if (!cancelled && cached !== "1") {
+          setHasHostedEvents(false);
+        }
+      }
+    };
+
+    void checkHostedEvents();
+
+    const onHostedChanged = () => {
+      void checkHostedEvents();
+    };
+    window.addEventListener("tick8s:hosted-events-changed", onHostedChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("tick8s:hosted-events-changed", onHostedChanged);
+    };
+  }, [session]);
+
+  const visibleRightLinks = RIGHT_LINKS.filter(
+    (item) => item.href !== "/host/dashboard" || hasHostedEvents,
+  );
 
   return (
     <nav className="category-subnav" aria-label="Event categories and shortcuts">
@@ -88,28 +175,41 @@ function CategorySubnavInner() {
         <div className="subnav-group subnav-left">
           {LEFT_LINKS.map((item) => {
             const active = item.match(pathname, searchParams);
+            const isHome = item.label === "Home";
             return (
               <Link
                 key={item.label}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`subnav-link ${active ? "subnav-link-active" : ""}`}
+                aria-label={isHome ? "Home" : undefined}
+                className={`subnav-link ${item.mobileOnly ? "subnav-mobile-only" : ""} ${
+                  item.desktopOnly ? "subnav-desktop-only" : ""
+                } ${active ? "subnav-link-active" : ""}`}
               >
-                {item.label}
+                {isHome ? (
+                  <span className="subnav-home-tab">
+                    <House size={17} weight={active ? "fill" : "regular"} aria-hidden="true" />
+                    <span className="subnav-home-label">Home</span>
+                  </span>
+                ) : (
+                  item.label
+                )}
               </Link>
             );
           })}
         </div>
 
         <div className="subnav-group subnav-right">
-          {RIGHT_LINKS.map((item) => {
+          {visibleRightLinks.map((item) => {
             const active = item.match(pathname, searchParams);
             return (
               <Link
                 key={item.label}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`subnav-link ${active ? "subnav-link-active" : ""}`}
+                className={`subnav-link ${
+                  item.desktopOnly ? "subnav-desktop-only" : ""
+                } ${active ? "subnav-link-active" : ""}`}
               >
                 {item.label}
               </Link>
@@ -122,7 +222,7 @@ function CategorySubnavInner() {
         .category-subnav {
           width: 100%;
           border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-          background: rgba(9, 13, 22, 0.78);
+          background: rgba(9, 13, 22, 0.88);
         }
 
         .category-subnav-inner {
@@ -150,6 +250,16 @@ function CategorySubnavInner() {
 
         .subnav-right {
           gap: 20px;
+        }
+
+        .subnav-link.subnav-mobile-only {
+          display: none;
+        }
+
+        .subnav-home-tab {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
         }
 
         .subnav-link {
@@ -199,12 +309,36 @@ function CategorySubnavInner() {
         }
 
         @media (max-width: 768px) {
-          .category-subnav-inner {
-            padding: 0 14px;
-            gap: 18px;
+          .category-subnav {
+            background: rgba(9, 13, 22, 0.96);
           }
-          .subnav-group {
-            gap: 16px;
+          .category-subnav-inner {
+            padding: 0 12px;
+            min-height: 44px;
+            gap: 0;
+            justify-content: center;
+            overflow-x: visible;
+          }
+          .subnav-left {
+            width: 100%;
+            max-width: 520px;
+            justify-content: space-between;
+            gap: 4px;
+            padding-right: 0;
+          }
+          .subnav-right,
+          .subnav-link.subnav-desktop-only {
+            display: none;
+          }
+          .subnav-link.subnav-mobile-only {
+            display: inline-flex;
+          }
+          .subnav-link {
+            min-width: 44px;
+            min-height: 44px;
+            justify-content: center;
+            padding: 0 8px;
+            font-size: 13.5px;
           }
         }
 
@@ -226,9 +360,9 @@ export function CategorySubnav() {
         <div
           aria-hidden="true"
           style={{
-            height: 39,
+            height: 44,
             borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-            background: "rgba(9, 13, 22, 0.78)",
+            background: "rgba(9, 13, 22, 0.92)",
           }}
         />
       }

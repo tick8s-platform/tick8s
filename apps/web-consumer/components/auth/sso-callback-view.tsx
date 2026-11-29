@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HandleSSOCallback } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
 import { sanitizeRedirectUrl } from "./auth-helpers";
 import "./auth-screen.css";
 
@@ -84,9 +85,9 @@ export function SsoCallbackView({ clerkEnabled }: { clerkEnabled: boolean }) {
             <SsoCallbackHandler />
           </>
         ) : (
-          <Link href="/sign-in" className="mint-button chamfer-button">
+          <Button variant="default" size="lg" render={<Link href="/sign-in" />}>
             Return to sign in
-          </Link>
+          </Button>
         )}
       </div>
     </div>

@@ -1,0 +1,1336 @@
+/* Event Detail View - Graphite-Charcoal Pass System (Mobile, Tablet & Desktop) */
+
+.ed-root {
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--pass-bg);
+  color: var(--pass-text);
+  overflow-x: clip;
+}
+
+.ed-main-section {
+  padding-top: 24px;
+  padding-bottom: 72px;
+}
+
+.ed-page-frame {
+  width: min(1240px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+/* Mobile Floating Overlay App Bar (Hidden on Tablet/Desktop) */
+.ed-mobile-appbar {
+  display: none;
+}
+
+/* Desktop & Tablet Top Utility Bar */
+.ed-desktop-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.ed-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--pass-muted);
+  min-width: 0;
+}
+
+.ed-breadcrumb-link {
+  color: var(--pass-muted);
+  white-space: nowrap;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  transition: color 150ms ease;
+}
+
+.ed-breadcrumb-link:hover {
+  color: var(--pass-text);
+}
+
+.ed-breadcrumb-current {
+  color: var(--pass-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ed-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 2-Column Pass Canvas Grid (Desktop > 1024px) */
+.ed-body-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(350px, 410px);
+  gap: 36px;
+  align-items: start;
+}
+
+.ed-left-col {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cover Hero Stage */
+.ed-hero-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--pass-surface);
+  border: 1px solid var(--pass-border);
+  z-index: 0;
+}
+
+.ed-hero-backdrop {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(22px) brightness(0.32);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+.ed-hero-img {
+  object-fit: contain;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ed-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--pass-scrim-top) 0%,
+    rgba(15, 17, 22, 0.08) 38%,
+    var(--pass-scrim-dark) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ed-hero-scroll-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--pass-scrim-dark);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+}
+
+.ed-poster-expand {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--pass-circle-bg);
+  border: 1px solid var(--pass-border-strong);
+  color: var(--pass-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ed-poster-expand:hover {
+  background: var(--pass-glass-solid);
+  border-color: var(--pass-border-hover);
+}
+
+/* Overlapping Frosted-Glass Sheet Header + Content Body */
+.ed-sheet-wrap {
+  position: relative;
+  z-index: 15;
+  margin-top: -56px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-glass-header {
+  padding: 20px 24px 16px;
+  border-radius: 20px 20px 0 0;
+}
+
+.ed-title {
+  font-size: clamp(1.65rem, 2.7vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--pass-text);
+  margin: 10px 0 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.ed-date-kicker {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pass-accent);
+}
+
+.ed-date-kicker-venue {
+  color: var(--pass-text-dim);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 500;
+}
+
+.ed-sheet-content {
+  background: var(--pass-bg);
+  padding: 20px 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Inline Quick-Action Rows (Visible on Mobile & Tablet, hidden on Desktop where Right Rail holds Specs) */
+.ed-inline-specs {
+  display: none;
+}
+
+.ed-pass-rows {
+  display: grid;
+  gap: 12px;
+}
+
+.ed-pass-row {
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  transition: background-color 150ms ease;
+}
+
+a.ed-pass-row:hover,
+button.ed-pass-row:hover {
+  background: var(--pass-surface);
+}
+
+.ed-pass-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ed-pass-row-primary {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pass-text);
+}
+
+.ed-pass-row-secondary {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--pass-text-dim);
+  margin-top: 2px;
+}
+
+.ed-pass-row-chevron {
+  color: var(--pass-muted);
+  flex-shrink: 0;
+}
+
+/* Section Typography & Hairlines */
+.ed-section,
+.ed-spec-row,
+#ticket-selector {
+  scroll-margin-top: 120px;
+}
+
+.ed-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (min-width: 769px) {
+  .ed-highlights-edge .pass-highlights-rail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    overflow-x: visible;
+  }
+
+  .ed-highlights-edge .pass-highlight-card {
+    width: auto;
+    flex-shrink: 1;
+  }
+}
+
+.ed-section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ed-section-heading {
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--pass-text);
+  margin: 0;
+}
+
+.ed-section-count {
+  font-size: 12.5px;
+  color: var(--pass-muted);
+}
+
+.ed-text-action {
+  min-height: 44px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pass-accent);
+}
+
+.ed-text-action:hover {
+  color: var(--pass-accent-hover);
+}
+
+.ed-about-copy {
+  color: var(--pass-text-dim);
+  font-size: 14.5px;
+  line-height: 1.7;
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+.ed-about-copy--clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ed-inline-toggle {
+  min-height: 44px;
+  padding: 0 4px;
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pass-accent);
+}
+
+.ed-rotate-180 {
+  transform: rotate(180deg);
+}
+
+/* Artist Lineup Cards */
+.ed-lineup-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ed-artist-row {
+  min-width: 0;
+  overflow: hidden;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--pass-card);
+  border: 1px solid var(--pass-border);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.ed-artist-row:hover {
+  border-color: var(--pass-border-hover);
+  background: var(--pass-card-hover);
+}
+
+.ed-artist-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--pass-icon-tile);
+  border: 1px solid var(--pass-border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ed-artist-initials {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+.ed-artist-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ed-artist-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--pass-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ed-artist-role {
+  font-size: 12.5px;
+  color: var(--pass-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ed-artist-chevron {
+  color: var(--pass-muted);
+  flex-shrink: 0;
+}
+
+/* Facilities Hairline List */
+.ed-hairline-list {
+  display: grid;
+}
+
+.ed-hairline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--pass-border);
+}
+
+.ed-hairline-item:first-child {
+  padding-top: 0;
+}
+
+.ed-hairline-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ed-hairline-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--pass-text);
+}
+
+.ed-hairline-note {
+  font-size: 13px;
+  color: var(--pass-muted);
+  margin-top: 2px;
+  line-height: 1.5;
+}
+
+/* Things to Know */
+.ed-rules-list {
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--pass-text-dim);
+}
+
+/* More Grouped Rows */
+.ed-more-box {
+  border: 1px solid var(--pass-border);
+  border-radius: 16px;
+  background: var(--pass-card);
+  overflow: hidden;
+}
+
+.ed-more-row {
+  width: 100%;
+  min-height: 54px;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--pass-text);
+  border-bottom: 1px solid var(--pass-border);
+  transition: background-color 150ms ease;
+  white-space: normal;
+  text-align: left;
+}
+
+.ed-more-row:last-child {
+  border-bottom: 0;
+}
+
+.ed-more-row:hover {
+  background: var(--pass-card-hover);
+}
+
+.ed-more-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Sticky Right Rail (Booking + Icon-Tile Specs) */
+.ed-right-rail {
+  min-width: 0;
+  max-width: 100%;
+  position: sticky;
+  top: 108px;
+  display: grid;
+  gap: 16px;
+}
+
+.ed-booking-card {
+  background: var(--pass-card);
+  border: 1px solid var(--pass-border-strong);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.ed-booking-offer-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--pass-highlight);
+  border-bottom: 1px solid var(--pass-border);
+  color: var(--pass-warm);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ed-booking-inner {
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.ed-booking-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ed-booking-title {
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--pass-text);
+  margin: 0;
+}
+
+.ed-booking-from {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pass-muted);
+}
+
+/* Tier Radios */
+.ed-tiers-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ed-tier-btn {
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--pass-bg);
+  border: 1px solid var(--pass-border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: normal;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.ed-tier-btn:hover {
+  border-color: var(--pass-border-hover);
+}
+
+.ed-tier-btn--active {
+  border-color: var(--pass-accent-border);
+  background: var(--pass-surface);
+}
+
+.ed-tier-radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pass-border-hover);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--pass-accent-ink);
+}
+
+.ed-tier-btn--active .ed-tier-radio {
+  background: var(--pass-accent);
+  border-color: var(--pass-accent);
+}
+
+.ed-tier-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ed-tier-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ed-tier-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+.ed-tier-urgency {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--pass-amber);
+}
+
+.ed-tier-note {
+  font-size: 12px;
+  color: var(--pass-muted);
+  line-height: 1.35;
+}
+
+.ed-tier-price-col {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.ed-tier-price {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+/* Quantity Stepper */
+.ed-qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--pass-bg);
+  border: 1px solid var(--pass-border);
+}
+
+.ed-qty-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pass-text);
+}
+
+.ed-qty-hint {
+  font-size: 11.5px;
+  color: var(--pass-muted);
+  margin-top: 2px;
+}
+
+.ed-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ed-stepper-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--pass-icon-tile);
+  border: 1px solid var(--pass-border-strong);
+  color: var(--pass-text);
+  display: grid;
+  place-items: center;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ed-stepper-btn:hover:not(:disabled) {
+  border-color: var(--pass-border-hover);
+  background: var(--pass-card-hover);
+}
+
+.ed-stepper-val {
+  min-width: 24px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+/* Totals & Chamfered Checkout CTA */
+.ed-total-box {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pass-border);
+}
+
+.ed-total-row,
+.ed-grand-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--pass-muted);
+}
+
+.ed-total-val {
+  color: var(--pass-text);
+}
+
+.ed-total-row--discount {
+  color: var(--pass-accent);
+}
+
+.ed-grand-row {
+  padding-top: 8px;
+  margin-top: 2px;
+  border-top: 1px dashed var(--pass-border-strong);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+.ed-grand-price {
+  font-size: 18.5px;
+  font-weight: 800;
+  color: var(--pass-text);
+}
+
+.ed-guarantee {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--pass-muted);
+}
+
+/* Right Rail Quick Specs Card */
+.ed-specs-card {
+  background: var(--pass-card);
+  border: 1px solid var(--pass-border);
+  border-radius: 20px;
+  padding: 6px 18px;
+  display: grid;
+}
+
+.ed-spec-row {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--pass-border);
+  text-align: left;
+  white-space: normal;
+}
+
+.ed-spec-row:last-child {
+  border-bottom: 0;
+}
+
+.ed-spec-row--interactive:hover .ed-spec-primary {
+  color: var(--pass-accent);
+}
+
+.ed-spec-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ed-spec-primary {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pass-text);
+  line-height: 1.35;
+  transition: color 150ms ease;
+}
+
+.ed-spec-secondary {
+  font-size: 12px;
+  color: var(--pass-muted);
+  margin-top: 2px;
+}
+
+.ed-spec-chevron {
+  color: var(--pass-muted);
+  flex-shrink: 0;
+}
+
+.ed-related-wrap {
+  margin-top: 48px;
+}
+
+/* Mobile Detached Floating Pill Dock (Hidden on Tablet/Desktop) */
+.ed-mobile-dock-wrap {
+  display: none;
+}
+
+/* Modals & Multi-Image Lightbox */
+.ed-modal-backdrop,
+.ed-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(6, 8, 12, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.ed-modal-panel {
+  width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: var(--pass-surface);
+  border: 1px solid var(--pass-border-strong);
+  border-radius: 20px;
+  padding: 22px;
+  animation: edModalIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes edModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ed-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ed-modal-eyebrow {
+  font-size: 12px;
+  color: var(--pass-muted);
+  margin-bottom: 4px;
+}
+
+.ed-modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--pass-text);
+  margin: 0;
+}
+
+.ed-modal-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--pass-icon-tile);
+  border: 1px solid var(--pass-border-strong);
+  color: var(--pass-text);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ed-modal-close:hover {
+  background: var(--pass-card-hover);
+}
+
+.ed-modal-copy {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--pass-text-dim);
+  margin-bottom: 14px;
+}
+
+.ed-clearance-box {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--pass-bg);
+  border: 1px solid var(--pass-accent-border);
+  font-size: 12px;
+  color: var(--pass-text);
+}
+
+.ed-schedule-list {
+  display: grid;
+  gap: 14px;
+}
+
+.ed-schedule-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--pass-border);
+}
+
+.ed-schedule-step:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ed-schedule-time {
+  min-width: 72px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pass-accent);
+}
+
+.ed-schedule-label {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+.ed-schedule-detail {
+  font-size: 13px;
+  color: var(--pass-muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+/* Transitions.dev 0fr <-> 1fr FAQ Accordion */
+.ed-faq-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ed-faq-item {
+  border: 1px solid var(--pass-border);
+  border-radius: 12px;
+  background: var(--pass-bg);
+}
+
+.ed-faq-head {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pass-text);
+  text-align: left;
+  white-space: normal;
+}
+
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.t-acc[data-open="true"] .t-acc-panel {
+  grid-template-rows: 1fr;
+}
+
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.t-acc[data-open="true"] .t-acc-panel-inner {
+  opacity: 1;
+}
+
+.t-acc-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+  color: var(--pass-muted);
+}
+
+.t-acc[data-open="true"] .t-acc-chevron {
+  transform: scaleY(-1);
+}
+
+.ed-faq-answer {
+  padding: 0 14px 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--pass-text-dim);
+}
+
+/* Lightbox */
+.ed-lightbox-shell {
+  width: min(920px, 100%);
+  display: grid;
+  gap: 12px;
+}
+
+.ed-lightbox-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ed-lightbox-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pass-text);
+}
+
+.ed-lightbox-counter {
+  font-size: 12.5px;
+  color: var(--pass-muted);
+  margin-left: 8px;
+}
+
+.ed-lightbox-frame {
+  position: relative;
+  width: 100%;
+  height: min(72dvh, 560px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--pass-bg);
+  border: 1px solid var(--pass-border-strong);
+}
+
+.ed-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--pass-circle-bg);
+  border: 1px solid var(--pass-border-strong);
+  color: var(--pass-text);
+  display: grid;
+  place-items: center;
+}
+
+.ed-lightbox-nav:hover {
+  background: var(--pass-glass-solid);
+}
+
+.ed-lightbox-nav--prev {
+  left: 12px;
+}
+
+.ed-lightbox-nav--next {
+  right: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-hero-img,
+  .ed-modal-panel,
+  .t-acc-panel,
+  .t-acc-panel-inner,
+  .t-acc-chevron,
+  .ed-mobile-appbar,
+  .ed-mobile-appbar-title {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   TABLET BREAKPOINT (769px - 1024px) - Deliberate Intermediate Layout
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .ed-main-section {
+    padding-bottom: 112px;
+  }
+
+  .ed-body-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .ed-hero-stage {
+    aspect-ratio: 16 / 9;
+    max-height: 430px;
+  }
+
+  .ed-inline-specs {
+    display: block;
+  }
+
+  .ed-inline-specs .ed-pass-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .ed-right-rail {
+    position: static;
+  }
+
+  /* On tablet, hide the duplicated specs card inside right rail since ed-inline-specs displays it cleanly at the top */
+  .ed-right-rail .ed-specs-card {
+    display: none;
+  }
+
+  /* Detached Floating Frosted-Glass Bottom Pill Dock (Tablet & Mobile) */
+  .ed-mobile-dock-wrap {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    z-index: 95;
+    padding: 0 14px;
+    pointer-events: none;
+    justify-content: center;
+  }
+
+  .ed-mobile-dock-pill {
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .ed-mobile-dock-summary {
+    text-align: left;
+    min-width: 0;
+    min-height: 44px;
+    display: grid;
+    align-content: center;
+    gap: 1px;
+  }
+
+  .ed-mobile-dock-tier {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pass-text-dim);
+  }
+
+  .ed-mobile-dock-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .ed-mobile-dock-price {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--pass-text);
+  }
+
+  .ed-mobile-dock-urgency {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--pass-amber);
+  }
+}
+
+/* ==========================================================================
+   MOBILE BREAKPOINT (<= 768px) - Full-Bleed Pass Sheet & Floating Pill Dock
+   ========================================================================== */
+@media (max-width: 768px) {
+  .ed-main-section {
+    padding-top: 0 !important;
+    padding-bottom: 120px !important;
+  }
+
+  .ed-page-frame {
+    width: 100% !important;
+  }
+
+  /* Fixed Floating Overlay App Bar */
+  .ed-mobile-appbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    height: calc(58px + var(--safe-top, 0px));
+    padding: var(--safe-top, 0px) 14px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    transition: background-color 200ms ease, border-color 200ms ease;
+    border-bottom: 1px solid transparent;
+  }
+
+  .ed-mobile-appbar--scrolled {
+    background: var(--pass-glass-solid);
+    border-bottom-color: var(--pass-border);
+  }
+
+  .ed-mobile-appbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ed-mobile-appbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .ed-circle-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    background: var(--pass-circle-bg);
+    border: 1px solid var(--pass-border-strong);
+    color: var(--pass-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    flex-shrink: 0;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+
+  .ed-circle-btn--saved {
+    color: var(--pass-accent);
+    border-color: var(--pass-accent-border);
+  }
+
+  .ed-mobile-appbar-title {
+    font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--pass-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+
+  /* Sticky Full-Bleed 3:4 Mobile Hero */
+  .ed-hero-stage {
+    position: sticky;
+    top: 0;
+    aspect-ratio: 3 / 4;
+    max-height: min(122vw, 490px);
+    border-radius: 0;
+    border: 0;
+  }
+
+  .ed-hero-backdrop,
+  .ed-poster-expand {
+    display: none;
+  }
+
+  .ed-hero-img {
+    object-fit: cover;
+    object-position: center 30%;
+  }
+
+  .ed-sheet-wrap {
+    margin-top: -54px;
+  }
+
+  .ed-glass-header {
+    padding: 18px 16px 14px;
+  }
+
+  .ed-title {
+    font-size: clamp(1.45rem, 6vw, 1.85rem);
+  }
+
+  .ed-sheet-content {
+    padding: 16px 16px 0;
+    gap: 28px;
+  }
+
+  .ed-inline-specs .ed-pass-rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .ed-highlights-edge {
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+
+  .ed-lineup-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ed-right-rail {
+    display: none;
+  }
+
+  .ed-related-wrap {
+    padding: 0 16px;
+    margin-top: 36px;
+  }
+
+  .ed-modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .ed-modal-panel {
+    max-width: 100% !important;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px max(20px, env(safe-area-inset-bottom, 0px));
+  }
+}

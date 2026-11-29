@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { Tick8sSkeleton } from "./tick8s-skeleton";
+import "../lib/boneyard";
 import {
   CaretDown,
   CaretUp,
@@ -13,22 +15,30 @@ import {
   LockKey,
   ShieldCheck,
   Tag,
-  UsersThree,
   X,
 } from "@phosphor-icons/react";
-import { ChamferedButton, TabularPrice } from "@tick8s/ui";
+import { TabularPrice } from "@tick8s/ui";
+import { Button } from "@/components/ui/button";
 import { getEventTiers, type DiscoveryEvent } from "../lib/demo-data";
 import {
   fetchDigitalPass,
+  fetchOrderPasses,
   fetchOrderStatus,
   initiateOrder,
   releaseOrderHold,
   type OrderInitiateResult,
 } from "../lib/api";
 import { useClerkSession } from "../lib/clerk-session-context";
-import { saveOfflinePass } from "../lib/offline-db";
+import {
+  mapDigitalPassToOfflineRecord,
+  saveOfflinePass,
+  saveOfflinePasses,
+} from "../lib/offline-db";
+import { extractIndianMobileDigits, toIndianE164 } from "../lib/phone";
+import { usePreferences } from "../lib/preferences-context";
 import { loadLocalProfile } from "../lib/profile-store";
 import {
+  PROMO_CATALOG,
   UPI_APP_TARGETS,
   buildUpiIntentUri,
   computeClientOrderBreakdown,
@@ -36,36 +46,23 @@ import {
   getRazorpayPublicKey,
   openRazorpayCheckout,
 } from "../lib/razorpay";
-
-function normalizeIndianPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length === 10 && /^[6-9]/.test(digits)) {
-    return `+91${digits}`;
-  }
-  if (digits.length === 12 && digits.startsWith("91")) {
-    return `+${digits}`;
-  }
-  if (raw.trim().startsWith("+")) {
-    return `+${digits}`;
-  }
-  return raw.trim();
-}
-
-function isValidE164(phone: string): boolean {
-  return /^\+[1-9]\d{7,14}$/.test(phone);
-}
+import { IndianPhoneInput } from "./indian-phone-input";
 
 export function CheckoutEngine({
   event,
   initialTierIndex = 0,
   initialQuantity = 1,
+  loading = false,
 }: {
   event: DiscoveryEvent;
   initialTierIndex?: number;
   initialQuantity?: number;
+  loading?: boolean;
 }) {
   const router = useRouter();
   const session = useClerkSession();
+  const { activePromoCode, setActivePromoCode, savedUpis, socialImpact } =
+    usePreferences();
   const tiers = useMemo(() => getEventTiers(event), [event]);
 
   const [tierIndex, setTierIndex] = useState(
@@ -75,7 +72,8 @@ export function CheckoutEngine({
     Math.max(1, Math.min(10, initialQuantity)),
   );
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phoneDigits, setPhoneDigits] = useState("");
+  const [promoDraft, setPromoDraft] = useState("");
   const [status, setStatus] = useState<
     "idle" | "holding" | "error" | "confirmed"
   >("idle");
@@ -86,12 +84,21 @@ export function CheckoutEngine({
   const [remaining, setRemaining] = useState(15 * 60);
   const [isDrawerExpanded, setIsDrawerExpanded] = useState(false);
 
-  // Hydrate attendee details from Clerk or local profile without faking defaults
+  // Hydrate attendee details & any pre-applied promo code from Offers Hub
   useEffect(() => {
     const local = loadLocalProfile();
     setName((prev) => prev || session.fullName || local.fullName || "");
-    setPhone((prev) => prev || session.phone || local.phone || "");
+    const rawPhone = session.phone || local.phone || "";
+    if (rawPhone) {
+      setPhoneDigits((prev) => prev || extractIndianMobileDigits(rawPhone));
+    }
   }, [session.fullName, session.phone]);
+
+  useEffect(() => {
+    if (activePromoCode) {
+      setPromoDraft(activePromoCode);
+    }
+  }, [activePromoCode]);
 
   const tier = tiers[tierIndex] ?? tiers[0]!;
   const maxOrderQty = Math.min(10, tier.maxPerOrder ?? 10, Math.max(1, tier.passesLeft));
@@ -103,6 +110,7 @@ export function CheckoutEngine({
     quantity,
     squadMinQty,
     squadDiscountPct,
+    promoCode: activePromoCode,
   });
   const totalInrExact = breakdown.totalPaise / 100;
 
@@ -140,27 +148,23 @@ export function CheckoutEngine({
           setStatus("confirmed");
           const firstTicketId = result.ticketIds[0]!;
           try {
-            const pass = await fetchDigitalPass(firstTicketId, token);
-            await saveOfflinePass({
-              ticketId: pass.ticketId,
-              eventId: pass.eventId,
-              serial: pass.serial,
-              eventTitle: pass.eventTitle,
-              venue: pass.venueName,
-              district: pass.district,
-              tierName: pass.tierName,
-              startsAt: pass.startsAt,
-              attendeeName: pass.attendeeName,
-              attendeePhone: pass.attendeePhone,
-              totpSecret: pass.totpSecret,
-              scanStatus: pass.scanStatus,
-              serverTimeOffsetMs: pass.serverTimeMs - Date.now(),
-              savedAt: Date.now(),
-            });
+            const batch = await fetchOrderPasses(activeOrder.orderId, token);
+            await saveOfflinePasses(
+              batch.passes.map(mapDigitalPassToOfflineRecord),
+            );
           } catch {
-            // Pass vault page will re-fetch if Dexie pre-cache missed
+            try {
+              const pass = await fetchDigitalPass(firstTicketId, token);
+              await saveOfflinePass(mapDigitalPassToOfflineRecord(pass));
+            } catch {
+              // Pass vault page will re-fetch if Dexie pre-cache missed
+            }
           }
-          router.push(`/tickets/${firstTicketId}`);
+          router.push(
+            result.ticketIds.length > 1
+              ? `/orders/${activeOrder.orderId}/passes`
+              : `/tickets/${firstTicketId}`,
+          );
         } else if (result.status === "expired" || result.status === "failed") {
           setActiveOrder(null);
           setErrorMsg("Hold expired before payment settled. Please try again.");
@@ -177,31 +181,34 @@ export function CheckoutEngine({
     };
   }, [activeOrder, status, session, router]);
 
+  const checkoutRedirectUrl = `/checkout/${event.id}?tier=${tierIndex}&qty=${quantity}`;
+  const isGuest = session.clerkEnabled && session.isLoaded && !session.isSignedIn;
+
   const handleReserve = useCallback(async () => {
     setErrorMsg(null);
+    if (session.clerkEnabled && !session.isSignedIn) {
+      session.openSignIn(checkoutRedirectUrl);
+      return;
+    }
+
     const trimmedName = name.trim();
-    const normalizedPhone = normalizeIndianPhone(phone);
+    const normalizedPhone = toIndianE164(phoneDigits);
 
     if (trimmedName.length < 2) {
       setErrorMsg("Enter your full name as shown on your photo ID.");
       return;
     }
-    if (!isValidE164(normalizedPhone)) {
+    if (!normalizedPhone) {
       setErrorMsg("Enter a valid 10-digit Indian WhatsApp mobile number.");
-      return;
-    }
-
-    if (session.clerkEnabled && !session.isSignedIn) {
-      session.openSignIn();
       return;
     }
 
     const token = await session.getToken();
     if (!token) {
       setErrorMsg(
-        "Sign in with your phone or email to lock your 15-minute ticket hold.",
+        "Sign in with your email or Google account to lock your 15-minute ticket hold.",
       );
-      if (session.clerkEnabled) session.openSignIn();
+      if (session.clerkEnabled) session.openSignIn(checkoutRedirectUrl);
       return;
     }
 
@@ -214,6 +221,9 @@ export function CheckoutEngine({
           quantity,
           attendeeName: trimmedName,
           attendeePhone: normalizedPhone,
+          ...(breakdown.appliedPromoCode
+            ? { promoCode: breakdown.appliedPromoCode }
+            : {}),
         },
         token,
       );
@@ -227,7 +237,7 @@ export function CheckoutEngine({
           : "Could not lock passes right now. Please retry.",
       );
     }
-  }, [name, phone, session, event.id, tier.id, quantity]);
+  }, [name, phoneDigits, session, event.id, tier.id, quantity, breakdown.appliedPromoCode, checkoutRedirectUrl]);
 
   const handleCloseModal = useCallback(async () => {
     if (activeOrder) {
@@ -243,7 +253,13 @@ export function CheckoutEngine({
   }, [activeOrder, session, tier.id, quantity]);
 
   return (
-    <div className="ck-root">
+    <Tick8sSkeleton
+      name="checkout-engine"
+      loading={loading}
+      select="viewport"
+      snapshotConfig={{ excludeSelectors: [".ck-mobile-dock", "[data-no-skeleton]"] }}
+    >
+      <div className="ck-root">
       <div className="ck-header">
         <div>
           <h1 className="ck-title display">Checkout</h1>
@@ -252,25 +268,34 @@ export function CheckoutEngine({
             {event.district}
           </p>
         </div>
-        <Link href={`/events/${event.slug}`} className="ghost-button hide-mobile">
+        <Button
+          variant="secondary"
+          size="lg"
+          className="hide-mobile"
+          render={<Link href={`/events/${event.slug}`} />}
+        >
           Back to event
-        </Link>
+        </Button>
       </div>
 
-      {session.clerkEnabled && session.isLoaded && !session.isSignedIn && (
+      {isGuest && (
         <div className="ck-auth-banner">
           <div className="ck-auth-copy">
             <LockKey size={18} weight="fill" style={{ color: "var(--mint)", flexShrink: 0 }} />
             <div>
-              <strong>Sign in to lock seats</strong>
+              <strong>Sign in to finalize booking &amp; issue M-tickets</strong>
               <p className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
-                Your passes sync to your encrypted offline vault and GST invoice ledger.
+                Your 15-minute seat hold, WhatsApp pass alerts, offline QR vault, and GST invoice are linked to your account.
               </p>
             </div>
           </div>
-          <ChamferedButton size="sm" onClick={session.openSignIn}>
-            Sign in
-          </ChamferedButton>
+          <Button
+            variant="default"
+            size="lg"
+            onClick={() => session.openSignIn(checkoutRedirectUrl)}
+          >
+            Login / Register
+          </Button>
         </div>
       )}
 
@@ -278,7 +303,7 @@ export function CheckoutEngine({
         <div className="ck-left">
           {/* 1. Tier Selector */}
           <section className="ck-card" aria-label="Ticket tier">
-            <div className="eyebrow" style={{ marginBottom: 12 }}>
+            <div className="display" style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>
               1 · Select tier
             </div>
             <div className="ck-tier-list">
@@ -307,7 +332,7 @@ export function CheckoutEngine({
                         </span>
                       </div>
                     </div>
-                    <div className="tabular" style={{ fontSize: 18, fontWeight: 800, color: "var(--mint)" }}>
+                    <div className="tabular" style={{ fontSize: 18, fontWeight: 700, color: "var(--mint)" }}>
                       ₹{item.price}
                     </div>
                   </button>
@@ -363,7 +388,7 @@ export function CheckoutEngine({
 
           {/* 3. Attendee Details */}
           <section className="ck-card" aria-label="Attendee details">
-            <div className="eyebrow" style={{ marginBottom: 12 }}>
+            <div className="display" style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>
               3 · Attendee details
             </div>
             <div className="ck-fields">
@@ -386,15 +411,12 @@ export function CheckoutEngine({
                 <label className="ck-label" htmlFor="attendee-phone">
                   WhatsApp mobile number
                 </label>
-                <input
+                <IndianPhoneInput
                   id="attendee-phone"
-                  type="tel"
-                  inputMode="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="ck-input tabular"
-                  placeholder="+91 98765 43210"
-                  autoComplete="tel"
+                  valueDigits={phoneDigits}
+                  onChangeDigits={setPhoneDigits}
+                  placeholder="9876543210"
+                  required
                 />
               </div>
             </div>
@@ -402,16 +424,121 @@ export function CheckoutEngine({
             <div className="ck-trust-line">
               <ShieldCheck size={16} weight="fill" style={{ color: "var(--mint)", flexShrink: 0 }} />
               <span>
-                15-second rotating Ed25519 QR unlocks automatically after UPI confirmation.
+                {isGuest
+                  ? "Sign in to link WhatsApp ticket delivery, booking alerts, and 15-second rotating QR passes to your account."
+                  : "15-second rotating Ed25519 QR activates automatically after UPI confirmation."}
               </span>
             </div>
+          </section>
+
+          {/* 4. Promo Code & Impact Perks */}
+          <section className="ck-card" aria-label="Offers and community impact">
+            <div className="ck-promo-head">
+              <div className="display" style={{ fontSize: 16, fontWeight: 700 }}>
+                4 · Promo code &amp; perks
+              </div>
+              <Link href="/offers" className="ck-inline-link">
+                Browse offers
+              </Link>
+            </div>
+
+            <form
+              className="ck-promo-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const cleaned = promoDraft.trim().toUpperCase();
+                setActivePromoCode(cleaned || null);
+              }}
+            >
+              <input
+                type="text"
+                value={promoDraft}
+                onChange={(e) => setPromoDraft(e.target.value.toUpperCase())}
+                placeholder="Enter promo code (e.g. CAMPUS20)"
+                aria-label="Promo code"
+                className="ck-input tabular"
+                maxLength={20}
+              />
+              {activePromoCode && promoDraft === activePromoCode ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xl"
+                  className="shrink-0"
+                  onClick={() => {
+                    setPromoDraft("");
+                    setActivePromoCode(null);
+                  }}
+                >
+                  Clear
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  variant="default"
+                  size="xl"
+                  className="shrink-0"
+                >
+                  Apply
+                </Button>
+              )}
+            </form>
+
+            <div className="ck-promo-chips">
+              {Object.keys(PROMO_CATALOG).map((code) => {
+                const isSelected = activePromoCode === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => {
+                      if (isSelected) {
+                        setPromoDraft("");
+                        setActivePromoCode(null);
+                      } else {
+                        setPromoDraft(code);
+                        setActivePromoCode(code);
+                      }
+                    }}
+                    className={`ck-promo-chip tabular ${isSelected ? "is-active" : ""}`}
+                  >
+                    {code}
+                  </button>
+                );
+              })}
+            </div>
+
+            {breakdown.promoNotice && (
+              <p className="ck-promo-note">{breakdown.promoNotice}</p>
+            )}
+
+            {socialImpact.checkoutRoundUp && (
+              <div className="ck-impact-strip">
+                <span>
+                  Social Tick8&apos;s pledge active:{" "}
+                  <strong className="tabular" style={{ color: "var(--mint)" }}>
+                    +₹{socialImpact.roundUpAmountInr}
+                  </strong>{" "}
+                  for{" "}
+                  {socialImpact.preferredCause === "children"
+                    ? "children's learning kits"
+                    : socialImpact.preferredCause === "animals"
+                      ? "street animal care"
+                      : "children & street animal care"}{" "}
+                  (₹0 added at UPI gateway until micro-grant settlement opens).
+                </span>
+                <Link href="/social" className="ck-inline-link">
+                  Edit
+                </Link>
+              </div>
+            )}
           </section>
         </div>
 
         {/* Desktop Perforated Ticket Stub Summary */}
         <aside className="ck-summary hide-mobile" aria-label="Order summary">
           <div className="ck-summary-head">
-            <span className="eyebrow">Order summary</span>
+            <span className="display" style={{ fontSize: 15, fontWeight: 700 }}>Order summary</span>
             <span className="tabular ck-hold-chip">
               {activeOrder ? `HOLD ${timer}` : "15 MIN HOLD"}
             </span>
@@ -426,7 +553,11 @@ export function CheckoutEngine({
             </div>
             {breakdown.discountPaise > 0 && (
               <div className="ck-row" style={{ color: "var(--mint)" }}>
-                <span>Squad discount ({squadDiscountPct}%)</span>
+                <span>
+                  {breakdown.discountSource === "promo" && breakdown.appliedPromoCode
+                    ? `Promo (${breakdown.appliedPromoCode})`
+                    : `Squad discount (${squadDiscountPct}%)`}
+                </span>
                 <span className="tabular">−{formatInrFromPaise(breakdown.discountPaise)}</span>
               </div>
             )}
@@ -450,24 +581,20 @@ export function CheckoutEngine({
             </p>
           )}
 
-          <ChamferedButton
-            size="lg"
+          <Button
+            variant="default"
+            size="xl"
+            className="w-full"
             loading={status === "holding"}
             onClick={() => void handleReserve()}
-            style={{ width: "100%" }}
           >
-            <Lightning size={16} weight="fill" />
-            <span>Pay {formatInrFromPaise(breakdown.totalPaise)} via UPI</span>
-          </ChamferedButton>
-
-          <Link
-            href={`/checkout/${event.id}/split?tier=${tierIndex}&qty=${Math.max(2, quantity)}&name=${encodeURIComponent(name)}`}
-            className="ghost-button chamfer-button"
-            style={{ width: "100%", marginTop: 10 }}
-          >
-            <UsersThree size={16} weight="bold" style={{ marginRight: 6 }} />
-            <span>Split with friends via UPI</span>
-          </Link>
+            {isGuest ? <LockKey size={16} weight="fill" /> : <Lightning size={16} weight="fill" />}
+            <span>
+              {isGuest
+                ? `Sign in to Pay ${formatInrFromPaise(breakdown.totalPaise)}`
+                : `Pay ${formatInrFromPaise(breakdown.totalPaise)} via UPI`}
+            </span>
+          </Button>
 
           <p className="muted" style={{ fontSize: 11.5, marginTop: 12, lineHeight: 1.5 }}>
             Instant UPI via PhonePe, Google Pay, Paytm, or BHIM. No card surcharges.
@@ -500,7 +627,11 @@ export function CheckoutEngine({
             </div>
             {breakdown.discountPaise > 0 && (
               <div className="ck-row" style={{ color: "var(--mint)" }}>
-                <span>Squad ({squadDiscountPct}%)</span>
+                <span>
+                  {breakdown.discountSource === "promo" && breakdown.appliedPromoCode
+                    ? `Promo (${breakdown.appliedPromoCode})`
+                    : `Squad (${squadDiscountPct}%)`}
+                </span>
                 <span className="tabular">−{formatInrFromPaise(breakdown.discountPaise)}</span>
               </div>
             )}
@@ -521,28 +652,22 @@ export function CheckoutEngine({
 
         <div className="ck-mobile-actions">
           <div>
-            <div className="eyebrow" style={{ fontSize: 10 }}>Total</div>
-            <div className="tabular" style={{ fontSize: 20, fontWeight: 800, color: "var(--mint)" }}>
+            <div style={{ fontSize: 11, fontWeight: 500, color: "var(--muted)" }}>Total</div>
+            <div className="tabular" style={{ fontSize: 20, fontWeight: 700, color: "var(--mint)" }}>
               {formatInrFromPaise(breakdown.totalPaise)}
             </div>
           </div>
 
           <div style={{ display: "flex", gap: 8 }}>
-            <Link
-              href={`/checkout/${event.id}/split?tier=${tierIndex}&qty=${Math.max(2, quantity)}&name=${encodeURIComponent(name)}`}
-              className="ghost-button touch-target"
-              style={{ minHeight: 48, padding: "0 14px" }}
-            >
-              Split
-            </Link>
-            <ChamferedButton
-              size="md"
+            <Button
+              variant="default"
+              size="lg"
               loading={status === "holding"}
               onClick={() => void handleReserve()}
             >
-              <span>Pay UPI</span>
-              <Lightning size={15} weight="fill" />
-            </ChamferedButton>
+              <span>{isGuest ? "Sign in" : "Pay UPI"}</span>
+              {isGuest ? <LockKey size={15} weight="fill" /> : <Lightning size={15} weight="fill" />}
+            </Button>
           </div>
         </div>
       </aside>
@@ -555,7 +680,8 @@ export function CheckoutEngine({
           order={activeOrder}
           remainingSeconds={remaining}
           attendeeName={name.trim()}
-          attendeePhone={normalizeIndianPhone(phone)}
+          attendeePhone={toIndianE164(phoneDigits) || `+91${phoneDigits}`}
+          savedUpis={savedUpis}
           onClose={() => void handleCloseModal()}
         />
       )}
@@ -601,12 +727,46 @@ export function CheckoutEngine({
           background: rgba(9, 13, 22, 0.8); border: 1px solid rgba(255, 255, 255, 0.12);
           color: var(--ink); font-size: 14px;
         }
-        .ck-input:focus { outline: none; border-color: var(--mint); }
+        .ck-input:focus {
+          outline: none;
+          border-color: var(--mint);
+          box-shadow: 0 0 0 3px rgba(0, 255, 163, 0.16);
+        }
         .ck-trust-line { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+        .ck-promo-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .ck-inline-link { color: var(--mint); font-size: 12.5px; font-weight: 600; }
+        .ck-promo-row { display: flex; gap: 10px; align-items: center; }
+        .ck-promo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .ck-promo-chip {
+          min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+          background: rgba(9, 13, 22, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--secondary);
+          transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+        }
+        .ck-promo-chip:hover { border-color: rgba(0, 255, 163, 0.45); color: var(--ink); }
+        .ck-promo-chip.is-active {
+          border-color: var(--mint); color: var(--mint); background: rgba(0, 255, 163, 0.1);
+        }
+        .ck-promo-note { margin: 10px 0 0; font-size: 12.5px; color: var(--amber); }
+        .ck-impact-strip {
+          margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+          display: flex; justify-content: space-between; align-items: center; gap: 12px;
+          font-size: 12.5px; color: var(--secondary); line-height: 1.5;
+        }
+        .upi-saved-strip {
+          display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px;
+          padding: 10px 12px; border-radius: 8px;
+          background: rgba(0, 255, 163, 0.06); border: 1px solid rgba(0, 255, 163, 0.22);
+        }
+        .upi-saved-pill {
+          display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600;
+          padding: 4px 9px; border-radius: 6px;
+          background: rgba(9, 13, 22, 0.75); border: 1px solid rgba(255, 255, 255, 0.14);
+          color: var(--ink);
+        }
+        .upi-saved-pill.is-default { border-color: var(--mint); color: var(--mint); }
         .ck-summary {
           position: sticky; top: 84px; padding: 22px; border-radius: 12px;
           background: rgba(14, 22, 36, 0.92); border: 1px solid rgba(255, 255, 255, 0.1);
-          clip-path: var(--chamfer);
         }
         .ck-summary-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
         .ck-hold-chip {
@@ -620,10 +780,10 @@ export function CheckoutEngine({
         .ck-mobile-dock {
           position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
           flex-direction: column; padding: 10px 16px max(14px, env(safe-area-inset-bottom, 0px));
-          background: rgba(9, 13, 22, 0.96); backdrop-filter: blur(16px);
+          background: #090d16;
           border-top: 1px solid rgba(255, 255, 255, 0.12);
         }
-        .ck-mobile-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px; }
+        .ck-mobile-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin-bottom: 6px; }
         .ck-mobile-breakdown-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
         .ck-mobile-expanded { display: grid; gap: 6px; padding: 8px 0 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
         .ck-mobile-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -634,7 +794,7 @@ export function CheckoutEngine({
         .upi-panel {
           position: relative; width: 100%; max-width: 400px; max-height: 90dvh; overflow-y: auto;
           background: var(--surface-l2); border: 1px solid rgba(255, 255, 255, 0.14);
-          clip-path: var(--chamfer); padding: 24px;
+          border-radius: 12px; padding: 24px;
         }
         .upi-close {
           position: absolute; top: 12px; right: 12px; width: 44px; height: 44px;
@@ -650,9 +810,13 @@ export function CheckoutEngine({
         @media (max-width: 900px) {
           .ck-grid { grid-template-columns: 1fr; }
           .ck-fields { grid-template-columns: 1fr; }
+          .ck-input { font-size: 16px; }
+          .ck-promo-chip, .upi-saved-pill { min-height: 44px; }
+          .ck-root:has(input:focus) .ck-mobile-dock { display: none !important; }
         }
       `}</style>
-    </div>
+      </div>
+    </Tick8sSkeleton>
   );
 }
 
@@ -664,6 +828,7 @@ function UpiCheckoutModal({
   remainingSeconds,
   attendeeName,
   attendeePhone,
+  savedUpis,
   onClose,
 }: {
   event: DiscoveryEvent;
@@ -673,11 +838,13 @@ function UpiCheckoutModal({
   remainingSeconds: number;
   attendeeName: string;
   attendeePhone: string;
+  savedUpis: Array<{ id: string; upiId: string; appLabel: string; isDefault: boolean }>;
   onClose: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gatewayBusy, setGatewayBusy] = useState(false);
   const [gatewayNotice, setGatewayNotice] = useState<string | null>(null);
+  const [copiedVpa, setCopiedVpa] = useState<string | null>(null);
   const hasRazorpayKey = Boolean(getRazorpayPublicKey());
   const totalInr = Math.round(order.amountPaise / 100);
 
@@ -762,8 +929,8 @@ function UpiCheckoutModal({
         </button>
 
         <div style={{ textAlign: "center", marginBottom: 14 }}>
-          <div className="eyebrow">Razorpay · UPI</div>
-          <div className="tabular" style={{ fontSize: 32, fontWeight: 800, color: "var(--mint)", margin: "4px 0" }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--muted)" }}>Razorpay · UPI</div>
+          <div className="tabular" style={{ fontSize: 32, fontWeight: 700, color: "var(--mint)", margin: "4px 0" }}>
             ₹{totalInr.toLocaleString("en-IN")}
           </div>
           <p className="muted tabular" style={{ fontSize: 12 }}>
@@ -778,17 +945,45 @@ function UpiCheckoutModal({
           </span>
         </div>
 
+        {savedUpis.length > 0 && (
+          <div className="upi-saved-strip" aria-label="Saved 1-tap UPI IDs">
+            <span className="muted" style={{ fontSize: 11, width: "100%" }}>
+              Saved 1-tap UPI handles (tap to copy):
+            </span>
+            {savedUpis.map((method) => (
+              <button
+                key={method.id}
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(method.upiId).catch(() => {});
+                  setCopiedVpa(method.upiId);
+                  window.setTimeout(() => {
+                    setCopiedVpa((cur) => (cur === method.upiId ? null : cur));
+                  }, 1800);
+                }}
+                className={`upi-saved-pill tabular ${method.isDefault ? "is-default" : ""}`}
+              >
+                <span>
+                  {method.appLabel}: {method.upiId}
+                </span>
+                {copiedVpa === method.upiId && <span>Copied</span>}
+              </button>
+            ))}
+          </div>
+        )}
+
         {hasRazorpayKey && !holdExpired && (
           <div style={{ marginBottom: 12 }}>
-            <ChamferedButton
-              size="md"
+            <Button
+              variant="default"
+              size="lg"
+              className="w-full"
               loading={gatewayBusy}
               onClick={() => void launchRazorpay()}
-              style={{ width: "100%" }}
             >
               <Lightning size={15} weight="fill" />
               <span>Open Razorpay UPI</span>
-            </ChamferedButton>
+            </Button>
           </div>
         )}
 

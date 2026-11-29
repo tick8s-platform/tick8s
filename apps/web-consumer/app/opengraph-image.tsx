@@ -89,8 +89,8 @@ export default function OgImage() {
             maxWidth: 680,
           }}
         >
-          Offline gate passes · 2.5% flat commission · Zero markup · UPI squad
-          splits
+          Offline gate passes · 6–7% commission · Zero markup · Instant UPI
+          checkout
         </div>
 
         {/* Pills */}

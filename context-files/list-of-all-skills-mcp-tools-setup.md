@@ -19,7 +19,14 @@ npm install agentation -D
 npm install -g memvid-cli
 uv tool install graphify-mcp
 
-# 3. Install all 11 curated Skill packs (169 skills total)
+# 3. Install Curated Skill Packs (Anti-Slop, UI, Security, Architecture)
+npx @skills-hub-ai/cli install anti-slop-antislop
+npx @skills-hub-ai/cli install anti-slop-antislop-ui
+npx @skills-hub-ai/cli install anti-slop-antislop-code
+npx @skills-hub-ai/cli install anti-slop-antislop-copywriting
+npx @skills-hub-ai/cli install anti-slop-antislop-layoutmobile
+npx @skills-hub-ai/cli install anti-slop-antislop-human
+npx skills add Leonxlnx/taste-skill
 npx skills add nextlevelbuilder/ui-ux-pro-max-skill
 npx skills add ibelick/ui-skills
 npx skills add Jakubantalik/transitions.dev
@@ -28,6 +35,7 @@ npx skills add cosai-oasis/project-codeguard
 npx skills add UnitOneAI/SecuritySkills
 npx skills add OWASP/secure-agent-playbook
 npx skills add olanokhin/agent-security-skill
+npx skills add cloudflare/security-audit-skill
 npx skills add proyecto26/system-design-skills
 npx add-skill https://github.com/Jeffallan/claude-skills/tree/main/skills/architecture-designer
 npx skills add softaworks/agent-toolkit
@@ -47,7 +55,14 @@ npm install agentation -D
 npm install -g memvid-cli
 uv tool install graphify-mcp
 
-# 3. Install all 11 curated Skill packs
+# 3. Install Curated Skill Packs (Anti-Slop, UI, Security, Architecture)
+npx @skills-hub-ai/cli install anti-slop-antislop
+npx @skills-hub-ai/cli install anti-slop-antislop-ui
+npx @skills-hub-ai/cli install anti-slop-antislop-code
+npx @skills-hub-ai/cli install anti-slop-antislop-copywriting
+npx @skills-hub-ai/cli install anti-slop-antislop-layoutmobile
+npx @skills-hub-ai/cli install anti-slop-antislop-human
+npx skills add Leonxlnx/taste-skill
 npx skills add nextlevelbuilder/ui-ux-pro-max-skill
 npx skills add ibelick/ui-skills
 npx skills add Jakubantalik/transitions.dev
@@ -56,6 +71,7 @@ npx skills add cosai-oasis/project-codeguard
 npx skills add UnitOneAI/SecuritySkills
 npx skills add OWASP/secure-agent-playbook
 npx skills add olanokhin/agent-security-skill
+npx skills add cloudflare/security-audit-skill
 npx skills add proyecto26/system-design-skills
 npx add-skill https://github.com/Jeffallan/claude-skills/tree/main/skills/architecture-designer
 npx skills add softaworks/agent-toolkit

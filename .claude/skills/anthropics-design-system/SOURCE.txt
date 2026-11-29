@@ -1,0 +1,3 @@
+design-system
+https://github.com/anthropics/knowledge-work-plugins/blob/main/design/skills/design-system/SKILL.md
+https://open-design.ai/skills/anthropics-design-system/

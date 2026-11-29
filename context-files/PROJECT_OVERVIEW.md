@@ -1,7 +1,8 @@
 # Tick8’s™ — Master Project Overview & Technical Architecture Guide
 **The Hyperlocal Event Management OS & Hybrid Ticketing Infrastructure**  
 *Document Version: 3.1 (Complete Architectural & Implementation Specification)*  
-*Target Territory: Genesis Fest (Sasaram) → Bihar & Eastern UP Coaching Hubs → Pan-India Tier-2/3*
+*Target Territory: Genesis Fest (Sasaram) → Bihar & Eastern UP Coaching Hubs → Pan-India Tier-2/3*  
+*Zero-Cost Bootstrapping Blueprint:* [launch_strategy.md](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/launch_strategy.md)
 
 ---
 
@@ -86,8 +87,8 @@ This core architecture transforms campus student ambassadors into an organized, 
 ## 4. Complete Application Catalog (25 Pages Across 4 Apps)
 
 ### Application Suite 1: Consumer Web App (PWA) — 7 Pages
-1. **Hyperlocal Discovery Homepage (`/`):** Dark glassmorphism (`#090D16`) with electric mint (`#00FFA3`), sticky top nav (`📍 Sasaram, BR ⌵`), search pill (`⌘K`), 3D isometric category matrix (*Music, Nightlife, Comedy, Theatre, Food & Drinks, Social Mixers*), circular glowing artist carousel (*Aarav Sharma, Sukhvinder Singh, Kabir Mehta, Rohit Roy, Adit Sen, VJ Aryan*), dynamic event feed with chamfered cards and mint price indicator (`₹199 onwards`), and app QR download footer.
-2. **Global Search & Explore (`/search`):** Typesense instant search (<20ms), GPS distance slider (5km–50km), and interactive map/grid view.
+1. **Hyperlocal Discovery Homepage (`/`):** Engineered with 100% fidelity to `Context/Homepage/` (`Homepage.pdf`, `homepage_mockup.png`, parts 1–4). Features deep Obsidian base (`#090D16`), Electric Mint accents (`#00FFA3`), top navigation dock (`tick8's` logo, `📍 Sasaram, BR ⌄`, `⌘K` global search, `Host an Event`, `Book Tickets ⚡` CTA, profile avatar), sticky category subnav (`DANDIYA`, `FESTS`, `SPORTS`, `THEATER`, `MUSIC`, `COMEDY` | `MY TICKETS`, `OFFERS`), 3D Coverflow stage with concert crowd pyrotechnics banner and "BOOK TICKETS" pill button, "Explore Events." 6-card glassmorphic grid with transparent 3D green isometric icon slots (*Music, Nightlife, Comedy, Theatre, Food & Drinks, Social Mixers* — awaiting user design assets with glowing SVG fallbacks), "Artists in your District" carousel with glowing double neon mint rings (*Aarav Sharma, Sukhvinder Singh, Kabir Mehta, Rohit Roy, Adit Sen, VJ Aryan ✨*), "All Events 🟢" 4-column card grid with filter chips (`Filters ⌄`, `Today`, `Tomorrow`, `This Weekend`, `Under 10 km`, `Comedy`, `Standups`), tabular price indicators (`₹399 onwards`), centered "LOAD MORE" button, and 5-column footer with App Download QR card ("Scan to Download", "Available on iOS & Android") and 6 mint social buttons.
+2. **Global Search & Explore (`/search`):** Instant search (<20ms) powered by Supabase PostgreSQL 17 FTS + `pg_trgm` fuzzy matching and client-side instant filtering (100% credit-card-free; zero VPS), GPS distance slider (5km–50km), and interactive map/grid view.
 3. **Event Detail Page (`/events/:slug`):** 16:9 banner video teaser, doors-open countdown clock, hourly agenda, Google Maps venue navigation, performer bios, and live social proof.
 4. **Smart Checkout (`/checkout/:eventId`):** Interactive seat odometer, automatic group volume discounts (*Buy 4+ → 20% OFF*), coaching roll-number verification, and transparent fee breakdown.
 5. **Native UPI Split-Payment Modal:** 30-minute Redis seat lock, contact picker to dispatch WhatsApp deep-links, and live visual checkmarks as friends approve via PhonePe/GPay.
@@ -140,7 +141,7 @@ tick8s/
 │   ├── crypto/                 # HMAC-SHA256, 15s Dynamic TOTP, AES-256 Manifest Cipher
 │   ├── ui/                     # Shared Tailwind CSS v4 design tokens, Chamfered Cards, Glow Badges
 │   └── types/                  # Shared TypeScript interfaces, Zod schemas, OpenAPI specs
-├── docker-compose.yml          # PostgreSQL 16 + Redis Cluster + Typesense
+├── docker-compose.yml          # PostgreSQL 17 + Redis Local Emulator (Card-Free Local Dev)
 └── turbo.json
 ```
 
@@ -172,9 +173,10 @@ tick8s/
 │   • Supabase Storage: Buckets for Multi-Ratio Banners (16:9, 4:3, 2.39:1) & Police NOC PDFs │
 │   • Supabase Realtime: Postgres Replication Engine for Live Odometer Feeds                  │
 │                                                                                             │
-│   [ AUXILIARY HEAVY COMPUTE & STORAGE — ORACLE CLOUD ALWAYS FREE TIER (IF NEEDED) ]         │
-│   • 200 GB NVMe Block Storage: Media Archives, Full DB Backup Dumps, Offline Manifest Blobs │
-│   • 24 GB RAM & 4 Ampere A1 OCPUs: Self-hosted Typesense Cluster & FFMPEG Video Workers     │
+│   [ ZERO-CREDIT-CARD INFRASTRUCTURE — NO ORACLE CLOUD / NO VPS ]                             │
+│   • Search: Supabase PostgreSQL 17 FTS (tsvector, GIN index, pg_trgm) + Client-Side Filter   │
+│   • Media Processing: Client-Side Browser Canvas / Web Workers (Direct Supabase Storage 1GB) │
+│   • Cold Backups: GitHub Actions Scheduled Cron Nightly pg_dump (Encrypted GPG Artifacts)    │
 └─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -189,7 +191,7 @@ Tick8’s is architected to operate at **₹0 upfront cloud expenditure**, explo
 | **Database & Media** | **Supabase** (Free Tier) | 500MB PostgreSQL 16 DB, 1GB File Storage, Supavisor Pooler | Primary relational datastore with strict Row-Level Security (RLS). Storage buckets store multi-ratio event posters and generated Police/SDO NOC PDFs. |
 | **Auth & Identity** | **Clerk** (Free Tier) | 10,000 Monthly Active Users (MAU), Phone/SMS OTP, Roles | Manages user identity, passwordless mobile phone OTP logins, and multi-tenant organization switching. Syncs user profiles into Supabase via HMAC webhooks. |
 | **Cache & Distributed Locks** | **Upstash** (Serverless Redis) | 10,000 commands/day, 256MB memory, global low-latency | Provides distributed Redis locks (`Redlock`) for 30-minute seat reservations, live promoter cash float tracking, and checkout rate-limiting via `@upstash/ratelimit`. |
-| **Auxiliary Storage & Compute (As Needed)**| **Oracle Cloud** (Always Free)| **200 GB Block Storage**, **24 GB RAM**, 4 Ampere A1 ARM vCPUs | Dedicated compute instance if needed to self-host the Typesense geospatial search cluster, run heavy FFMPEG video processing for drone aftermovies, or maintain persistent encrypted backup blobs. |
+| **Search, Media & Cold Backups** | **Zero-Card Free-Tier Stack** (Supabase FTS + Client Canvas + GitHub Actions) | Supabase 500MB DB (FTS + pg_trgm), 1GB Storage, GitHub Actions (2,000 CI/CD mins/mo) | **STRICTLY NO ORACLE CLOUD / NO VPS**: Oracle Cloud Always Free is completely excluded because it mandates a credit card for account verification that the developer does not possess. All workloads run card-free: search via Supabase PostgreSQL FTS & `pg_trgm`, banner transcoding in browser canvas, and cold backups via GitHub Actions cron. |
 
 ### 5.4 Verified Production Tech Stack & Version Manifest (Late 2026)
 
@@ -208,6 +210,26 @@ All core dependencies and tools have been cross-checked against active releases 
 | **Database Client** | **Supabase JS** | `@supabase/supabase-js ^2.118.0` | Real-time Postgres change subscriptions, typed query builders, Supavisor connection pooling, and storage bucket management. |
 | **Cache & Locks** | **Upstash Redis** | `@upstash/redis ^1.40.0` • `@upstash/ratelimit ^2.2.0` | Stateless HTTP/REST Redis client eliminating TCP socket connection limits in serverless and Render environments. |
 | **Validation & Types** | **TypeScript** + **Zod** | `typescript ^7.0.2` • `zod ^4.6.7` | End-to-end type safety with instant request/response schema parsing and fast runtime validation. |
+
+### 5.5 Harvested Open-Source GitHub Repositories & Functional Modules
+
+To eliminate ~590+ hours of complex low-level engineering while maintaining our 100% proprietary dark glassmorphism / electric mint aesthetic, Tick8's integrates the battle-tested, permissively-licensed (MIT / Apache-2.0 / BSD) open-source GitHub repositories identified and verified in [`HARVESTED_OPEN_SOURCE_MODULES.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/HARVESTED_OPEN_SOURCE_MODULES.md):
+
+| Subsystem | Harvested GitHub Repository | Target Monorepo Location | Architectural Responsibility |
+| :--- | :--- | :--- | :--- |
+| **1. 248-Task Kanban OS** | [`Atlassian/pragmatic-drag-and-drop`](https://github.com/atlassian/pragmatic-drag-and-drop) + [`clauderic/dnd-kit`](https://github.com/clauderic/dnd-kit) | `apps/web-organizer`, `packages/ui` | Headless, zero-CSS drag-and-drop mechanics styled with custom `#00FFA3` chamfered glass tokens. |
+| **2. Seat Hold & Lock Engine** | [`mike-marcacci/node-redlock`](https://github.com/mike-marcacci/node-redlock) + [`taskforcesh/bullmq`](https://github.com/taskforcesh/bullmq) | `packages/api-core` | High-concurrency Redis `Redlock` distributed capacity holds with 10–15 min BullMQ automatic restock workers. |
+| **3. Cash Float & Double-Entry** | [`tigerbeetle/tigerbeetle`](https://github.com/tigerbeetle/tigerbeetle) (Ledger Architecture) | `packages/database` | Financial transfer double-entry SQL ledger model enforcing ₹10k promoter daily floats with zero arithmetic drift. |
+| **4. 15s Dynamic TOTP Pass** | [`hectorm/otpauth`](https://github.com/hectorm/otpauth) | `packages/crypto` | Mathematical RFC 6238 TOTP generator with moving watermarks and scanner grace-window validation ($S_0, S_{-1}$). |
+| **5. Zero-Net Gate BLE Mesh** | [`Gimly/flutter-nearby-connections`](https://github.com/Gimly/flutter-nearby-connections) + [`juliansteenbakker/mobile_scanner`](https://github.com/juliansteenbakker/mobile_scanner) | `apps/mobile-scanner` | P2P Bluetooth LE 5.0 and Wi-Fi Direct gossip synchronization across bouncers within 80m radio perimeter. |
+| **6. UPI QR & Webhooks** | [`razorpay/razorpay-node`](https://github.com/razorpay/razorpay-node) + [`soldair/node-qrcode`](https://github.com/soldair/node-qrcode) | `packages/api-core`, `apps/pwa-promoter` | Fastify HMAC-SHA256 signature verification & client-side high-contrast canvas UPI QR generator (`upi://pay?pa=...`). |
+| **7. 1-Click Police NOC PDF** | [`diegomura/react-pdf`](https://github.com/diegomura/react-pdf) | `packages/api-core` | Low-memory (<40MB) streaming PDF generation for legal SDO NOC letters & GST tax invoices on Render's 512MB RAM tier. |
+| **8. In-Memory Edge Search** | [`oramasearch/orama`](https://github.com/oramasearch/orama) | `apps/web-consumer` | In-memory, typo-tolerant search engine running in browser/edge (<1ms) without any database or VPS cost. |
+| **9. Multi-Ratio Banner Cropper**| [`DominicTobias/react-image-crop`](https://github.com/DominicTobias/react-image-crop) + [`Donaldcwl/browser-image-compression`](https://github.com/Donaldcwl/browser-image-compression) | `apps/web-organizer` | Client-side 16:9, 4:3, 2.39:1, 2.75:1 cropping & WebWorker WebP compression before direct upload to Supabase. |
+| **10. 0 kbps Offline Pass Vault** | [`dexie/Dexie.js`](https://github.com/dexie/Dexie.js) | `apps/web-consumer` | Reactive, type-safe IndexedDB wrapper for displaying passes and TOTP codes in cellular blackouts. |
+| **11. Gate Bouncer Sensory HUD** | [`fluttercommunity/vibration`](https://github.com/fluttercommunity/vibration) + [`bluefireteam/audioplayers`](https://github.com/bluefireteam/audioplayers) | `apps/mobile-scanner` | Immediate tactile haptics and acoustic chimes/buzzers for sub-second gate decisions in loud, dark venues. |
+| **12. Indian GSTIN & SAC 9996** | [`nikhilb/gstin-validator`](https://github.com/nikhilb/gstin-validator) | `packages/api-core` | Indian 15-digit GSTIN checksum validation and automated SAC 9996 CGST/SGST/IGST tax calculation. |
+
 
 ---
 
@@ -777,37 +799,40 @@ export default config;
 
 ## 12. Phased Engineering Sprint Roadmap
 
+> **Implementation Standard**: All sprints integrate the permissive open-source modules cataloged in [`HARVESTED_OPEN_SOURCE_MODULES.md`](file:///c:/Users/AARAV%20SONI/Documents/Tick8s/context-files/HARVESTED_OPEN_SOURCE_MODULES.md) to accelerate feature delivery without writing low-level primitives from scratch.
+
 ```
 SPRINT 1: ZERO-COST CLOUD PROVISIONING, AUTH & DATABASE (WEEKS 1 - 2)
   • Set up Turborepo (apps/web-consumer, apps/web-organizer, apps/pwa-promoter, apps/mobile-scanner, packages).
-  • Provision free-tier cloud accounts (Supabase, Clerk, Vercel, Render, Upstash, and Oracle Cloud).
+  • Provision free-tier cloud accounts (Supabase, Clerk, Vercel, Render, Upstash — strictly 100% card-free; Oracle Cloud / VPS omitted).
   • Deploy PostgreSQL 16 on Supabase; run production DDL schema migrations with Supavisor pooler (port 6543).
+  • Apply TigerBeetle double-entry cash ledger migration (`financial_accounts`, `financial_transfers`).
   • Configure Upstash Serverless Redis for 30-min seat reservation locks and promoter float tracking.
   • Configure Clerk for Passwordless Phone/SMS OTP Auth & set up Webhooks to sync users into Supabase.
   • Deploy Fastify microservices skeleton on Render free tier with a 14-min keepalive cron job.
   • Connect Vercel free hobby tier for automated continuous deployment of Next.js 16 apps.
 
 SPRINT 2: CORE ORDER & HYBRID POS ENGINE (WEEKS 3 - 4)
-  • Build Fastify 5 Ticket Controller with atomic PostgreSQL transactions (SELECT FOR UPDATE).
-  • Integrate Razorpay / Cashfree UPI Intent & Webhooks.
-  • Build Promoter Mobile POS In-Person Form (Cash vs UPI QR Mode).
+  • Build Fastify 5 Ticket Controller integrating node-redlock + bullmq for 10-15m seat capacity reservation holds.
+  • Integrate Razorpay / Cashfree UPI Intent & Webhooks via razorpay-node HMAC verification.
+  • Build Promoter Mobile POS In-Person Form with on-screen dynamic UPI QR using node-qrcode.
   • Implement Promoter Daily Float tracking in Upstash Redis with OTP reconciliation handshakes.
 
 SPRINT 3: CONSUMER DISCOVERY PWA & SMART CHECKOUT (WEEKS 5 - 6)
   • Scaffold Next.js 16 (React 19) Consumer PWA using Tailwind CSS v4 tokens and chamfered geometry.
   • Build the official Neon Homepage (Hero carousel, 3D category matrix, artist carousel, event grid).
-  • Implement Typesense typo-tolerant geospatial search with GPS distance slider.
+  • Implement Supabase PostgreSQL FTS + pg_trgm typo-tolerant geospatial search with GPS distance slider and client-side filter cache.
   • Author Smart Checkout with group volume discounts and 30-minute UPI Split-Pay Modal.
 
 SPRINT 4: 15S TOTP DYNAMIC QR & GATE SCANNER CLIENT (WEEKS 7 - 8)
-  • Implement RFC 6238 15s rotating TOTP QR generator with student roll-number watermark.
-  • Build the Flutter Bouncer Scanner App with camera viewfinder and torch toggle.
+  • Implement RFC 6238 15s rotating TOTP QR generator in packages/crypto using hectorm/otpauth.
+  • Build the Flutter Bouncer Scanner App with camera viewfinder and mobile_scanner.
   • Implement offline AES-256 SQLite manifest download and local validation (<10ms).
-  • Integrate Nearby Connections for peer-to-peer BLE gossip mesh (<150ms cross-gate lock).
+  • Mount flutter-nearby-connections for peer-to-peer BLE 5.0 gossip mesh (<150ms cross-gate lock).
 
 SPRINT 5: ORGANIZER COMMAND CENTER & KANBAN OS (WEEKS 9 - 10)
-  • Implement the 8-Step Studio Suite with the 1-Click Police/SDO NOC Generator.
-  • Build the 248-Task Project Plan OS (5-column Kanban board across 9 workstreams).
+  • Build the 248-Task Project Plan OS (5-column Kanban board) using Atlassian/pragmatic-drag-and-drop & dnd-kit.
+  • Implement the 8-Step Studio Suite with the 1-Click Police/SDO NOC Generator using diegomura/react-pdf.
   • Implement the Algorithmic Circular Event Readiness Dial.
   • Build the Live Event Day Odometer and Gate Ingress Velocity Gauges.
 

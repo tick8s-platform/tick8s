@@ -27,7 +27,7 @@ export function PassTotpCanvas({
   const [secondsLeft, setSecondsLeft] = useState(15);
   const [code, setCode] = useState("------");
 
-  const hasSecret = Boolean(totpSecret && totpSecret.trim().length >= 8);
+  const hasSecret = /^[a-f\d]{64}$/i.test(totpSecret.trim());
 
   useEffect(() => {
     if (!hasSecret) return;
@@ -218,11 +218,6 @@ export function PassTotpCanvas({
       </div>
 
       <style>{`
-        @keyframes pulseDot {
-          0%, 100% { transform: scale(1); opacity: 1; }
-          50% { transform: scale(1.4); opacity: 0.6; }
-        }
-
         @media (prefers-reduced-motion: reduce) {
           .totp-status-strip circle[stroke-linecap="round"] {
             transition: none;

@@ -5,6 +5,8 @@ export interface AuthUser {
   id: string;
   role: "customer" | "promoter" | "organizer" | "bouncer" | "admin";
   orgId?: string;
+  email?: string;
+  emailVerified?: boolean;
 }
 export interface ApiRuntime {
   db: Pool;

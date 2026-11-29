@@ -19,11 +19,11 @@ const FAQ_GROUPS: FaqGroup[] = [
     items: [
       {
         q: "Do my tickets work with zero mobile data at the venue?",
-        a: "Yes. Once you open your pass while online, it caches itself inside your browser's encrypted IndexedDB vault. At the gate, the scanner reads your rotating 15-second TOTP token entirely offline — no internet, no SMS, no receipt screenshots.",
+        a: "Yes. Once you open your pass while online, it caches itself inside your browser's encrypted IndexedDB vault. At the gate, the scanner reads your rotating 15-second TOTP token entirely offline: no internet, no SMS, and no receipt screenshots.",
       },
       {
         q: "How long does the offline pass stay valid?",
-        a: "Your cached pass is valid until the event date passes. The TOTP rotates every 15 seconds while you view it, so a screenshotted QR will not work at the gate — only the live rotating pass will.",
+        a: "Your cached pass is valid until the event date passes. The TOTP rotates every 15 seconds while you view it, so a screenshotted QR will not work at the gate. Only the live rotating pass is valid.",
       },
       {
         q: "Can someone duplicate or screenshot my pass?",
@@ -31,7 +31,7 @@ const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "What happens if I delete my browser data?",
-        a: "Your passes are re-downloadable at any time from /tickets when signed in with your registered phone number. We always keep a server-side encrypted copy of your TOTP seed until the event ends.",
+        a: "Your passes are re-downloadable at any time from Orders & Passes in My Account when signed in with Email or Google. We keep a server-side encrypted copy of your TOTP seed until the event ends.",
       },
     ],
   },
@@ -40,19 +40,19 @@ const FAQ_GROUPS: FaqGroup[] = [
     items: [
       {
         q: "How much convenience fee does tick8's charge?",
-        a: "A flat 2.5% micro-commission with zero hidden markup, zero surge pricing, and zero booking surprise. Compared to aggregators charging 10–15%, that's up to 6× cheaper on a ₹500 ticket.",
+        a: "A transparent 6–7% micro-commission with zero hidden markup, zero surge pricing, and zero booking surprise. Compared to aggregators charging 10–15%, that's roughly half the fee on a ₹500 ticket.",
       },
       {
         q: "My UPI payment got deducted but I didn't get a pass.",
         a: "Holds auto-release within 15 minutes if the payment gateway does not confirm. Your UPI refund returns within 2–5 business days per NPCI norms. Contact support@tick8s.in with your phone number and transaction reference.",
       },
       {
-        q: "What is the squad split-pay feature?",
-        a: "Squad split lets one person initiate a group booking (2–10 people), share a WhatsApp pay-link to each friend, and everyone pays their own share via UPI. Once all shares settle inside the 30-minute lock, the squad's passes unlock automatically in the leader's vault.",
+        q: "How does the 15% squad discount work?",
+        a: "Select 4 or more passes on any eligible tier during checkout and the 15% squad group discount applies automatically before UPI payment—no separate coupon or split room required.",
       },
       {
         q: "Is my UPI handle stored on tick8's servers?",
-        a: "Never. UPI payments flow through Razorpay's PCI-DSS certified infrastructure. tick8's only receives a webhook confirming payment success — not your UPI credentials.",
+        a: "Never. UPI payments flow through Razorpay's PCI-DSS certified infrastructure. tick8's only receives a webhook confirming payment success, never your UPI credentials.",
       },
     ],
   },
@@ -61,7 +61,7 @@ const FAQ_GROUPS: FaqGroup[] = [
     items: [
       {
         q: "Which cities and districts does tick8's cover?",
-        a: "tick8's is active across 5 launch districts — Sasaram, Dehri-on-Sone, Gaya, Patna, and Aurangabad — with neighbouring Rohtas and Magadh campus circuits onboarded on request.",
+        a: "tick8's is active across 5 launch districts (Sasaram, Dehri-on-Sone, Gaya, Patna, and Aurangabad), with neighbouring Rohtas and Magadh campus circuits onboarded on request.",
       },
       {
         q: "How do I find events near me?",
@@ -82,11 +82,11 @@ const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "How do payouts work for organizers?",
-        a: "Ticket revenue is settled to your registered UPI handle or bank account via Razorpay Route, minus the 2.5% platform commission and 1.8% payment gateway fee. Settlement runs T+2 from event end date.",
+        a: "Ticket revenue is settled to your registered UPI handle or bank account via Razorpay Route, minus the 6–7% platform commission and 1.8% payment gateway fee. Settlement runs T+2 from event end date.",
       },
       {
         q: "Does tick8's support offline gate scanning?",
-        a: "Yes. The tick8's Gate Bouncer app (Android) uses Bluetooth Nearby Connections to sync the latest signed ticket manifest to all scanners at the venue — even if the venue has zero internet. Duplicate scan detection is enforced locally.",
+        a: "Yes. The tick8's Gate Bouncer app (Android) uses Bluetooth Nearby Connections to sync the latest signed ticket manifest to all scanners at the venue, even if the venue has zero internet. Duplicate scan detection is enforced locally.",
       },
     ],
   },

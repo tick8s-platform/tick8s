@@ -1,0 +1,32 @@
+{
+  "name": "@tick8s/pwa-promoter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --turbopack -p 3002",
+    "build": "next build --turbopack",
+    "start": "next start -p 3002",
+    "typecheck": "next typegen && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.9.23",
+    "@tick8s/types": "workspace:*",
+    "@tick8s/ui": "workspace:*",
+    "lucide-react": "^1.68.0",
+    "next": "^16.4.6",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@tick8s/config-typescript": "workspace:*",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.7.3"
+  }
+}

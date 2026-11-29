@@ -1,0 +1,177 @@
+/* Scoped styles for the Raw Event Category Cards Showcase & Fair Pricing on /host */
+
+.host-categories-root {
+  position: relative;
+  width: 100%;
+  background: var(--void, #090d16);
+  padding: 48px 24px 64px;
+}
+
+.host-categories-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.host-categories-header {
+  text-align: center;
+  margin: 0 auto 44px;
+}
+
+.host-categories-title {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(2rem, 3.6vw, 2.9rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink, #f0f4f8);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.host-categories-accent {
+  color: var(--mint, #00ffa3);
+}
+
+/* Minimalist Grid — Raw Card Images Directly */
+.host-categories-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 20px;
+  justify-items: center;
+}
+
+.host-category-card-item {
+  position: relative;
+  width: 100%;
+  max-width: 264px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .host-category-card-item:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+.host-category-card-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Fair & Transparent Pricing Sub-block */
+.host-pricing-block {
+  margin-top: 72px;
+  text-align: center;
+}
+
+.host-pricing-header {
+  margin-bottom: 36px;
+}
+
+.host-pricing-title {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  margin: 0;
+}
+
+.host-pricing-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.host-pricing-card {
+  position: relative;
+  border-radius: 16px;
+  background: #0e1624;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: border-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .host-pricing-card:hover {
+    border-color: rgba(0, 255, 163, 0.38);
+  }
+}
+
+.host-pricing-card-title {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  margin: 0 0 10px;
+}
+
+.host-pricing-card-desc {
+  max-width: 260px;
+}
+
+/* Tablet & Mobile Breakpoints */
+@media (max-width: 860px) {
+  .host-categories-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+  }
+  .host-categories-header {
+    margin-bottom: 36px;
+  }
+  .host-pricing-block {
+    margin-top: 56px;
+  }
+  .host-pricing-cards-grid {
+    gap: 16px;
+  }
+  .host-pricing-card {
+    padding: 32px 24px;
+  }
+}
+
+@media (max-width: 540px) {
+  .host-categories-root {
+    padding: 32px 16px 84px;
+  }
+  .host-categories-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+  .host-category-card-item {
+    max-width: 170px;
+  }
+  .host-categories-header {
+    margin-bottom: 24px;
+  }
+  .host-pricing-block {
+    margin-top: 44px;
+  }
+  .host-pricing-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .host-pricing-card {
+    padding: 28px 20px;
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host-category-card-item,
+  .host-pricing-card {
+    transition: none !important;
+  }
+}

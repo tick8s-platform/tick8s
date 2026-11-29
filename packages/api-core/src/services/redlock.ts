@@ -12,6 +12,9 @@ const RELEASE_SCRIPT = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 e
 redis.call('DEL', KEYS[1])
 redis.call('INCRBY', KEYS[2], ARGV[2])
 return 1`;
+const CONSUME_SCRIPT = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('DEL', KEYS[1])
+return 1`;
 export interface InventoryLock {
   hold(
     eventId: string,
@@ -71,6 +74,17 @@ export class RedisInventoryLock implements InventoryLock {
         [holdKey, capacityKey],
         [owner, String(quantity)],
       )) === 1
+    );
+  }
+  async consume(
+    eventId: string,
+    tierId: string,
+    userId: string,
+    owner: string,
+  ): Promise<boolean> {
+    const [holdKey] = this.keys(eventId, tierId, userId);
+    return (
+      (await this.redis.eval(CONSUME_SCRIPT, [holdKey], [owner])) === 1
     );
   }
 }

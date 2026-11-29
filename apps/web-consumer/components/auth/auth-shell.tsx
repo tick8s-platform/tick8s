@@ -13,12 +13,18 @@ import {
   type FormEvent,
 } from "react";
 import { ArrowLeft, MapPin, WarningCircle } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { isBoneyardBuildMode } from "../../lib/boneyard";
+import { useClerkSession } from "../../lib/clerk-session-context";
 import { useDistrict } from "../../lib/district-context";
 import { sanitizeRedirectUrl } from "./auth-helpers";
 import { AuthInputField } from "./auth-input-field";
 import { AuthShowcaseStage } from "./auth-showcase-stage";
 import { ClerkAuthPanel, type AuthMode } from "./clerk-auth-panel";
 import { GoogleMark } from "./google-mark";
+import { AuthShellSkeleton } from "../skeletons";
+import { Tick8sSkeleton } from "../tick8s-skeleton";
+import "../../lib/boneyard";
 import "./auth-screen.css";
 
 function FallbackAuthPanel({ mode }: { mode: AuthMode }) {
@@ -67,9 +73,9 @@ function FallbackAuthPanel({ mode }: { mode: AuthMode }) {
             passwordToggle
             placeholder="Enter your password"
           />
-          <button type="submit" className="auth-primary-btn">
+          <Button type="submit" variant="default" size="xl" className="w-full">
             Continue
-          </button>
+          </Button>
         </>
       ) : (
         <>
@@ -106,9 +112,9 @@ function FallbackAuthPanel({ mode }: { mode: AuthMode }) {
             passwordToggle
             placeholder="Minimum 8 characters"
           />
-          <button type="submit" className="auth-primary-btn">
+          <Button type="submit" variant="default" size="xl" className="w-full">
             Create Tick8&apos;s account
-          </button>
+          </Button>
         </>
       )}
 
@@ -116,10 +122,10 @@ function FallbackAuthPanel({ mode }: { mode: AuthMode }) {
         <span>or</span>
       </div>
 
-      <button type="submit" className="auth-oauth-btn">
+      <Button type="submit" variant="secondary" size="xl" className="w-full">
         <GoogleMark />
         <span>Continue with Google</span>
-      </button>
+      </Button>
     </form>
   );
 }
@@ -132,15 +138,43 @@ function AuthShellInner({
   clerkEnabled: boolean;
 }) {
   const searchParams = useSearchParams();
+  const session = useClerkSession();
   const { district } = useDistrict();
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [boneyardCapture, setBoneyardCapture] = useState(false);
+  const [clerkTimedOut, setClerkTimedOut] = useState(false);
 
   const tabsRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const signInTabRef = useRef<HTMLButtonElement>(null);
   const signUpTabRef = useRef<HTMLButtonElement>(null);
+  const modeRef = useRef<AuthMode>(mode);
+  const hasPositionedPillRef = useRef(false);
+  const lastBarWidthRef = useRef(0);
 
-  const redirectTarget = sanitizeRedirectUrl(searchParams.get("redirect_url"));
+  const redirectParam = searchParams.get("redirect_url");
+  const isHostIntent = searchParams.get("intent") === "host";
+  const redirectTarget = redirectParam
+    ? sanitizeRedirectUrl(redirectParam)
+    : isHostIntent
+      ? mode === "sign-in"
+        ? "/host/dashboard"
+        : "/host/quick-create"
+      : "/";
+  const authLoading =
+    clerkEnabled && !clerkTimedOut && (!session.isLoaded || session.isSignedIn);
+
+  useLayoutEffect(() => {
+    if (isBoneyardBuildMode()) {
+      setBoneyardCapture(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!clerkEnabled || session.isLoaded) return;
+    const timer = window.setTimeout(() => setClerkTimedOut(true), 4500);
+    return () => window.clearTimeout(timer);
+  }, [clerkEnabled, session.isLoaded]);
 
   useEffect(() => {
     setMode(initialMode);
@@ -166,31 +200,77 @@ function AuthShellInner({
   }, []);
 
   useLayoutEffect(() => {
-    positionPill(mode, false);
-  }, [positionPill, mode]);
+    modeRef.current = mode;
+    if (authLoading) {
+      hasPositionedPillRef.current = false;
+      return;
+    }
+    const animate = hasPositionedPillRef.current;
+    positionPill(mode, animate);
+    hasPositionedPillRef.current = true;
+    if (tabsRef.current) {
+      lastBarWidthRef.current = tabsRef.current.offsetWidth;
+    }
+  }, [positionPill, mode, authLoading]);
 
   useEffect(() => {
+    if (authLoading) return;
     const bar = tabsRef.current;
     if (!bar) return;
-    const ro = new ResizeObserver(() => positionPill(mode, false));
+    lastBarWidthRef.current = bar.offsetWidth;
+    const ro = new ResizeObserver(() => {
+      const nextWidth = bar.offsetWidth;
+      if (nextWidth === lastBarWidthRef.current) return;
+      lastBarWidthRef.current = nextWidth;
+      positionPill(modeRef.current, false);
+    });
     ro.observe(bar);
     return () => ro.disconnect();
-  }, [mode, positionPill]);
+  }, [positionPill, authLoading]);
 
   function switchMode(next: AuthMode) {
     if (next === mode) return;
     setMode(next);
-    positionPill(next, true);
-    const query =
-      redirectTarget && redirectTarget !== "/"
-        ? `?redirect_url=${encodeURIComponent(redirectTarget)}`
-        : "";
+    const params = new URLSearchParams();
+    if (isHostIntent) params.set("intent", "host");
+    if (redirectTarget && redirectTarget !== "/") {
+      params.set("redirect_url", redirectTarget);
+    }
+    const qs = params.toString();
+    const query = qs ? `?${qs}` : "";
     const targetPath = next === "sign-in" ? `/sign-in${query}` : `/sign-up${query}`;
     window.history.replaceState(null, "", targetPath);
   }
 
   return (
-    <div className="auth-page">
+    <Tick8sSkeleton
+      name="auth-shell"
+      loading={authLoading}
+      select="viewport"
+      fallback={<AuthShellSkeleton />}
+      snapshotConfig={{
+        excludeSelectors: [
+          "[data-no-skeleton]",
+          ".auth-edge-blur",
+          ".auth-stage-ambient",
+          ".auth-tabs-pill",
+          ".auth-eye-btn",
+          ".auth-marquee-group[aria-hidden=\"true\"]",
+          ".auth-marquee-group > div:nth-child(n+3)",
+          ".auth-mobile-group[aria-hidden=\"true\"]",
+          ".auth-mobile-group > div:nth-child(n+4)",
+          ".auth-card-scrim",
+          ".auth-card-overlay-top",
+          ".auth-card-overlay-bottom",
+          ".auth-pass-barcode > span",
+        ],
+      }}
+    >
+      <div
+        className="auth-page"
+        data-boneyard-capture={boneyardCapture ? "true" : undefined}
+        suppressHydrationWarning
+      >
       <section className="auth-form-col" aria-label="Account authentication">
         <div className="auth-topbar">
           <Link href="/" className="auth-back-link">
@@ -227,11 +307,19 @@ function AuthShellInner({
             </Link>
 
             <h1 className="auth-heading">
-              {mode === "sign-in"
-                ? "Sign in to your district"
-                : "Create your Tick8's pass"}
+              {isHostIntent
+                ? mode === "sign-in"
+                  ? "Sign in to your host workspace"
+                  : "Launch your host workspace"
+                : mode === "sign-in"
+                  ? "Sign in to your district"
+                  : "Create your Tick8's pass"}
             </h1>
-            <p className="auth-subtitle">Your district, live</p>
+            <p className="auth-subtitle">
+              {isHostIntent
+                ? "Publish events in 60s with ₹0 setup cost"
+                : "Your district, live"}
+            </p>
           </div>
 
           <div
@@ -306,7 +394,8 @@ function AuthShellInner({
       </section>
 
       <AuthShowcaseStage />
-    </div>
+      </div>
+    </Tick8sSkeleton>
   );
 }
 
@@ -318,17 +407,7 @@ export function AuthShell({
   clerkEnabled: boolean;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div
-          className="auth-page"
-          style={{
-            minHeight: "100dvh",
-            background: "#090D16",
-          }}
-        />
-      }
-    >
+    <Suspense fallback={<AuthShellSkeleton />}>
       <AuthShellInner initialMode={initialMode} clerkEnabled={clerkEnabled} />
     </Suspense>
   );

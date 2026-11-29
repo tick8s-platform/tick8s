@@ -4,7 +4,7 @@ import { AuthShell } from "../../../components/auth/auth-shell";
 export const metadata: Metadata = {
   title: "Sign In · tick8's",
   description:
-    "Sign in to tick8's to access your 15-second rotating QR passes, squad UPI splits, and hyperlocal event bookings.",
+    "Sign in to tick8's to access your 15-second rotating QR passes, squad group discounts, and hyperlocal event bookings.",
 };
 
 export default function SignInPage() {

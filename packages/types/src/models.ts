@@ -28,6 +28,19 @@ export const eventStatusSchema = z.enum([
   "cancelled",
   "archived",
 ]);
+export const entryModeSchema = z.enum([
+  "mticket_totp",
+  "eticket_pdf",
+  "hybrid",
+]);
+export type EntryMode = z.infer<typeof entryModeSchema>;
+export const transferStatusSchema = z.enum([
+  "pending",
+  "claimed",
+  "cancelled",
+  "expired",
+]);
+export type TransferStatus = z.infer<typeof transferStatusSchema>;
 export const taskStatusSchema = z.enum([
   "pending",
   "in_progress",

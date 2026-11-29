@@ -1,13 +1,23 @@
 import type {
+  ArtistDto,
+  CloudinarySignatureDto,
   DigitalPassDto,
   DiscoveryEventDto,
   OrderBreakdown,
-  SplitStatusDto,
+  OrderPassesDto,
+  QuickCreateEventInput,
+  QuickCreateEventResult,
+  TransferClaimPreviewDto,
+  TransferClaimResultDto,
+  TransferInitiateResponseDto,
 } from "@tick8s/types";
 import {
+  allArtists,
+  artistBySlug,
   demoEvents,
   eventById,
   eventBySlug,
+  type DistrictArtist,
   type DiscoveryEvent,
 } from "./demo-data";
 import {
@@ -86,7 +96,55 @@ function mapDtoToDiscoveryEvent(dto: DiscoveryEventDto): DiscoveryEvent {
     tags: dto.tags,
     nocVerified: dto.nocVerified,
     tiers,
+    ...(dto.venueAddress ? { venueAddress: dto.venueAddress } : {}),
+    ...(dto.doorsOpenAt ? { doorsOpenAt: dto.doorsOpenAt } : {}),
+    ...(dto.faqs ? { faqs: dto.faqs } : {}),
+    ...(dto.termsAndConditions ? { termsAndConditions: dto.termsAndConditions } : {}),
+    ...(dto.gateRules ? { gateRules: dto.gateRules } : {}),
+    ...(dto.facilities ? { facilities: dto.facilities } : {}),
+    ...(dto.galleryUrls ? { galleryUrls: dto.galleryUrls } : {}),
+    ...(dto.languages ? { languages: dto.languages } : {}),
+    ...(dto.ageRestriction ? { ageRestriction: dto.ageRestriction } : {}),
+    ...(dto.highlightNotes ? { highlightNotes: dto.highlightNotes } : {}),
+    ...(dto.scheduleSteps ? { scheduleSteps: dto.scheduleSteps } : {}),
   };
+}
+
+function filterDemoEvents(params?: {
+  q?: string;
+  district?: string;
+  category?: string;
+  date?: "today" | "tomorrow" | "weekend";
+  maxPrice?: number;
+}): DiscoveryEvent[] {
+  return demoEvents.filter((event) => {
+    if (params?.q) {
+      const q = params.q.trim().toLowerCase();
+      const haystack = `${event.title} ${event.venue} ${event.district} ${event.category} ${event.performers.join(" ")}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    if (
+      params?.district &&
+      params.district.toLowerCase() !== "all" &&
+      event.district.toLowerCase() !== params.district.toLowerCase()
+    ) {
+      return false;
+    }
+    if (
+      params?.category &&
+      params.category.toLowerCase() !== "all" &&
+      event.category.toLowerCase() !== params.category.toLowerCase()
+    ) {
+      return false;
+    }
+    if (
+      params?.maxPrice !== undefined &&
+      event.priceInr > params.maxPrice
+    ) {
+      return false;
+    }
+    return true;
+  });
 }
 
 export async function getEvents(params?: {
@@ -110,12 +168,15 @@ export async function getEvents(params?: {
     });
     if (!response.ok) throw new Error("Catalog unavailable");
     const payload = (await response.json()) as { data?: DiscoveryEventDto[] };
-    if (!payload.data || payload.data.length === 0) {
-      return params?.q || params?.category || params?.district ? [] : demoEvents;
-    }
-    return payload.data.map(mapDtoToDiscoveryEvent);
+    const liveEvents = (payload.data ?? []).map(mapDtoToDiscoveryEvent);
+    const seenIds = new Set(liveEvents.map((e) => e.id));
+    const seenSlugs = new Set(liveEvents.map((e) => e.slug));
+    const demoExtras = filterDemoEvents(params).filter(
+      (e) => !seenIds.has(e.id) && !seenSlugs.has(e.slug),
+    );
+    return [...liveEvents, ...demoExtras];
   } catch {
-    return demoEvents;
+    return filterDemoEvents(params);
   }
 }
 
@@ -131,6 +192,200 @@ export async function getEvent(slugOrId: string): Promise<DiscoveryEvent> {
   } catch {
     const byId = demoEvents.find((e) => e.id === slugOrId);
     return byId ?? eventBySlug(slugOrId) ?? eventById(slugOrId);
+  }
+}
+
+function mapDtoToArtist(dto: ArtistDto): DistrictArtist {
+  const fallback = artistBySlug(dto.slug);
+  return {
+    id: dto.id,
+    slug: dto.slug,
+    name: dto.name,
+    roleTitle: dto.roleTitle,
+    genre: dto.genre,
+    initials: dto.initials,
+    district: dto.district,
+    state: dto.state,
+    bio: dto.bio,
+    expertise: dto.expertise,
+    languages: dto.languages,
+    setDuration: dto.setDuration,
+    ...(dto.instagramHandle ? { instagramHandle: dto.instagramHandle } : {}),
+    ...(dto.imageUrl ? { image: dto.imageUrl } : fallback?.image ? { image: fallback.image } : {}),
+    tone: dto.tone,
+    featuredCarousel: dto.featuredCarousel,
+    starAverage: dto.starAverage,
+    starCount: dto.starCount,
+    followerCount: dto.followerCount,
+    pastAppearances:
+      dto.pastAppearances.length > 0
+        ? dto.pastAppearances
+        : (fallback?.pastAppearances ?? []),
+  };
+}
+
+export async function getArtists(params?: {
+  district?: string;
+  featuredOnly?: boolean;
+}): Promise<DistrictArtist[]> {
+  try {
+    const search = new URLSearchParams();
+    if (params?.district) search.set("district", params.district);
+    if (params?.featuredOnly) search.set("featured", "true");
+    const qs = search.toString();
+    const response = await fetch(
+      `${API_URL}/api/v1/artists${qs ? `?${qs}` : ""}`,
+      { next: { revalidate: 30 } },
+    );
+    if (!response.ok) throw new Error("Artists catalog unavailable");
+    const payload = (await response.json()) as { data?: ArtistDto[] };
+    const liveArtists = (payload.data ?? []).map(mapDtoToArtist);
+    const seenSlugs = new Set(liveArtists.map((a) => a.slug));
+    const demoArtists = allArtists.filter((artist) => {
+      if (seenSlugs.has(artist.slug)) return false;
+      if (params?.featuredOnly && !artist.featuredCarousel) return false;
+      if (
+        params?.district &&
+        params.district.toLowerCase() !== "all" &&
+        artist.district.toLowerCase() !== params.district.toLowerCase()
+      ) {
+        return false;
+      }
+      return true;
+    });
+    return [...liveArtists, ...demoArtists];
+  } catch {
+    return allArtists.filter((artist) => {
+      if (params?.featuredOnly && !artist.featuredCarousel) return false;
+      if (
+        params?.district &&
+        params.district.toLowerCase() !== "all" &&
+        artist.district.toLowerCase() !== params.district.toLowerCase()
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }
+}
+
+export async function getArtistDetail(
+  slug: string,
+  clientKey?: string,
+): Promise<{
+  artist: DistrictArtist;
+  events: DiscoveryEvent[];
+  userStars: number | null;
+  isFollowing: boolean;
+} | null> {
+  try {
+    const qs = clientKey ? `?clientKey=${encodeURIComponent(clientKey)}` : "";
+    const response = await fetch(
+      `${API_URL}/api/v1/artists/${encodeURIComponent(slug)}${qs}`,
+      { cache: "no-store" },
+    );
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Artist lookup failed");
+    const payload = (await response.json()) as {
+      data?: {
+        artist: ArtistDto;
+        events: DiscoveryEventDto[];
+      };
+    };
+    if (!payload.data) throw new Error("Empty artist response");
+    return {
+      artist: mapDtoToArtist(payload.data.artist),
+      events: payload.data.events.map(mapDtoToDiscoveryEvent),
+      userStars: payload.data.artist.userStars,
+      isFollowing: payload.data.artist.isFollowing,
+    };
+  } catch {
+    const localArtist = artistBySlug(slug);
+    if (!localArtist) return null;
+    const allEvents = await getEvents();
+    const lowerName = localArtist.name.toLowerCase();
+    const matching = allEvents.filter((event) =>
+      event.performers.some((p) => p.toLowerCase() === lowerName),
+    );
+    return {
+      artist: localArtist,
+      events: matching,
+      userStars: null,
+      isFollowing: false,
+    };
+  }
+}
+
+export interface ArtistEngagementUpdate {
+  starAverage: number;
+  starCount: number;
+  followerCount: number;
+  userStars: number | null;
+  isFollowing: boolean;
+  syncedToApi: boolean;
+}
+
+export async function submitArtistStars(
+  slug: string,
+  stars: number | null,
+  clientKey: string,
+  authToken?: string | null,
+): Promise<ArtistEngagementUpdate | null> {
+  try {
+    const headers: HeadersInit = {
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    };
+    const response =
+      stars === null
+        ? await fetch(
+            `${API_URL}/api/v1/artists/${encodeURIComponent(slug)}/star?clientKey=${encodeURIComponent(clientKey)}`,
+            { method: "DELETE", headers },
+          )
+        : await fetch(
+            `${API_URL}/api/v1/artists/${encodeURIComponent(slug)}/star`,
+            {
+              method: "POST",
+              headers: { ...headers, "content-type": "application/json" },
+              body: JSON.stringify({ stars, clientKey }),
+            },
+          );
+    if (!response.ok) throw new Error("Star update failed");
+    const payload = (await response.json()) as {
+      data?: Omit<ArtistEngagementUpdate, "syncedToApi">;
+    };
+    if (!payload.data) throw new Error("Missing engagement response");
+    return { ...payload.data, syncedToApi: true };
+  } catch {
+    return null;
+  }
+}
+
+export async function toggleArtistFollow(
+  slug: string,
+  following: boolean,
+  clientKey: string,
+  authToken?: string | null,
+): Promise<ArtistEngagementUpdate | null> {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/v1/artists/${encodeURIComponent(slug)}/follow`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({ following, clientKey }),
+      },
+    );
+    if (!response.ok) throw new Error("Follow update failed");
+    const payload = (await response.json()) as {
+      data?: Omit<ArtistEngagementUpdate, "syncedToApi">;
+    };
+    if (!payload.data) throw new Error("Missing engagement response");
+    return { ...payload.data, syncedToApi: true };
+  } catch {
+    return null;
   }
 }
 
@@ -152,6 +407,7 @@ export async function initiateOrder(
     quantity: number;
     attendeeName: string;
     attendeePhone: string;
+    promoCode?: string | undefined;
   },
   authToken: string,
 ): Promise<OrderInitiateResult> {
@@ -222,85 +478,6 @@ export async function releaseOrderHold(
   }).catch(() => {});
 }
 
-export async function initiateSplitOrder(
-  body: {
-    eventId: string;
-    tierId: string;
-    quantity: number;
-    attendeeName: string;
-    attendeePhone: string;
-    members: Array<{ name: string; phone?: string; amountPaise: number }>;
-  },
-  authToken: string,
-): Promise<SplitStatusDto> {
-  const response = await fetch(`${API_URL}/api/v1/orders/split/initiate`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      Authorization: `Bearer ${authToken}`,
-    },
-    body: JSON.stringify(body),
-  });
-  const payload = (await response.json()) as {
-    data?: SplitStatusDto;
-    error?: { message?: string };
-  };
-  if (!response.ok || !payload.data) {
-    throw new Error(payload.error?.message ?? "Could not create squad split");
-  }
-  return payload.data;
-}
-
-export async function fetchSplitStatus(token: string): Promise<SplitStatusDto> {
-  const response = await fetch(
-    `${API_URL}/api/v1/splits/${encodeURIComponent(token)}`,
-    { cache: "no-store" },
-  );
-  const payload = (await response.json()) as {
-    data?: SplitStatusDto;
-    error?: { message?: string };
-  };
-  if (!response.ok || !payload.data) {
-    throw new Error(payload.error?.message ?? "Split session not found");
-  }
-  return payload.data;
-}
-
-export async function paySplitShare(
-  token: string,
-  shareId: string,
-  body: { payerName?: string; payerPhone?: string; coverRemaining?: boolean },
-): Promise<{
-  gatewayOrderId: string;
-  amountPaise: number;
-  currency: "INR";
-  shareIds: string[];
-  expiresAt: string;
-}> {
-  const response = await fetch(
-    `${API_URL}/api/v1/splits/${encodeURIComponent(token)}/shares/${encodeURIComponent(shareId)}/pay`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    },
-  );
-  const payload = (await response.json()) as {
-    data?: {
-      gatewayOrderId: string;
-      amountPaise: number;
-      currency: "INR";
-      shareIds: string[];
-      expiresAt: string;
-    };
-    error?: { message?: string };
-  };
-  if (!response.ok || !payload.data) {
-    throw new Error(payload.error?.message ?? "Could not initiate share payment");
-  }
-  return payload.data;
-}
-
 export async function fetchDigitalPass(
   ticketId: string,
   authToken: string,
@@ -318,6 +495,111 @@ export async function fetchDigitalPass(
   };
   if (!response.ok || !payload.data) {
     throw new Error(payload.error?.message ?? "Pass not found");
+  }
+  return payload.data;
+}
+
+export async function fetchOrderPasses(
+  orderId: string,
+  authToken: string,
+): Promise<OrderPassesDto> {
+  const response = await fetch(
+    `${API_URL}/api/v1/orders/${encodeURIComponent(orderId)}/passes`,
+    {
+      headers: { Authorization: `Bearer ${authToken}` },
+      cache: "no-store",
+    },
+  );
+  const payload = (await response.json()) as {
+    data?: OrderPassesDto;
+    error?: { message?: string };
+  };
+  if (!response.ok || !payload.data) {
+    throw new Error(payload.error?.message ?? "Order passes not found");
+  }
+  return payload.data;
+}
+
+export async function initiateTicketTransfer(
+  ticketId: string,
+  body: { recipientName: string; recipientPhone: string },
+  authToken: string,
+): Promise<TransferInitiateResponseDto> {
+  const response = await fetch(
+    `${API_URL}/api/v1/tickets/${encodeURIComponent(ticketId)}/transfer`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify(body),
+    },
+  );
+  const payload = (await response.json()) as {
+    data?: TransferInitiateResponseDto;
+    error?: { message?: string };
+  };
+  if (!response.ok || !payload.data) {
+    throw new Error(payload.error?.message ?? "Could not create transfer link");
+  }
+  return payload.data;
+}
+
+export async function cancelTicketTransfer(
+  ticketId: string,
+  authToken: string,
+): Promise<boolean> {
+  const response = await fetch(
+    `${API_URL}/api/v1/tickets/${encodeURIComponent(ticketId)}/transfer`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${authToken}` },
+    },
+  );
+  if (!response.ok) return false;
+  const payload = (await response.json()) as { data?: { cancelled?: boolean } };
+  return Boolean(payload.data?.cancelled);
+}
+
+export async function fetchTransferPreview(
+  token: string,
+  authToken?: string | null,
+): Promise<TransferClaimPreviewDto> {
+  const response = await fetch(
+    `${API_URL}/api/v1/tickets/transfers/${encodeURIComponent(token)}`,
+    {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      cache: "no-store",
+    },
+  );
+  const payload = (await response.json()) as {
+    data?: TransferClaimPreviewDto;
+    error?: { message?: string };
+  };
+  if (!response.ok || !payload.data) {
+    throw new Error(payload.error?.message ?? "Transfer link not found");
+  }
+  return payload.data;
+}
+
+export async function claimTicketTransfer(
+  token: string,
+  authToken: string,
+): Promise<TransferClaimResultDto> {
+  const response = await fetch(
+    `${API_URL}/api/v1/tickets/transfers/${encodeURIComponent(token)}/claim`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${authToken}` },
+    },
+  );
+  const payload = (await response.json()) as {
+    data?: TransferClaimResultDto;
+    error?: { message?: string };
+  };
+  if (!response.ok || !payload.data) {
+    throw new Error(payload.error?.message ?? "Could not claim this M-ticket");
   }
   return payload.data;
 }
@@ -381,11 +663,13 @@ export async function fetchProfileAndOrders(
         grossInr: number;
         discountInr: number;
         platformFeeInr: number;
+        gstInr?: number;
         amountInr: number;
         paymentMode: string;
         status: string;
         ticketCount: number;
         ticketId: string;
+        ticketSerial?: string;
         tierName: string;
       }>;
     };
@@ -419,14 +703,29 @@ export async function fetchProfileAndOrders(
         : {}),
       studentVerificationStatus: profileJson.data?.isStudentVerified
         ? "verified"
-        : localProfile.studentVerificationStatus,
+        : "unverified",
     };
 
     const apiOrders: ProfileOrder[] = (ordersJson.data ?? []).map((item) => {
-      const gstInr = Math.max(
-        0,
-        item.amountInr - (item.grossInr - item.discountInr + item.platformFeeInr),
-      );
+      const hasServerGst = typeof item.gstInr === "number";
+      const totalFeePaise = Math.round(item.platformFeeInr * 100);
+      const baseFeePaise = hasServerGst
+        ? Math.round(item.platformFeeInr * 100)
+        : Math.round(totalFeePaise / 1.18);
+      const gstInr = hasServerGst
+        ? item.gstInr!
+        : Math.max(0, totalFeePaise - baseFeePaise) / 100;
+      const platformFeeInr = baseFeePaise / 100;
+      const mappedStatus: ProfileOrder["status"] =
+        item.status === "refunded"
+          ? "Refunded"
+          : item.status === "pending"
+            ? "Pending"
+            : item.status === "expired"
+              ? "Expired"
+              : item.status === "failed"
+                ? "Failed"
+                : "Paid";
       const matchedEvent = eventById(item.eventId);
       return {
         id: item.id,
@@ -438,36 +737,37 @@ export async function fetchProfileAndOrders(
         eventDate: item.eventDate,
         orderedAt: item.createdAt,
         tierName: item.tierName,
-        quantity: Math.max(1, item.ticketCount),
+        quantity: Math.max(0, item.ticketCount),
         grossInr: item.grossInr,
         discountInr: item.discountInr,
-        platformFeeInr: item.platformFeeInr,
+        platformFeeInr,
         gstInr,
         amountInr: item.amountInr,
         paymentMode:
           item.paymentMode === "cash"
             ? "Promoter Cash POS"
             : "UPI · Razorpay Route",
-        status:
-          item.status === "refunded"
-            ? "Refunded"
-            : item.status === "pending"
-              ? "Pending"
-              : "Paid",
+        status: mappedStatus,
         ticketId: item.ticketId,
-        serial: item.ticketId.slice(0, 6).toUpperCase(),
+        serial:
+          item.ticketSerial && item.ticketSerial.trim().length > 0
+            ? item.ticketSerial
+            : item.ticketId.slice(0, 6).toUpperCase(),
         scanStatus: item.status === "refunded" ? "refunded" : "valid",
         cardImage: matchedEvent.cardImage,
       };
     });
 
+    const resolvedOrders = apiOrders.length > 0 ? apiOrders : localOrders;
     saveLocalProfile(mergedProfile);
-    saveLocalOrders(apiOrders);
+    if (apiOrders.length > 0) {
+      saveLocalOrders(apiOrders);
+    }
 
     return {
       profile: mergedProfile,
-      orders: apiOrders,
-      source: "live",
+      orders: resolvedOrders,
+      source: apiOrders.length > 0 ? "live" : "local",
     };
   } catch {
     return {
@@ -496,6 +796,9 @@ export async function persistUserProfile(
       },
       body: JSON.stringify({
         fullName: profile.fullName,
+        ...(profile.phone && /^\+[1-9][0-9]{7,14}$/.test(profile.phone.trim())
+          ? { phoneNumber: profile.phone.trim() }
+          : {}),
         ...(profile.email ? { email: profile.email } : {}),
         ...(profile.institutionName
           ? { institutionName: profile.institutionName }
@@ -550,4 +853,95 @@ export async function executeDpdpErasure(
     };
   }
   return performLocalErasure(orders);
+}
+
+export async function uploadImageToCloudinary(
+  blob: Blob,
+  authToken: string,
+  folder: "events" | "avatars" | "artists" = "events",
+): Promise<string> {
+  const sigRes = await fetch(
+    `${API_URL}/api/v1/organizer/uploads/cloudinary-signature`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ folder }),
+    },
+  );
+
+  if (!sigRes.ok) {
+    const errJson = (await sigRes.json().catch(() => ({}))) as {
+      error?: { message?: string };
+    };
+    throw new Error(
+      errJson.error?.message ?? "Could not authorize Cloudinary image upload.",
+    );
+  }
+
+  const sigPayload = (await sigRes.json()) as {
+    data?: CloudinarySignatureDto & { allowedFormats?: string };
+  };
+  const sig = sigPayload.data;
+  if (!sig) {
+    throw new Error("Invalid Cloudinary upload signature response.");
+  }
+
+  const form = new FormData();
+  form.append("file", blob, `tick8s-${folder}-${Date.now()}.webp`);
+  form.append("api_key", sig.apiKey);
+  form.append("timestamp", String(sig.timestamp));
+  form.append("signature", sig.signature);
+  form.append("folder", sig.folder);
+  if (sig.allowedFormats) {
+    form.append("allowed_formats", sig.allowedFormats);
+  }
+
+  const uploadRes = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(sig.cloudName)}/image/upload`,
+    {
+      method: "POST",
+      body: form,
+    },
+  );
+
+  const uploadJson = (await uploadRes.json().catch(() => ({}))) as {
+    secure_url?: string;
+    error?: { message?: string };
+  };
+  if (!uploadRes.ok || !uploadJson.secure_url) {
+    throw new Error(
+      uploadJson.error?.message ?? "Cloudinary image upload failed.",
+    );
+  }
+
+  return uploadJson.secure_url;
+}
+
+export async function createQuickEvent(
+  input: QuickCreateEventInput,
+  authToken: string,
+): Promise<QuickCreateEventResult> {
+  const response = await fetch(`${API_URL}/api/v1/organizer/events`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      Authorization: `Bearer ${authToken}`,
+    },
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    data?: QuickCreateEventResult;
+    error?: { message?: string };
+  };
+  if (!response.ok || !payload.data) {
+    throw new Error(
+      payload.error?.message ?? "Failed to publish event to Tick8's.",
+    );
+  }
+
+  return payload.data;
 }

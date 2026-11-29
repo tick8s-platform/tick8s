@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, DownloadSimple, Printer, X } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import {
   SELLER_DETAILS,
   computeGstBreakdown,
@@ -47,11 +48,14 @@ export function GstInvoiceModal({
     onCachedRef.current?.(order.id);
   }, [order.id]);
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", handleKeyDown);
     const raf = requestAnimationFrame(() => panelRef.current?.focus());
@@ -60,7 +64,7 @@ export function GstInvoiceModal({
       document.body.style.overflow = previousOverflow;
       cancelAnimationFrame(raf);
     };
-  }, [onClose]);
+  }, []);
 
   function handleDownloadReceiptHtml() {
     const html = `<!doctype html>
@@ -178,17 +182,19 @@ export function GstInvoiceModal({
       >
         <div className="gst-toolbar">
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
+            <Button
               type="button"
-              className="gst-print-btn"
+              variant="secondary"
+              size="lg"
               onClick={() => window.print()}
             >
               <Printer size={15} weight="bold" aria-hidden="true" />
               <span>Print / Save PDF</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="gst-download-btn"
+              variant="default"
+              size="lg"
               onClick={handleDownloadReceiptHtml}
             >
               {downloadedFile ? (
@@ -202,17 +208,18 @@ export function GstInvoiceModal({
                   <span>Download offline copy</span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
 
-          <button
+          <Button
             type="button"
-            className="gst-close-btn touch-target"
+            variant="secondary"
+            size="icon-lg"
             aria-label="Close invoice"
             onClick={onClose}
           >
             <X size={16} weight="bold" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
 
         <div className="gst-doc" id="gst-invoice-doc">

@@ -9,7 +9,11 @@ const updateProfileSchema = z.strictObject({
   institutionName: z.string().trim().min(2).max(160).optional(),
   studentRollNo: z.string().trim().min(1).max(60).optional(),
   homeDistrict: z.string().trim().min(2).max(100).optional(),
-  phoneNumber: z.string().trim().min(4).max(24).optional(),
+  phoneNumber: z
+    .string()
+    .trim()
+    .regex(/^\+[1-9][0-9]{7,14}$/, "Enter a valid mobile number in +91 format.")
+    .optional(),
 });
 
 interface TicketRow {
@@ -47,6 +51,7 @@ interface OrderRow {
   createdAt: string | Date;
   ticketCount: string | number;
   firstTicketId: string | null;
+  firstTicketSerial: string | null;
   tierName: string | null;
 }
 
@@ -94,7 +99,7 @@ export const userRoutes: FastifyPluginAsync = async (fastify) => {
         JOIN public.orders o ON o.id = t.order_id
         JOIN public.events e ON e.id = t.event_id
         JOIN public.ticket_tiers tt ON tt.id = t.tier_id
-        WHERE o.user_id = $1
+        WHERE COALESCE(t.holder_user_id, o.user_id) = $1
           AND o.status = 'paid'
         ORDER BY e.starts_at DESC`,
         [user.id],
@@ -183,61 +188,77 @@ export const userRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       const body = updateProfileSchema.parse(request.body);
-      if (body.phoneNumber) {
-        return reply.code(403).send({
-          status: "ERROR",
-          error: {
-            code: "FORBIDDEN",
-            message:
-              "Phone number changes require Clerk SMS OTP verification to protect your ticket vault.",
-            requestId: request.id,
-          },
-        });
-      }
-
       const current = await resolveOrCreateDbUser(fastify.db, request.user!);
 
       const nextName = body.fullName ?? current.full_name;
+      const nextPhone = body.phoneNumber ?? current.phone_number;
       const nextEmail = body.email ?? current.email;
       const nextInstitution = body.institutionName ?? current.institution_name;
       const nextRollNo = body.studentRollNo ?? current.student_roll_no;
       const nextDistrict = body.homeDistrict ?? current.home_district;
-      const nextVerified = Boolean(
-        current.is_student_verified || (nextInstitution && nextRollNo),
-      );
+      const studentFieldsChanged =
+        (body.institutionName !== undefined &&
+          body.institutionName !== current.institution_name) ||
+        (body.studentRollNo !== undefined &&
+          body.studentRollNo !== current.student_roll_no);
+      const nextVerified = studentFieldsChanged
+        ? false
+        : Boolean(current.is_student_verified);
 
-      const updated = await fastify.db.query<{
-        id: string;
-        full_name: string;
-        phone_number: string | null;
-        email: string | null;
-        home_district: string;
-        institution_name: string | null;
-        student_roll_no: string | null;
-        is_student_verified: boolean;
-        role: string;
-        created_at: string | Date;
-      }>(
-        `UPDATE public.users
-         SET full_name = $1,
-             email = $2,
-             institution_name = $3,
-             student_roll_no = $4,
-             home_district = $5,
-             is_student_verified = $6
-         WHERE id = $7
-         RETURNING id, full_name, phone_number, email, home_district,
-                   institution_name, student_roll_no, is_student_verified, role, created_at`,
-        [
-          nextName,
-          nextEmail,
-          nextInstitution,
-          nextRollNo,
-          nextDistrict,
-          nextVerified,
-          current.id,
-        ],
-      );
+      let updated;
+      try {
+        updated = await fastify.db.query<{
+          id: string;
+          full_name: string;
+          phone_number: string | null;
+          email: string | null;
+          home_district: string;
+          institution_name: string | null;
+          student_roll_no: string | null;
+          is_student_verified: boolean;
+          role: string;
+          created_at: string | Date;
+        }>(
+          `UPDATE public.users
+           SET full_name = $1,
+               phone_number = $2,
+               email = $3,
+               institution_name = $4,
+               student_roll_no = $5,
+               home_district = $6,
+               is_student_verified = $7
+           WHERE id = $8
+           RETURNING id, full_name, phone_number, email, home_district,
+                     institution_name, student_roll_no, is_student_verified, role, created_at`,
+          [
+            nextName,
+            nextPhone,
+            nextEmail,
+            nextInstitution,
+            nextRollNo,
+            nextDistrict,
+            nextVerified,
+            current.id,
+          ],
+        );
+      } catch (err) {
+        if (
+          typeof err === "object" &&
+          err !== null &&
+          "code" in err &&
+          (err as { code?: string }).code === "23505"
+        ) {
+          return reply.code(409).send({
+            status: "ERROR",
+            error: {
+              code: "CONFLICT",
+              message: "That mobile number is already linked to another Tick8's account.",
+              requestId: request.id,
+            },
+          });
+        }
+        throw err;
+      }
       const user = updated.rows[0];
 
       return {
@@ -245,7 +266,7 @@ export const userRoutes: FastifyPluginAsync = async (fastify) => {
         data: {
           userId: user?.id ?? current.id,
           fullName: user?.full_name ?? nextName,
-          phone: user?.phone_number ?? current.phone_number ?? "",
+          phone: user?.phone_number ?? nextPhone ?? "",
           email: user?.email ?? nextEmail ?? undefined,
           homeDistrict: user?.home_district ?? nextDistrict,
           institutionName: user?.institution_name ?? nextInstitution ?? undefined,
@@ -292,8 +313,9 @@ export const userRoutes: FastifyPluginAsync = async (fastify) => {
           o.payment_mode AS "paymentMode",
           o.status AS "status",
           o.created_at AS "createdAt",
-          COUNT(t.id)::int AS "ticketCount",
-          MIN(t.id::text) AS "firstTicketId",
+          COUNT(t.id) FILTER (WHERE COALESCE(t.holder_user_id, o.user_id) = $1)::int AS "ticketCount",
+          MIN(t.id::text) FILTER (WHERE COALESCE(t.holder_user_id, o.user_id) = $1) AS "firstTicketId",
+          MIN(t.serial::text) FILTER (WHERE COALESCE(t.holder_user_id, o.user_id) = $1) AS "firstTicketSerial",
           MIN(tt.name) AS "tierName"
         FROM public.orders o
         JOIN public.events e ON e.id = o.event_id
@@ -307,25 +329,32 @@ export const userRoutes: FastifyPluginAsync = async (fastify) => {
 
       return {
         status: "SUCCESS",
-        data: ordersResult.rows.map((row) => ({
-          id: row.id,
-          eventId: row.eventId,
-          title: row.eventTitle,
-          slug: row.eventSlug,
-          venue: row.venueName,
-          district: row.district,
-          eventDate: toIsoString(row.startsAt),
-          createdAt: toIsoString(row.createdAt),
-          grossInr: Number(row.grossAmount),
-          discountInr: Number(row.discountAmount),
-          platformFeeInr: Number(row.platformFee),
-          amountInr: Number(row.netAmount),
-          paymentMode: row.paymentMode,
-          status: row.status,
-          ticketCount: Number(row.ticketCount),
-          ticketId: row.firstTicketId ?? "",
-          tierName: row.tierName ?? "General Access",
-        })),
+        data: ordersResult.rows.map((row) => {
+          const totalFeePaise = Math.round(Number(row.platformFee) * 100);
+          const baseFeePaise = Math.round(totalFeePaise / 1.18);
+          const gstPaise = Math.max(0, totalFeePaise - baseFeePaise);
+          return {
+            id: row.id,
+            eventId: row.eventId,
+            title: row.eventTitle,
+            slug: row.eventSlug,
+            venue: row.venueName,
+            district: row.district,
+            eventDate: toIsoString(row.startsAt),
+            createdAt: toIsoString(row.createdAt),
+            grossInr: Number(row.grossAmount),
+            discountInr: Number(row.discountAmount),
+            platformFeeInr: baseFeePaise / 100,
+            gstInr: gstPaise / 100,
+            amountInr: Number(row.netAmount),
+            paymentMode: row.paymentMode,
+            status: row.status,
+            ticketCount: Number(row.ticketCount),
+            ticketId: row.firstTicketId ?? "",
+            ticketSerial: row.firstTicketSerial ?? "",
+            tierName: row.tierName ?? "General Access",
+          };
+        }),
       };
     },
   );
@@ -431,7 +460,8 @@ export const userRoutes: FastifyPluginAsync = async (fastify) => {
         SET attendee_name = 'DELETED_USER',
             attendee_phone = '+910000000000',
             attendee_roll_no = NULL
-        WHERE order_id IN (SELECT id FROM public.orders WHERE user_id = $1)
+        WHERE holder_user_id = $1
+           OR order_id IN (SELECT id FROM public.orders WHERE user_id = $1)
         RETURNING id`,
         [user.id],
       );

@@ -1,0 +1,3 @@
+Gesture Patterns
+https://github.com/Owl-Listener/designer-skills/blob/9a6930cf84a822eb458624bd11c61aac5bbdf224/interaction-design/skills/gesture-patterns/SKILL.md
+https://open-design.ai/skills/gesture-patterns/

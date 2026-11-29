@@ -1,0 +1,3 @@
+visual-design-foundations
+https://github.com/wshobson/agents/blob/main/plugins/ui-design/skills/visual-design-foundations/SKILL.md
+https://open-design.ai/skills/wshobson-visual-design-foundations/

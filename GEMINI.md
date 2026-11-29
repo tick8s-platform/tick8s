@@ -15,6 +15,11 @@
    - Zero `any` types. Strongly-typed interfaces for all component props, API payloads, and state models.
    - Always handle the 3 fundamental states: loading (skeleton shimmer), empty (actionable call-to-action), and error (retryable banner).
    - Strict versioned endpoints: All backend routes follow `/api/v1/`.
+4. **Strict Zero-Credit-Card Architecture (No Oracle Cloud / No VPS)**:
+   - The developer does NOT have a credit card. Oracle Cloud Infrastructure (OCI) Always Free and standard VPS hosting providers require credit card verification.
+   - Strictly prohibit and eliminate Oracle Cloud or any VPS dependencies. Use 100% free, card-free services: Supabase PostgreSQL 17 FTS (`pg_trgm`) for search, client browser HTML5 canvas for image transcoding, and GitHub Actions cron for encrypted nightly database backups.
+5. **Mandatory Harvested GitHub Repositories Adoption**:
+   - Always reference and build upon the 13 permissive MIT/Apache-2.0 open-source GitHub repositories cataloged in `context-files/HARVESTED_OPEN_SOURCE_MODULES.md` (`@atlaskit/pragmatic-drag-and-drop`, `node-redlock`, `bullmq`, `tigerbeetle` ledger model, `otpauth`, `flutter-nearby-connections`, `mobile_scanner`, `razorpay-node`, `node-qrcode`, `@react-pdf/renderer`, `@orama/orama`, `react-image-crop`, `browser-image-compression`, `dexie`, `vibration`, `audioplayers`, `gstin-validator`) for core mathematical, locking, search, transcoding, offline storage, and hardware sync mechanics. Do not code low-level primitives from scratch.
 
 ---
 

@@ -21,8 +21,7 @@
     overflow: hidden;
     box-sizing: border-box;
     border: 1px solid var(--rule);
-    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
-    border-radius: 16px 0 16px 16px;
+    border-radius: 16px;
     background: var(--rule);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 410px 250px 320px 330px 220px;
@@ -68,15 +67,11 @@
 
   & .tb-cell--hero {
     grid-area: hero;
-    background:
-      radial-gradient(90% 80% at 85% 0%, rgba(0, 255, 163, 0.055), transparent 60%),
-      var(--cell);
+    background: var(--cell);
   }
   & .tb-cell--stat {
     grid-area: stat;
-    background:
-      radial-gradient(100% 90% at 15% 95%, rgba(0, 255, 163, 0.06), transparent 65%),
-      var(--cell);
+    background: var(--cell);
   }
   & .tb-cell--mesh {
     grid-area: mesh;

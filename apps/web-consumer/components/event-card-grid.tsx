@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarBlank, MapPin, Tag, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import type { DiscoveryEvent } from "../lib/demo-data";
 
 function PosterImage({ src, alt }: { src: string; alt: string }) {
@@ -27,6 +28,7 @@ function PosterImage({ src, alt }: { src: string; alt: string }) {
         className="tick8s-slot-real event-poster-img"
         style={{ objectFit: "cover" }}
         onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
       />
     </div>
   );
@@ -49,27 +51,22 @@ export function EventCardGrid({
 
       {events.length === 0 ? (
         <div className="events-empty-state">
-          <div className="eyebrow">No matching lineups</div>
           <h3 className="events-empty-title display">
-            {emptyMessage ?? "No events match these filters right now."}
+            {emptyMessage ?? "No events match these filters right now"}
           </h3>
           <p className="events-empty-sub">
             Try clearing a filter chip or switching back to all districts across Bihar.
           </p>
           <div className="events-empty-actions">
             {onResetFilters && (
-              <button
-                type="button"
-                onClick={onResetFilters}
-                className="mint-button chamfer-button"
-              >
+              <Button type="button" variant="default" size="lg" onClick={onResetFilters}>
                 <ArrowCounterClockwise size={15} weight="bold" />
                 <span>Reset filters</span>
-              </button>
+              </Button>
             )}
-            <Link href="/search" className="ghost-button">
+            <Button variant="secondary" size="lg" render={<Link href="/search" />}>
               Browse full catalog
-            </Link>
+            </Button>
           </div>
         </div>
       ) : (
@@ -88,6 +85,7 @@ export function EventCardGrid({
 
                 {/* Faint Dark Scrim */}
                 <div
+                  className="event-poster-scrim"
                   style={{
                     position: "absolute",
                     inset: 0,
@@ -105,8 +103,8 @@ export function EventCardGrid({
                   </div>
                 )}
 
-                {/* District Chip (Top Right, Chamfered) */}
-                <div className="event-card-district-chip chamfer-pill tabular">
+                {/* District Chip (Top Right) */}
+                <div className="event-card-district-chip tabular">
                   <MapPin size={11} weight="fill" style={{ color: "var(--mint)" }} />
                   <span>{event.district}</span>
                 </div>
@@ -157,7 +155,7 @@ export function EventCardGrid({
         .events-empty-state {
           background: rgba(14, 22, 36, 0.85);
           border: 1px solid rgba(255, 255, 255, 0.1);
-          clip-path: var(--chamfer);
+          border-radius: 12px;
           padding: 40px 24px;
           text-align: center;
           display: flex;
@@ -190,25 +188,27 @@ export function EventCardGrid({
 
         .all-events-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 20px;
         }
 
         .event-chamfer-card {
           position: relative;
-          background: rgba(14, 22, 36, 0.85);
+          background: #0e1624;
           border: 1px solid rgba(255, 255, 255, 0.08);
-          clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
-          border-radius: 10px 0 10px 10px;
+          border-radius: 12px;
           overflow: hidden;
           display: flex;
           flex-direction: column;
           content-visibility: auto;
           contain-intrinsic-size: 0 380px;
-          transition: transform 220ms var(--ease-settle, ease), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease;
+          transition:
+            border-color 160ms cubic-bezier(0.2, 0, 0, 1),
+            background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+            transform 180ms cubic-bezier(0.2, 0, 0, 1);
           touch-action: manipulation;
           text-decoration: none;
-          animation: eventCardIn 480ms var(--ease-settle, cubic-bezier(0.25, 0.8, 0.25, 1)) both;
+          animation: eventCardIn 420ms var(--ease-settle, cubic-bezier(0.25, 0.8, 0.25, 1)) both;
         }
 
         @keyframes eventCardIn {
@@ -225,22 +225,27 @@ export function EventCardGrid({
         @media (prefers-reduced-motion: reduce) {
           .event-chamfer-card {
             animation: none;
+            transition: none;
+          }
+          .event-chamfer-card:active {
+            transform: none;
           }
         }
 
-        .event-chamfer-card:hover {
-          transform: translateY(-2px);
-          border-color: rgba(0, 255, 163, 0.35);
-          background: rgba(20, 30, 48, 0.95);
-          box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.72);
+        @media (hover: hover) and (pointer: fine) {
+          .event-chamfer-card:hover {
+            border-color: rgba(0, 255, 163, 0.4);
+            background: #141e30;
+            transform: translate3d(0, -2px, 0);
+          }
+        }
+
+        .event-chamfer-card:active {
+          transform: scale(0.98);
         }
 
         .event-poster-img {
-          transition: opacity 360ms ease 60ms, transform 380ms var(--ease-settle, ease);
-        }
-
-        .event-chamfer-card:hover .event-poster-img {
-          transform: scale(1.03);
+          transition: opacity 320ms cubic-bezier(0.2, 0, 0, 1) 60ms;
         }
 
         .event-chamfer-card:focus-visible {
@@ -254,6 +259,8 @@ export function EventCardGrid({
           aspect-ratio: 4 / 3.2;
           overflow: hidden;
           background: #0D1424;
+          outline: 1px solid oklch(1 0 0 / 0.1);
+          outline-offset: -1px;
         }
 
         .event-card-offer-chip {
@@ -266,12 +273,11 @@ export function EventCardGrid({
           gap: 4px;
           padding: 3px 8px;
           border-radius: 4px;
-          background: rgba(0, 255, 163, 0.14);
+          background: #091d19;
           border: 1px solid rgba(0, 255, 163, 0.45);
           color: var(--mint, #00FFA3);
-          font-size: 10px;
+          font-size: 11px;
           font-weight: 600;
-          backdrop-filter: blur(8px);
         }
 
         .event-card-district-chip {
@@ -283,12 +289,12 @@ export function EventCardGrid({
           align-items: center;
           gap: 4px;
           padding: 3px 10px;
-          background: rgba(9, 13, 22, 0.88);
+          border-radius: 6px;
+          background: rgba(9, 13, 22, 0.92);
           border: 1px solid rgba(255, 255, 255, 0.14);
           color: #CBD5E1;
-          font-size: 10.5px;
+          font-size: 11px;
           font-weight: 500;
-          backdrop-filter: blur(8px);
         }
 
         .event-card-body {
@@ -349,23 +355,21 @@ export function EventCardGrid({
         }
 
         .event-category-tag {
-          font-size: 10.5px;
+          font-size: 11px;
           font-weight: 500;
           color: var(--muted);
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
         }
 
         @media (max-width: 1100px) {
           .all-events-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 16px;
           }
         }
 
         @media (max-width: 580px) {
           .all-events-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 16px;
           }
           .event-poster-container {

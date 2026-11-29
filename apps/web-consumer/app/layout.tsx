@@ -4,8 +4,10 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { SiteChrome } from "../components/site-chrome";
 import { PwaRegistration } from "../components/pwa-registration";
 import { AgentationProvider } from "../components/agentation-provider";
+import { BoneyardProvider } from "../components/boneyard-provider";
 import { DistrictProvider } from "../lib/district-context";
 import { ClerkSessionProvider } from "../lib/clerk-session-context";
+import { PreferencesProvider } from "../lib/preferences-context";
 import "./globals.css";
 
 // Zero-FOUT self-hosted fonts (downloaded at build time, swapped in with no layout shift)
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://tick8s.in",
   ),
-  title: "tick8's — Your district, live",
+  title: "tick8's · Your district, live",
   description: "Find the next loud thing in Sasaram, Rohtas, and beyond.",
   manifest: "/manifest.json",
   icons: { icon: "/assets/icons/icon-192.png" },
@@ -55,9 +57,12 @@ function Shell({
   return (
     <ClerkSessionProvider clerkEnabled={clerkEnabled}>
       <DistrictProvider>
-        <PwaRegistration />
-        <AgentationProvider />
-        <SiteChrome clerkEnabled={clerkEnabled}>{children}</SiteChrome>
+        <PreferencesProvider>
+          <BoneyardProvider />
+          <PwaRegistration />
+          <AgentationProvider />
+          <SiteChrome clerkEnabled={clerkEnabled}>{children}</SiteChrome>
+        </PreferencesProvider>
       </DistrictProvider>
     </ClerkSessionProvider>
   );
@@ -74,7 +79,7 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${fontDisplay.variable} ${fontMono.variable} ${fontBody.variable}`}
+      className={`dark ${fontDisplay.variable} ${fontMono.variable} ${fontBody.variable}`}
     >
       <body suppressHydrationWarning>
         {publishableKey ? (

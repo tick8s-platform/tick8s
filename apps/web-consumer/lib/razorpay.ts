@@ -102,30 +102,89 @@ export async function openRazorpayCheckout(
 export interface ClientOrderBreakdown {
   grossPaise: number;
   discountPaise: number;
+  discountSource: "none" | "squad" | "promo";
+  appliedPromoCode: string | null;
+  promoNotice: string | null;
   discountedPaise: number;
   platformFeePaise: number;
   gstPaise: number;
   totalPaise: number;
 }
 
+interface PromoRuleClient {
+  minSpendPaise: number;
+  minQty?: number;
+  pctOff?: number;
+  flatPaiseOff?: number;
+  label: string;
+}
+
+export const PROMO_CATALOG: Record<string, PromoRuleClient> = {
+  CAMPUS20: { minSpendPaise: 19900, pctOff: 20, label: "20% student pass off" },
+  UPI50: { minSpendPaise: 39900, flatPaiseOff: 5000, label: "₹50 flat UPI cashback" },
+  SQUAD4: { minSpendPaise: 79900, minQty: 4, pctOff: 15, label: "15% squad bonus" },
+  SASARAM10: { minSpendPaise: 14900, pctOff: 10, label: "10% district promo" },
+};
+
 export function computeClientOrderBreakdown(params: {
   unitPriceInr: number;
   quantity: number;
   squadMinQty: number;
   squadDiscountPct: number;
+  promoCode?: string | null | undefined;
 }): ClientOrderBreakdown {
   const unitPaise = Math.round(params.unitPriceInr * 100);
   const grossPaise = unitPaise * params.quantity;
-  const discountPaise =
+  const squadDiscountPaise =
     params.quantity >= params.squadMinQty && params.squadDiscountPct > 0
       ? Math.round((grossPaise * params.squadDiscountPct) / 100)
       : 0;
+
+  const cleanCode = params.promoCode?.trim().toUpperCase() || null;
+  let promoDiscountPaise = 0;
+  let promoNotice: string | null = null;
+
+  if (cleanCode) {
+    const rule = PROMO_CATALOG[cleanCode];
+    if (!rule) {
+      promoNotice = `Promo ${cleanCode} is not recognized.`;
+    } else if (grossPaise < rule.minSpendPaise) {
+      promoNotice = `Add ₹${Math.ceil((rule.minSpendPaise - grossPaise) / 100)} more to unlock ${cleanCode}.`;
+    } else if (rule.minQty && params.quantity < rule.minQty) {
+      promoNotice = `Select ${rule.minQty}+ passes to unlock ${cleanCode}.`;
+    } else if (rule.pctOff) {
+      promoDiscountPaise = Math.round((grossPaise * rule.pctOff) / 100);
+    } else if (rule.flatPaiseOff) {
+      promoDiscountPaise = Math.min(grossPaise, rule.flatPaiseOff);
+    }
+  }
+
+  let discountPaise = 0;
+  let discountSource: "none" | "squad" | "promo" = "none";
+  let appliedPromoCode: string | null = null;
+
+  if (promoDiscountPaise > squadDiscountPaise) {
+    discountPaise = promoDiscountPaise;
+    discountSource = "promo";
+    appliedPromoCode = cleanCode;
+  } else if (squadDiscountPaise > 0) {
+    discountPaise = squadDiscountPaise;
+    discountSource = "squad";
+    if (cleanCode && promoDiscountPaise > 0 && !promoNotice) {
+      promoNotice = `Squad ${params.squadDiscountPct}% discount saves more than ${cleanCode}.`;
+    }
+  }
+
+  discountPaise = Math.min(grossPaise, discountPaise);
   const discountedPaise = grossPaise - discountPaise;
   const platformFeePaise = Math.round(discountedPaise * 0.025);
   const gstPaise = Math.round(platformFeePaise * 0.18);
   return {
     grossPaise,
     discountPaise,
+    discountSource,
+    appliedPromoCode,
+    promoNotice,
     discountedPaise,
     platformFeePaise,
     gstPaise,

@@ -1,0 +1,585 @@
+/* ==========================================================================
+   Tick8's Features Bento Section - Scoped Stylesheet
+   Guarantees 100% deterministic layout, SVG constraints & micro-animations
+   ========================================================================== */
+
+.bf-root {
+  --bf-accent: #00ffa3;
+  --bf-bg: #090d16;
+  --bf-foreground: #f0f4f8;
+  --bf-card: #121a2b;
+  --bf-card-foreground: #f0f4f8;
+  --bf-muted: #0d1524;
+  --bf-muted-foreground: #8b9bb4;
+  --bf-border: rgba(255, 255, 255, 0.08);
+
+  position: relative;
+  width: 100%;
+  background-color: var(--bf-bg);
+  color: var(--bf-foreground);
+  padding: 64px 16px 96px;
+  scroll-margin-top: 80px;
+}
+
+@media (min-width: 640px) {
+  .bf-root {
+    padding: 80px 24px 112px;
+  }
+}
+
+/* ------------------------------- Section Inner (No Outer Card Container) ------------------------------- */
+.bf-container {
+  max-width: 1080px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ------------------------------- Headline ------------------------------- */
+.bf-heading-wrap {
+  max-width: 800px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.bf-heading-title {
+  font-size: clamp(2rem, 3.5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--bf-foreground);
+}
+
+.bf-heading-accent {
+  color: var(--bf-accent);
+}
+
+.bf-heading-sub {
+  margin: 14px auto 0;
+  max-width: 600px;
+  font-size: clamp(0.9rem, 1.4vw, 1.05rem);
+  line-height: 1.6;
+  color: var(--bf-muted-foreground);
+  text-align: center;
+}
+
+/* ------------------------------- Bento Grid Layout ------------------------------- */
+.bf-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 44px;
+}
+
+@media (min-width: 900px) {
+  .bf-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .bf-card--span-2 {
+    grid-column: span 2;
+  }
+
+  .bf-card--span-3 {
+    grid-column: span 3;
+  }
+}
+
+/* ------------------------------- Bento Card ------------------------------- */
+.bf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--bf-border);
+  background-color: var(--bf-card);
+  color: var(--bf-card-foreground);
+  transition: border-color 180ms ease;
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bf-card:hover {
+    border-color: color-mix(in srgb, var(--bf-accent) 40%, transparent);
+  }
+}
+
+.bf-card:focus-visible {
+  border-color: var(--bf-accent);
+  box-shadow: 0 0 0 2px var(--bf-accent);
+}
+
+.bf-card-inner-ring {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 34%);
+}
+
+.bf-card-art {
+  position: relative;
+  width: 100%;
+  height: 204px;
+  overflow: hidden;
+}
+
+.bf-card-art--wide {
+  height: 214px;
+}
+
+.bf-card-body {
+  position: relative;
+  padding: 8px 24px 24px;
+}
+
+.bf-card-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--bf-foreground);
+}
+
+.bf-card-desc {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--bf-muted-foreground);
+}
+
+/* ==========================================================================
+   Art Components Strict Styles
+   ========================================================================== */
+
+/* 1 · Connect Art */
+.bf-connect-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.bf-connect-track-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.bf-connect-track-anchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.bf-connect-track-inner {
+  display: flex;
+}
+
+.bf-connect-tile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background-color: #1b1b1f;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bf-connect-tile svg {
+  width: 28px !important;
+  height: 28px !important;
+  display: block;
+}
+
+.bf-center-tile-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* 2 · Live Gauge Art */
+.bf-gauge-top-left {
+  position: absolute;
+  left: 20px;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(240, 244, 248, 0.85);
+  z-index: 10;
+}
+
+.bf-gauge-beacon {
+  position: relative;
+  display: flex;
+  width: 10px;
+  height: 10px;
+}
+
+.bf-gauge-beacon-ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--bf-accent);
+}
+
+.bf-gauge-beacon-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background-color: var(--bf-accent);
+}
+
+.bf-gauge-top-right {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--bf-accent);
+  background: color-mix(in srgb, var(--bf-accent) 14%, transparent);
+  z-index: 10;
+}
+
+.bf-gauge-svg-wrap {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.bf-gauge-svg {
+  width: 290px !important;
+  max-width: 94% !important;
+  height: auto !important;
+  display: block;
+  color: var(--bf-foreground);
+}
+
+.bf-gauge-svg .fill-muted {
+  fill: var(--bf-muted);
+}
+
+.bf-gauge-svg .fill-card {
+  fill: var(--bf-card);
+}
+
+.bf-gauge-svg .stroke-border {
+  stroke: var(--bf-border);
+}
+
+/* 3 · One-Click Action Art */
+.bf-action-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bf-action-aura {
+  position: absolute;
+  height: 36px;
+  width: 176px;
+  transform: translateY(28px);
+  border-radius: 100%;
+  filter: blur(24px);
+  background: color-mix(in srgb, var(--bf-accent) 48%, transparent);
+}
+
+.bf-action-center {
+  position: relative;
+}
+
+.bf-action-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--bf-accent);
+}
+
+.bf-action-btn {
+  position: relative;
+  display: inline-flex;
+  user-select: none;
+  align-items: center;
+  gap: 8px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  padding: 12px 22px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #090d16;
+  white-space: nowrap;
+}
+
+.bf-action-btn-svg {
+  width: 18px !important;
+  height: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+  flex-shrink: 0;
+  display: block;
+}
+
+.bf-action-cursor-svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px !important;
+  height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+  pointer-events: none;
+  transform-origin: 2px 2px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4));
+  display: block;
+}
+
+/* 4 · Asset Box Art */
+.bf-assets-circle-1 {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 420px;
+  height: 420px;
+  transform: translate(-50%, 50%);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--bf-accent) 20%, transparent);
+}
+
+.bf-assets-circle-2 {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 330px;
+  height: 330px;
+  transform: translate(-50%, 50%);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--bf-accent) 26%, transparent);
+}
+
+.bf-assets-circle-3 {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 236px;
+  height: 236px;
+  transform: translate(-50%, 50%);
+  border-radius: 9999px;
+  background-color: var(--bf-card);
+}
+
+.bf-assets-coins-anchor {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 10;
+}
+
+.bf-assets-coin-item {
+  position: absolute;
+}
+
+.bf-assets-coin-inner {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 700;
+  color: #ffffff;
+  border: 3px solid var(--bf-card);
+}
+
+.bf-assets-box-svg {
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 236px !important;
+  height: 132px !important;
+  max-width: 236px !important;
+  max-height: 132px !important;
+  z-index: 20;
+  color: var(--bf-foreground);
+  stroke: currentColor;
+  stroke-opacity: 0.14;
+  stroke-linejoin: round;
+  display: block;
+}
+
+.bf-assets-box-svg .fill-card {
+  fill: var(--bf-card);
+}
+
+/* 5 · Data Flow Art */
+.bf-flow-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+}
+
+.bf-flow-svg {
+  width: 100% !important;
+  max-width: 470px !important;
+  height: auto !important;
+  display: block;
+  color: var(--bf-foreground);
+}
+
+.bf-flow-svg .fill-card {
+  fill: var(--bf-card);
+}
+
+/* ==========================================================================
+   Keyframe Animations
+   ========================================================================== */
+@keyframes bf-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes bf-halo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.09);
+    opacity: 0.55;
+  }
+}
+
+@keyframes bf-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--bf-r, 0deg));
+  }
+  50% {
+    transform: translateY(-7px) rotate(calc(var(--bf-r, 0deg) + 5deg));
+  }
+}
+
+@keyframes bf-dash {
+  from {
+    stroke-dashoffset: 116;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bf-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.8;
+  }
+}
+
+@keyframes bf-cursor {
+  0% {
+    transform: translate(124px, 86px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  38%,
+  42% {
+    transform: translate(50px, 9px) scale(1);
+  }
+  46% {
+    transform: translate(50px, 9px) scale(0.84);
+  }
+  52%,
+  68% {
+    transform: translate(50px, 9px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(130px, 78px);
+    opacity: 0;
+  }
+}
+
+@keyframes bf-press {
+  0%,
+  43% {
+    transform: scale(1);
+  }
+  47% {
+    transform: scale(0.95);
+  }
+  57%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bf-ripple {
+  0%,
+  45% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  47% {
+    opacity: 0.6;
+  }
+  72%,
+  100% {
+    transform: scale(1.32, 1.85);
+    opacity: 0;
+  }
+}
+
+.bf-root [data-bf-anim] {
+  animation-play-state: paused;
+}
+
+.bf-root[data-inview="true"] [data-bf-anim] {
+  animation-play-state: running;
+}
+
+.bf-origin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-root [data-bf-anim] {
+    animation: none !important;
+  }
+  .bf-root [data-bf-enter] {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}

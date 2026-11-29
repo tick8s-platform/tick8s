@@ -1,0 +1,3 @@
+wcag-audit-patterns
+https://github.com/wshobson/agents/blob/main/plugins/accessibility-compliance/skills/wcag-audit-patterns/SKILL.md
+https://open-design.ai/skills/wshobson-wcag-audit-patterns/

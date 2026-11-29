@@ -1,1421 +1,2022 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
+    "a11y-audit": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/a11y-audit/SKILL.md",
+      "computedHash": ""
+    },
     "academy-guide": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/academy-guide/SKILL.md",
-      "computedHash": "3850fdb589a7a5ba8c3fc5610b43751fef339ba8569a106e316a3b199f6426bc"
+      "computedHash": "cc7e2ace6f4953fc564189865fb5529ba557a322826bbc73f3599d6441ce741f"
     },
     "access-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/identity/access-review/SKILL.md",
-      "computedHash": "ff623c5351fa158301d18d20f4b198817c7f8974971d12371243e52ba9fc925b"
+      "computedHash": "3d29dcf547c2bc24f3b5e0f98df4b88c845be27b229fe2059ca75baab48f8441"
+    },
+    "affinity-diagram": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/affinity-diagram/SKILL.md",
+      "computedHash": ""
     },
     "agent-md-refactor": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/agent-md-refactor/SKILL.md",
-      "computedHash": "11d1ffbb2d9f180d63dabfb0b6c63a4632b4c0e2e6be1660c7651cef0f3f1c07"
+      "computedHash": "3793d347098a9a74ee692c8ad237fd5b860f092455d598ea8f50f2b773429378"
     },
     "agent-security": {
       "source": "olanokhin/agent-security-skill",
       "sourceType": "github",
       "skillPath": "skills/agent-security/SKILL.md",
-      "computedHash": "0bfd8682f7d96ae2c82252c65f571e554bc18848c7fe86ced3182de566a84333"
+      "computedHash": "87c6558202e57ee758918854cfc025fcdd45987a3a385610f8ad8b01a1a92519"
     },
     "agent-security-audit": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/ai-security-skills/skills/agent-security-audit/SKILL.md",
-      "computedHash": "c465ace3d25f583d17b6f25eec496d50603d88c1be1313bfc6bd8ad125ad7cd9"
+      "computedHash": "e0267b72dbfde192663433961e8a1ec5fc4790463e9695a5f5181a7197dcb59f"
     },
     "agentic-ai-risk-assess": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/ai-security-skills/skills/agentic-ai-risk-assess/SKILL.md",
-      "computedHash": "4ee5a6e00130d949804efcdf20fda216f99d2ede6896a336ef487df22ff4ddbe"
+      "computedHash": "4a7cbef449d3c154515ea8709a6446a320c984e05d149b9baa3eda9f34a3ad86"
     },
     "agentic-top-10": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/ai-security/agentic-top-10/SKILL.md",
-      "computedHash": "3747238882285d44dcec46190593859d6d99f82fc40471d93825cbe75d7d0ced"
+      "computedHash": "a6288ff0cb2ec947437822a2bc7ddbbfe75fe2e96cf1423f7f43dfb4a7eaa5fb"
     },
     "ai-data-privacy": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/ai-security/ai-data-privacy/SKILL.md",
-      "computedHash": "389da3c8bbced130e4bed0a6506138b19b0fcdbb919acbb666c85c01c4e5f791"
+      "computedHash": "c022623b25fcdc890ba505b275ee58eff6365279136cb4e1a3da55c93672ae15"
     },
     "ai-security-verification": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/ai-security-skills/skills/ai-security-verification/SKILL.md",
-      "computedHash": "67d528ef178102fcf242c06e3a4d1dd05c203e79c382bea818553bd6f37d835a"
+      "computedHash": "5339e80bd8f488dfc1842f7731f50494bf4ac0c28ebd8230b4489de3bcd8186d"
     },
     "alert-triage": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/secops/alert-triage/SKILL.md",
-      "computedHash": "33e0c78a7c576bc4d82f32703186e3d63333a803318641500f35ddaed03397fa"
+      "computedHash": "ce87207cd9e5b020b1d5d56fb9bc9da2749442f677b65a8ab180afcca9945659"
     },
     "algorithmic-art": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/algorithmic-art/SKILL.md",
-      "computedHash": "987b24aa98171a0d3690420173b2cdb6eaafd57981ed716b5d50371affa82ea3"
+      "computedHash": "4a85abfeaa09f2dd2c4b76c85d57b65f61dc10d55c3cca245989cee8897c2be5"
+    },
+    "alirezarezvani-ux-researcher-designer": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/alirezarezvani-ux-researcher-designer/SKILL.md",
+      "computedHash": ""
     },
     "angular-architect": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/angular-architect/SKILL.md",
-      "computedHash": "5fd4bb5e8dcaecf6c2f3ee581b39a5104cf0dbb86d17e5bbdaa67d3882b5f2b6"
+      "computedHash": "fc5db0bf20d13ebe5f52096d732355a249b78c710d8aedec6ca117f975ae9d29"
+    },
+    "animation-performance": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/animation-performance/SKILL.md",
+      "computedHash": ""
+    },
+    "animation-principles": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/animation-principles/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-accessibility-review": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-accessibility-review/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-design-critique": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-design-critique/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-design-handoff": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-design-handoff/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-design-system": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-design-system/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-frontend-design": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-frontend-design/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-research-synthesis": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-research-synthesis/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-user-research": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-user-research/SKILL.md",
+      "computedHash": ""
+    },
+    "anthropics-ux-copy": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/anthropics-ux-copy/SKILL.md",
+      "computedHash": ""
     },
     "api-design": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/api-design/SKILL.md",
-      "computedHash": "b47443481e7333ebcbcc052efc7fa9d6a653f5f641c0d57601720730b891abd1"
+      "computedHash": "5a1b6a0df4db2481c078b41cd36fe811c55e41d9d5c625fd6e719803b864cf2c"
     },
     "api-designer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/api-designer/SKILL.md",
-      "computedHash": "b9d0ef61ede97ff8b78bed7c97c98fd4461c39cfa80d544813e6790c18db1fc3"
+      "computedHash": "1ea51c6f9b6c65d4f93446017bac769fa4d3ac3cdb1197195518caea2e10165d"
     },
     "api-security": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/appsec/api-security/SKILL.md",
-      "computedHash": "c42875f190cd0c700bca33db7d78b56fee6fa348dd8b9db88f4659fbd445ef02"
+      "computedHash": "106f5d7d289e07f18618c612457228e12c878dc0d4412d952e46480788bdb072"
     },
     "api-security-review": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/api-security-review/SKILL.md",
-      "computedHash": "fac03deef4e335dcae09bd9b7687489881261e8abdc6cbcb6e160cb81e571fda"
+      "computedHash": "3278d70ea006ffb3c0457114fae4fa45263fefadec48d08487969aba195aa673"
+    },
+    "app-store-screenshots": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/app-store-screenshots/SKILL.md",
+      "computedHash": ""
+    },
+    "apple-hig-expert": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/apple-hig-expert/SKILL.md",
+      "computedHash": ""
     },
     "architecture-designer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/architecture-designer/SKILL.md",
-      "computedHash": "15ba13db2799f0ed2545e26c373bfc5fea5892a3bb1311a71bacb2f3864a2ad5"
+      "computedHash": "425f974f7b0758a7356b5d9cc34a63c05e1ff64ec7477922b590330047b6b164"
     },
     "architecture-diagram": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/architecture-diagram/SKILL.md",
-      "computedHash": "882b5c493dd2445770294fae14ed82b29f407c5b75f135d3cad8e0b29d152375"
+      "computedHash": "b4160d41a5fbe9802aceeb18e18edf131f5b17713b1b269378774bf6ed3c55ae"
     },
     "atlassian-mcp": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/atlassian-mcp/SKILL.md",
-      "computedHash": "75041fe0da2b0ed28af5b62f35d82ee369f441cf87a01ee966973f3471699ed9"
+      "computedHash": "de73ac92a32a86d3ebaa7ffe9fbb7d026713af6d0ad4c428ae46765456eb8881"
     },
     "aws-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/cloud/aws-review/SKILL.md",
-      "computedHash": "1472ac277ea4e53830318201e61b77df52cb322f0f38a26e10708115172417b4"
+      "computedHash": "81ae7613742c270abb7ae2f2c85d7daf5d84993e6d66d716e16cd01aeecd8347"
     },
     "azure-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/cloud/azure-review/SKILL.md",
-      "computedHash": "272678889fbdfe2b14657161ad847ed8f228b00ce33529a248f3459aa4d37403"
+      "computedHash": "6ddf0d99a17a52430822e66b980934d1f19ec79e1ccfa1a8678d8813eb6bf367"
     },
     "backend-to-frontend-handoff-docs": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/backend-to-frontend-handoff-docs/SKILL.md",
-      "computedHash": "7c43829a6f1731fca5bd4f4341254016fff31b4130c3208b2e9f0dce2660283d"
+      "computedHash": "ef950971321fb417bc1722d6a4b8b1c8aa72e55776a50f37400706638574c1d0"
     },
     "banner-design": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "skillPath": ".claude/skills/banner-design/SKILL.md",
-      "computedHash": "0645bfc33632c7b332e649e35738ea807e1571436289cdaf86bebe6660c693ec"
+      "computedHash": "4b22f6f48afc6fcd72e6f3ae106a4dca11b33b88221efded1f5c62d8f9afb50d"
     },
     "baseline-ui": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/baseline-ui/SKILL.md",
-      "computedHash": "016ad266e4e3bfd058096bb032ae890b09973267a547048414a371f5b1b266de"
+      "computedHash": "a7336b9eab7479fb012abc59030fcd9736a31fc6c7cffc0dd9f90b36e34861aa"
+    },
+    "better-icons": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/better-icons/SKILL.md",
+      "computedHash": ""
     },
     "blob-store": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/blob-store/SKILL.md",
-      "computedHash": "4d5b611d2344d4c92c41eb45584aeb8bb076e52c8218d44fd7191c7c4cf34c58"
+      "computedHash": "586cc12987f9185b244ee3b38e98a7b2b71491f3ca2f5536e19351df6676335a"
     },
     "brand": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "skillPath": ".claude/skills/brand/SKILL.md",
-      "computedHash": "105287ad08d5baa5948522df45ba6d291b5ccfacc4b5a8ae3282b1e92b412496"
+      "computedHash": "d5619310b76bd204efd2f8b3832f72b5a2899712be0ab94d1b4b671271419c54"
     },
     "brand-guidelines": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/brand-guidelines/SKILL.md",
-      "computedHash": "c82f0b24cdcc7e2693a963d30c810558b7bb89ed84508b2328228d21256ef865"
+      "computedHash": "10067cdd9be9cd5d97c741fc6e25830135afa0e11cc71e567b75763e26d08799"
+    },
+    "break-ui": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/break-ui/SKILL.md",
+      "computedHash": ""
+    },
+    "brief-to-tasks": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/brief-to-tasks/SKILL.md",
+      "computedHash": ""
+    },
+    "building-components": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/building-components/SKILL.md",
+      "computedHash": ""
     },
     "c4-architecture": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/c4-architecture/SKILL.md",
-      "computedHash": "9192b5d6be529478a70d1a73f3d4ce83db12c2052c4e6df4accd445f21e906d4"
+      "computedHash": "2528e8ea65472b188f160cd95ae6737d6305b8afb6c384a3cc48fcd5284ae768"
     },
     "caching": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/caching/SKILL.md",
-      "computedHash": "579aff5b6cfc67ed87a8412b3b7b0df66fbb6bc3f3da7d871f352582e92cb6a4"
+      "computedHash": "a61c1421f5517a0c32f922d33bfb7065c605ea5c03c389b6e68ca57432b43ba7"
     },
     "canvas-design": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/canvas-design/SKILL.md",
-      "computedHash": "4e8bbc31d3b159efdd32d31a63ba8cd5a44d84911e924c1f2c709c50cbcdd0ec"
+      "computedHash": "1866477474e694f562261008bb6a817e53f027b6347b062fbd1e2ee2eb83f20d"
+    },
+    "card-sort-analysis": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/card-sort-analysis/SKILL.md",
+      "computedHash": ""
     },
     "chaos-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/chaos-engineer/SKILL.md",
-      "computedHash": "b0a34d7925a83f0f84f3aab651e3e79f05560fdfb9f65250f33c0de6d7f2cf09"
+      "computedHash": "4cf0109598058faddde3619d75db460e376eb133aaf2a6eb1a4837378eed27fa"
     },
     "claude-api": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/claude-api/SKILL.md",
-      "computedHash": "148a06f190cb71885f74eb401aa732d1eb7bc56b0d94517d526380e043298f8b"
+      "computedHash": "c567eeb8da5332098cb747d97f1a1f482c401a80e089ee069e673744575191bf"
     },
     "cli-developer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/cli-developer/SKILL.md",
-      "computedHash": "24926a38ea47ee9b3ccd3c250f49e980f7bed9f066660b33864759e92df7dd6e"
+      "computedHash": "180a066cd8ae5913bde83e915b680a17f91e7aea5bc9cb67b3c5f9a1bed5715e"
+    },
+    "click-test-plan": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/click-test-plan/SKILL.md",
+      "computedHash": ""
     },
     "cloud-architect": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/cloud-architect/SKILL.md",
-      "computedHash": "3a17b1e2e4390fb4d007ae4ea88e40a51c7277bc7e9ca52e19e81304b55a7456"
+      "computedHash": "180b742cf9a609bad3fb434a49ff1d73da81d481f4e5c08dfdc2b1a0bbbefcb5"
     },
     "code-documenter": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/code-documenter/SKILL.md",
-      "computedHash": "53e9bb8ba66894f5b995149b2bfd719e89956caaaebea5cdb6d52563c7fee046"
+      "computedHash": "754d31e0ca085d66112ba9e22e649044018fabb74e8a48fdec0d3c00ecd5e684"
     },
     "code-review-security": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/code-review-security/SKILL.md",
-      "computedHash": "1d4ca3f0c384b938faaef2493cf0da2aaa011f9b522905373d5294d11bf41db8"
+      "computedHash": "581d8d6f79d2f1216170b40f7171786ffbc26b4f02de19fb37edf75ad581821b"
     },
     "code-reviewer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/code-reviewer/SKILL.md",
-      "computedHash": "81df05401295246f0497e518aba194b594690682a9352aa53577879cec9fb59c"
+      "computedHash": "022b0f910d898f56f85a4f18dfbd80283e1bf2f874129f06a6680ccc59427652"
     },
     "codeguard": {
       "source": "cosai-oasis/project-codeguard",
       "sourceType": "github",
       "skillPath": "skills/codeguard/SKILL.md",
-      "computedHash": "a4b1c5b8e9ebfd64160b7ab55cbad9ea5a4bab8f6ee4071ab55675431c98170d"
+      "computedHash": "f26162546cb7f4b3e22ebb4491a995f5e7f0b4d5ad918ab7fe5f1a9e4781151b"
     },
     "codex": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/codex/SKILL.md",
-      "computedHash": "36d06fc81796999e18ca611c03ff7787c618a7ea744761093995962e147ccdf7"
+      "computedHash": "fcf0ea8ed576067da06dbc00a4c35e92bd0cb65319bf249e3539dbbc17832172"
+    },
+    "color-system": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/color-system/SKILL.md",
+      "computedHash": ""
     },
     "command-creator": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/command-creator/SKILL.md",
-      "computedHash": "0808dd1c7ddc68f07c072e090d1864decda125ce6dbdfc5122e6477eb1428fb8"
+      "computedHash": "5254916f928e83b4de38c2f90c681793251a4f396d037adb972a5db058d7d6aa"
     },
     "commit-work": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/commit-work/SKILL.md",
-      "computedHash": "c9362cbf8d20af2fba1789a57c27e94cf063c0cbe659f40898d31d2afa3b1cb8"
+      "computedHash": "9df7a6fa2b73587e0be1034a2c00bd72157bef546a0f724be589c3612e862383"
     },
     "component-canvas": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/component-canvas/SKILL.md",
-      "computedHash": "cf9589f0b82135b17a6ca0952b6247f949654bb029a01185fe7c95ed1c73a47a"
+      "computedHash": ""
+    },
+    "component-spec": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/component-spec/SKILL.md",
+      "computedHash": ""
+    },
+    "concept-selection": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/concept-selection/SKILL.md",
+      "computedHash": ""
     },
     "consistency-coordination": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/consistency-coordination/SKILL.md",
-      "computedHash": "aec1f68dd6d04468b5e40deaa9134aa54c264f894b460fe2732ffd2159a94dc5"
+      "computedHash": "3f63ed7310311a6c5ccb90f386accfd173a6fcfb5c44c356626da339415542e3"
     },
     "container-security": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/cloud/container-security/SKILL.md",
-      "computedHash": "95b8d8655dbd179ca52d1cb72ee98c4566af15e6d925be4579d66eb2d7957236"
+      "computedHash": "e3b480066056d593d1ed62a3c361cb439e86b02e9b56aaf5729a6f638e4ddfdc"
     },
     "containment": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/incident-response/containment/SKILL.md",
-      "computedHash": "9585216ca2d452381cf24129fb3ac975f96542e2cc3c1a93b5ef9fe035becdbc"
+      "computedHash": "b8d25434c5d8b06779c80d712d0b1a9d494f25899c1b81a65604756a8c150f4e"
     },
     "content-delivery": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/content-delivery/SKILL.md",
-      "computedHash": "2173847e0956ff121e15975aa5f5da63745b8bf66f2f65c211848f47bfe10678"
+      "computedHash": "8901dc8a2a50223be2a1c20855700acff9b48f3000577d54f4a567cd79511ab6"
+    },
+    "content-designer-ux-writing": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/content-designer-ux-writing/SKILL.md",
+      "computedHash": ""
+    },
+    "conversational-ux": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/conversational-ux/SKILL.md",
+      "computedHash": ""
+    },
+    "cookiy-ai-user-research-cookiy": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/cookiy-ai-user-research-cookiy/SKILL.md",
+      "computedHash": ""
     },
     "cpp-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/cpp-pro/SKILL.md",
-      "computedHash": "573e4dc3bc80d2a1889aa481af0d65b111c5dc96a15a3bb2b897beb5342b6ea2"
+      "computedHash": "8faa7333cfab2a9e43a7f04745c865d180f64a6ec121236b0794a0e315c239cc"
     },
     "crafting-effective-readmes": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/crafting-effective-readmes/SKILL.md",
-      "computedHash": "cb11facecbb4a15f7ca6cfac2e740ac66798676c246c057879a71babb27c9a4f"
+      "computedHash": "e4c5a3ec30f44906b1333d2f6d27011b50631bf024295cb068f422382fdb5b5a"
     },
     "create-canvas": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/create-canvas/SKILL.md",
-      "computedHash": "0a5fd0e02fd787f199ab45b87b87f6109af9a388386a960d545ec0c8ad457d24"
+      "computedHash": "b0d276b1711150ec106060d2f5d88c053246e24057a0d575193079976eb97348"
     },
     "create-design-md": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/create-design-md/SKILL.md",
-      "computedHash": "67691b3fe0bea438415652a8743c60ae77f41a70cdaff893fb50cc2da43e2a59"
+      "computedHash": "2fd65eb377fb0081ae1eb9217856f1dbe5de0f0b5607c6df8f3349708a664ecb"
+    },
+    "critique-composition": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/critique-composition/SKILL.md",
+      "computedHash": ""
+    },
+    "critique-typography": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/critique-typography/SKILL.md",
+      "computedHash": ""
     },
     "csharp-developer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/csharp-developer/SKILL.md",
-      "computedHash": "460ced665faa242042a7e9875eb938ea68059523ec73fea4a09226d1143e5000"
+      "computedHash": "33fae08eeb43dc53021e623a1a7d6bdc4bb0f0be7f24b3157efcdf01ea257bca"
     },
     "cve-triage": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/vuln-management/cve-triage/SKILL.md",
-      "computedHash": "ac3742f98254ae8741332691ab571e27e95f199935c1d0cb71b09a10f4d4c446"
+      "computedHash": "451fcde94faeb851ffc214d03e903207e7b96d3f18892b18b99b04d77a406dda"
     },
     "daily-meeting-update": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/daily-meeting-update/SKILL.md",
-      "computedHash": "a01be54c92bdfd8aa40ce77e7ff168531fe43543319850b8dc5824fd568fc68d"
+      "computedHash": "0f0406bd291210712af40e33ede1dfbdc84c7d4a84863cf5a8dc3408453c8122"
+    },
+    "dammyjay93-interface-design": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/dammyjay93-interface-design/SKILL.md",
+      "computedHash": ""
+    },
+    "dark-mode-design": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/dark-mode-design/SKILL.md",
+      "computedHash": ""
     },
     "dast-config": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/devsecops/dast-config/SKILL.md",
-      "computedHash": "743d73584940747807e591062b69bc672c15417783809e399002157274e3dfaf"
+      "computedHash": "d7dba9422c325cd976f5dd49cb8ef7f34991d0ee19b3c48d7be98a05e00b0242"
     },
     "data-storage": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/data-storage/SKILL.md",
-      "computedHash": "ba3a315c10a028d2101b045d8ea2099a91b793b0a5b87331d907f1f3f0d0b51c"
+      "computedHash": "5fd2d0d0741f12c02d46e265c5b08390ba93d3e30b43ca2cc725a197ac0cda74"
+    },
+    "data-visualization": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/data-visualization/SKILL.md",
+      "computedHash": ""
     },
     "database-optimizer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/database-optimizer/SKILL.md",
-      "computedHash": "6b4bf917227430bf404d93679de4616013b613036a899b5a62ad5802a8441d2f"
+      "computedHash": "aa04ba6c0a053df70f15bb30e088a5bf8d615f0d8dff9d36585c847681f03cd2"
     },
     "database-schema-designer": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/database-schema-designer/SKILL.md",
-      "computedHash": "f23c909d45c6207e974dbce0db4c648de13d586abb37057cfec34d62f25bb526"
+      "computedHash": "45844be469e96fb9ca60d0cb820e0702db70ab24fc8158663502fbd1ec3008fc"
     },
     "datadog-cli": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/datadog-cli/SKILL.md",
-      "computedHash": "11b87a7b2610755693e0d21aa626c96ec536daa869c6f178ccfb170bfba404d6"
+      "computedHash": "5c1d834812548f923c168a891103d6c8b7c94adbd1aa72c2b68ac47d7711bd56"
     },
     "debugging-wizard": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/debugging-wizard/SKILL.md",
-      "computedHash": "2258e9dcfd378dc8fd94de4b2dd5fa8a15aa78b80be0621fb5054f9d69d8ac19"
+      "computedHash": "99ad38c8c821a943afe977a543b620fdb4246ea982a7d9e6f6816dd8ee23e346"
     },
     "dependency-scanning": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/appsec/dependency-scanning/SKILL.md",
-      "computedHash": "ff7e8b5697409ffa26e32b501447ffb6f2b0142b2563e9c12d9ce5ee539c57fe"
+      "computedHash": "5dbe3049630c77a53caaf2788cc0400919609b5b4cd77a824b913c99afaeee62"
     },
     "dependency-updater": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/dependency-updater/SKILL.md",
-      "computedHash": "3fc648ed28dfce104c7749318489af2c388de99dde2d85c145a4e028d994db41"
+      "computedHash": "12dfd3ffb6f21ac5505bbdf0be4f9d43c492ba8d78620ccb6b613a7cff7a55fd"
     },
     "design": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "skillPath": ".claude/skills/design/SKILL.md",
-      "computedHash": "d1cbc4bc8f0bd4273fae84014c6576615b13508743cd9c5240d721dc5143dc83"
+      "computedHash": "029cd8e3c45bab68f017e8aeaa18edd8c980e63445ce3915d64e7b5f5bb11be6"
+    },
+    "design-debt-audit": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/design-debt-audit/SKILL.md",
+      "computedHash": ""
+    },
+    "design-qa-checklist": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/design-qa-checklist/SKILL.md",
+      "computedHash": ""
     },
     "design-system": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "skillPath": ".claude/skills/design-system/SKILL.md",
-      "computedHash": "a8d1f1cd0f55979a872a2ce9717d3c33df23b0c378738b8d6adb574bfb266c77"
+      "computedHash": "f711176c54dedef1dd16865a54882cb635b7b9f6b03c7aa15440d7096bc0ac4e"
+    },
+    "design-system-governance": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/design-system-governance/SKILL.md",
+      "computedHash": ""
     },
     "design-system-starter": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/design-system-starter/SKILL.md",
-      "computedHash": "e6df3b8d53a8333f44db1da91a10570488e46c3aea899476875aad894858a3b0"
+      "computedHash": "1fe666d588750f487f2d7c41c8f5eac9303c2d0b8fa0bc81ab1e35ddf6f35fce"
     },
     "design-taste-frontend": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
       "skillPath": "skills/taste-skill/SKILL.md",
-      "computedHash": "53590ee9325bee34d7888bf0d81bd3941a108b1e7850df46802d93104e3f2b90"
+      "computedHash": "0094b3a70572d65b2c534ff811a780ae044621aac7a791ec6f70874c0a02f3d8"
+    },
+    "design-token": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/design-token/SKILL.md",
+      "computedHash": ""
+    },
+    "design-token-audit": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/design-token-audit/SKILL.md",
+      "computedHash": ""
     },
     "detection-engineering": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/secops/detection-engineering/SKILL.md",
-      "computedHash": "90ce817c76225761d0c65f7d3fc475f6bb49aa2325ed114853f428e302909f3a"
+      "computedHash": "6e1965867d4816a43106b3cf3780b2a88f2513b262ebab1878e86cadd9cb34a1"
     },
     "devops-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/devops-engineer/SKILL.md",
-      "computedHash": "65468fbe15355afc2be115b1fcc0b98c5ecbf5371da16a01674a676ed7fd67f0"
+      "computedHash": "a2df2992303b024a1f6c3f40bf28b2bd359087d3a43c9956665ebdffd7787cd5"
+    },
+    "diary-study-plan": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/diary-study-plan/SKILL.md",
+      "computedHash": ""
     },
     "difficult-workplace-conversations": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/difficult-workplace-conversations/SKILL.md",
-      "computedHash": "e37c79cdcb3569a3f2c2eb875d993c495c6313165036d75b9b2fa5f117d802b2"
+      "computedHash": "bc6928388268877fcfbbec569d2c5a5138bb1595b2166a82c641946f3902250f"
     },
     "discernment-nudge": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/discernment-nudge/SKILL.md",
-      "computedHash": "80db132d056a73d1ff7b209c4fba8e414285ff20ccc2d3e9e6803e6283b3b931"
+      "computedHash": "c3f503f343e5e32f7c8539e47853ca4d69e0cfdbd294789510c8203ae8f92e1d"
     },
     "distributed-logging": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/distributed-logging/SKILL.md",
-      "computedHash": "453d9bbb438418f6fcb7f60462aa7b37551fd7bbf749432cd9ee10af21d5e1c7"
+      "computedHash": "ef76afddbeae68ebce00acc7bbd7a146d82c9a14d1202f02c9f29e46d3a5670d"
     },
     "distributed-search": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/distributed-search/SKILL.md",
-      "computedHash": "b3a9ca270d6d68c80f6664e53d7260b7cb77cd404b0f9159d5526775ad501680"
+      "computedHash": "b76b165e5ef804eaeeb0538aa3228d733d83020d70d0b893337a48261f1bdf16"
     },
     "django-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/django-expert/SKILL.md",
-      "computedHash": "b835a52e1db1fbc3ddd06cca6719b8f422354e78b2e13b6d7f614f819ff0764f"
+      "computedHash": "2fc53b7a68f1927bc0d576f8275c041d661e6012ae857ab35e546d78ddf1233b"
     },
     "django-storages-s3": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/django-storages-s3/SKILL.md",
-      "computedHash": "9e259f0795314074384da1ab7528e867065e3c5d4ad55d918c14886682bcd508"
+      "computedHash": "df36ce1197753f81199f7931578489de8437facf191c1ef3c66c46f813a58a1d"
     },
     "dns": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/dns/SKILL.md",
-      "computedHash": "8fd3293d53077bb5fb01a95ef945d69928c42b5abfc8f2b91ea0ea0ed1f9f13e"
+      "computedHash": "42785e4a7e8ad0d8edc699551ea636e1f5c9c52767d026dd6a7e6eca8fb93dbf"
     },
     "dns-security": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/network/dns-security/SKILL.md",
-      "computedHash": "ce4ae58b55c033827362e06e2a8473c41fd9214db1aff2a344e132ec6db33659"
+      "computedHash": "5aaac42dc9b2bc537a06746072f68bf4b3de8a1662e90362ebfee7ecf1835f21"
     },
     "doc-coauthoring": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/doc-coauthoring/SKILL.md",
-      "computedHash": "62cd7744438ee2aecc986c520bb603988a78ff6aaaf70a471bf4584fe0b78dae"
+      "computedHash": "d32facc16a25b47a21a90e79c1e6c072d342a9e41b595b58b86f869ff33ccc26"
     },
     "docx": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/docx/SKILL.md",
-      "computedHash": "3b8f8cf1ca7a427607c78312655e95e21b5f8f2b06a1aad4dc5554cc90eb095c"
+      "computedHash": "5b58401c8411c469d6ad194242a5026b2ef5baec7ae24febe0785c167868eca5"
     },
     "domain-name-brainstormer": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/domain-name-brainstormer/SKILL.md",
-      "computedHash": "d8cdaa1279f4447fdd766bed9a566346ff2e72db822b4b3695fe033701903af6"
+      "computedHash": "297c777d0aba970e4b3ff81d937d8edb450f030ec7c0ef4a4aff977f06b4328d"
     },
     "dotnet-core-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/dotnet-core-expert/SKILL.md",
-      "computedHash": "55bfdb882d1ddb276f49c25dcd21187908eab395313c14721443f9406b62b968"
+      "computedHash": "6e1ce332ad987ecac11da96dab1290fd6dc54e15dd2cc1f2c0d41908b2531fb4"
     },
     "draw-io": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/draw-io/SKILL.md",
-      "computedHash": "f7318f5fd5207c3386eea323fe83398a6f126bb662b373e168566dc39470cb01"
+      "computedHash": "35d0322a2fd051d94b4df9df7e54a225ff0fe277c6311fb47eb992f96cecd287"
     },
     "embedded-systems": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/embedded-systems/SKILL.md",
-      "computedHash": "6cb7d06f9d5a2c2bfd6bfd571ce1e258ff6b3306f92dadb3f70c983bd77fd867"
+      "computedHash": "681a82efba2cfb40358c76c8615844fc8a4701a7f724842194962d2cb0268bf2"
+    },
+    "emilkowalski-animate-expo": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/emilkowalski-animate-expo/SKILL.md",
+      "computedHash": ""
+    },
+    "emilkowalski-prototype": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/emilkowalski-prototype/SKILL.md",
+      "computedHash": ""
+    },
+    "emilkowalski-review-animations": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/emilkowalski-review-animations/SKILL.md",
+      "computedHash": ""
+    },
+    "empathy-map": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/empathy-map/SKILL.md",
+      "computedHash": ""
+    },
+    "error-handling-ux": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/error-handling-ux/SKILL.md",
+      "computedHash": ""
     },
     "excalidraw": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/excalidraw/SKILL.md",
-      "computedHash": "f7d76efd72bebb97e2a398cd7fe2924927fcdab24d586bda2fcc867396b740c0"
+      "computedHash": "1eafca88fc64b2fae7f5950fc8c2bb453c579c22e9be0107f41a5f6cb9d86331"
     },
     "fastapi-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/fastapi-expert/SKILL.md",
-      "computedHash": "9fd62e23ae132cce99b7b9435bdbf1073ee66252f67ba6a36d9be10f7a1c5dea"
+      "computedHash": "279f48f13807bd301f2f9c97efd1a9ae1bc5074ea9ccfb4fced3e22f44ae8e37"
     },
     "feature-forge": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/feature-forge/SKILL.md",
-      "computedHash": "59cbfcc3222581feccc937f75db09df56528bdb6185c838abfe4c0ddb30bfb44"
+      "computedHash": "5bd9f95865e31259cfc37c242318f95950e23b4520d7bdab9832eabc4cd7f613"
     },
     "feedback-mastery": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/feedback-mastery/SKILL.md",
-      "computedHash": "29e2af48dc587059f389287ae51ba0ecd7b9c853223ddb9f679834edd91e5cae"
+      "computedHash": "d6006681ed637ecbcb0a839e59e33b28f29727eeed8035e44b1efe4d6a689f9c"
+    },
+    "figma-code-connect-components": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/figma-code-connect-components/SKILL.md",
+      "computedHash": ""
+    },
+    "figma-generate-design": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/figma-generate-design/SKILL.md",
+      "computedHash": ""
+    },
+    "figma-generate-library": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/figma-generate-library/SKILL.md",
+      "computedHash": ""
+    },
+    "figma-implement-design": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/figma-implement-design/SKILL.md",
+      "computedHash": ""
     },
     "fine-tuning-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/fine-tuning-expert/SKILL.md",
-      "computedHash": "f9cce10b7f943d691e2a3793a7683c0304e6ca8611e7db8761d46177021ec3af"
+      "computedHash": "a5efa53a510fd61cbc1e800d99c4d2e96b4faeb3c4d529b9d914a91daeb49dc1"
     },
     "firewall-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/network/firewall-review/SKILL.md",
-      "computedHash": "979e47c6a365709cc5796bcc0a14179fed5949fc00be0ca0179876f4df76bdb7"
+      "computedHash": "b8c23f8a65870f22283a7d27569b2469e803836fd14b9a0d7fc9c68e33159cc6"
     },
     "fixing-accessibility": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/fixing-accessibility/SKILL.md",
-      "computedHash": "f8ddcb0a8c7b8728105eab18e17223e41d74fb8649becba58a6deb90c6a5ce8d"
+      "computedHash": "50fe52aae0661c5aef2d1ed868bbfcda877ce96a6ec16ffa1c8a77dc83ea9695"
     },
     "fixing-metadata": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/fixing-metadata/SKILL.md",
-      "computedHash": "10047222b01c2c9b6e904ef90079880d9dbc09de3241df7f311b238dbcb7869a"
+      "computedHash": "b71eee5b670eb1b55ff5f62d65a3e6eed642faf1ade02fb79c2d6c03b36938e2"
     },
     "fixing-motion-performance": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/fixing-motion-performance/SKILL.md",
-      "computedHash": "c1aca76fe18e8594f401cf78e5e76be24f182ce63167a398bdd4458f2a07639f"
+      "computedHash": "f9d9c68f117fdf33701fc8b103bfefda48903aa68bef70e157ae8f455c954daa"
     },
     "flutter-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/flutter-expert/SKILL.md",
-      "computedHash": "16154f81b75f13d48c065bd000ddba572eadd7a9bf4c11b214bc8c136e0fdf76"
+      "computedHash": "19d7968479d99a0240f7a400ca3d53157ed55960c1cf5dfbece6fb25a4c810f5"
     },
     "forensics-checklist": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/incident-response/forensics-checklist/SKILL.md",
-      "computedHash": "66fa9aacbe13eb8417a60c49efcb64bfbe5aee4802bd1cfe5582af1ceed439e5"
+      "computedHash": "99990cf82e88c0a61d4b6b5ecde3496497a5b8852654d12299c3ba280ec4f8d0"
+    },
+    "form-design": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/form-design/SKILL.md",
+      "computedHash": ""
     },
     "frontend-design": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "106acf230014cbb43ca34e6410371321b56ca742f9ee0442e8ec05bf02eb0384"
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c"
     },
     "frontend-to-backend-requirements": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/frontend-to-backend-requirements/SKILL.md",
-      "computedHash": "8c887221cfcf9f4cf25a8acc72798e911e0ce1c952f99fe75ed5b2554b48ea40"
+      "computedHash": "00189ddb2d70ad68145a048de946b49562cbcd67942ced1c53d2db8d69564c23"
     },
     "fullstack-guardian": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/fullstack-guardian/SKILL.md",
-      "computedHash": "f482831ed92a35825166807d547236ce26acc72a21a3a5a029278ea698bad3fa"
+      "computedHash": "269967425189416ab717d16a5fb05b296c5ef520f86f806aa4a6e54652b74a2a"
     },
     "game-changing-features": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/game-changing-features/SKILL.md",
-      "computedHash": "957248a5654c01fe82186b4b31199b0c618a9375c1d0024fd66568afbe12c48f"
+      "computedHash": "2eb3343c1631be8f93c1d9808d25740a66ef998445bf554ba0d13b04e148690c"
     },
     "game-developer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/game-developer/SKILL.md",
-      "computedHash": "d6cd438d2f13b260755228e381793fcb7f63dd46e26998b09788c10538a2217c"
+      "computedHash": "3de959169d31a1a0bb8682e565300b5b3eef91a1508fe1b76c10f8d07e6307e4"
+    },
+    "garrytan-ios-design-review": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/garrytan-ios-design-review/SKILL.md",
+      "computedHash": ""
     },
     "gcp-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/cloud/gcp-review/SKILL.md",
-      "computedHash": "8c6e0b616c316998defef7893f65741e717e7062841ac274241695e4985245c3"
+      "computedHash": "1e60f839f26721c5b33077e1d0914340015c20664e31e2c03c6a45c3bb7461f5"
     },
     "gemini": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/gemini/SKILL.md",
-      "computedHash": "feed23504518537af26b18b25ea80ea1ceb6d06084b1deeb3784d63ed151e6b4"
+      "computedHash": "7bee2cc6e2e7ad8d86e0f31aae84a640eaa6577db249ce4320735bddc5c670ce"
     },
     "gepetto": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/gepetto/SKILL.md",
-      "computedHash": "76fa67fd2eac92fd8d4d22be2adaff981791f2009248b1813db9a8e0ab245dd8"
+      "computedHash": "80de6f6e132b336358dba07bcace9faf42d1d0f5de7992519456cee765af282d"
+    },
+    "gesture-patterns": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/gesture-patterns/SKILL.md",
+      "computedHash": ""
     },
     "golang-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/golang-pro/SKILL.md",
-      "computedHash": "1603e25c426b30e4cc450be82e7995299c8ca22950298216a7257244e9a0bac4"
+      "computedHash": "7da6174d838ee3f1e4da8a442fcfc92388e659e24341f04abeb6b4f2dcaddfa5"
+    },
+    "google-labs-code-enhance-prompt": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/google-labs-code-enhance-prompt/SKILL.md",
+      "computedHash": ""
+    },
+    "google-labs-code-stitch-react-native": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/google-labs-code-stitch-react-native/SKILL.md",
+      "computedHash": ""
     },
     "graphql-architect": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/graphql-architect/SKILL.md",
-      "computedHash": "cc2ff2e5ff08641438552b1dc56e02ed7539f97d0a90699d1eb778368a738351"
+      "computedHash": "9e2dcd95a203f0167206b46a0e08779e5453cdf9de92063d7cfaeb4491b6f326"
+    },
+    "grill-me": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/grill-me/SKILL.md",
+      "computedHash": ""
+    },
+    "hamen-material-3": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/hamen-material-3/SKILL.md",
+      "computedHash": ""
+    },
+    "heuristic-evaluation": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/heuristic-evaluation/SKILL.md",
+      "computedHash": ""
     },
     "hipaa-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/compliance/hipaa-review/SKILL.md",
-      "computedHash": "d6bf083211a9342af2d4e175dac741585dc097229e4b58a8db78cdb271e54103"
+      "computedHash": "5c7d512625c47851151a5af04f17eec53c86bcd9079baabb8572d6cb5c16b644"
     },
     "humanizer": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/humanizer/SKILL.md",
-      "computedHash": "c948e831d5fdfbe2e1fbbba1ebf8ab410a8f077ba529ddd522fd9ae40e6cc653"
+      "computedHash": "9f0b3facf471c3f5ac21e11ef4cd258abe12f484d971e17b5ed922fc18f1a553"
     },
     "iac-security": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/cloud/iac-security/SKILL.md",
-      "computedHash": "9415cc3c6d4cc2ed3be05e9dce9c87ac65b7b1606793ad40c92381f4042addd2"
+      "computedHash": "3fc7a8f72cd6dc0006505a7152f0fbbf000eec44d80b660a25ef9cea6c5bcb39"
     },
     "iac-security-review": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/iac-security-review/SKILL.md",
-      "computedHash": "acc11b881a69c81ad8c08eb7e67cf998ecda57bf6077a97591744328f191e6fb"
+      "computedHash": "3fd02a5b85a5bfade0820900d18e6288a5c8f4ebd09dbf186f7ea5b57c0db09d"
     },
     "iam-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/identity/iam-review/SKILL.md",
-      "computedHash": "69ef8f459291c79b229e7b1b049edb82a020efcd625200c0b5d7e9a9f26c6c8b"
+      "computedHash": "2a1828c0903493d21af7254fd360cff4d39f041c3262aead75d884a2730c5d4e"
+    },
+    "ibelick-fixing-accessibility": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/ibelick-fixing-accessibility/SKILL.md",
+      "computedHash": ""
+    },
+    "ibelick-improve-ui": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/ibelick-improve-ui/SKILL.md",
+      "computedHash": ""
+    },
+    "icon-system": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/icon-system/SKILL.md",
+      "computedHash": ""
+    },
+    "illustration-style": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/illustration-style/SKILL.md",
+      "computedHash": ""
+    },
+    "image-to-ui": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/image-to-ui/SKILL.md",
+      "computedHash": ""
     },
     "improve-ui": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/improve-ui/SKILL.md",
-      "computedHash": "31c09b79a1c196adccb1637a225cef54f537da87430fda0ba309ef83e78f10e5"
+      "computedHash": "7f913010ca7e6b5c224d928d4f2500438d7daacebb25f00e2f4df3bed513d51d"
+    },
+    "information-architecture": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/information-architecture/SKILL.md",
+      "computedHash": ""
+    },
+    "interfaces-that-feel": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/interfaces-that-feel/SKILL.md",
+      "computedHash": ""
     },
     "internal-comms": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/internal-comms/SKILL.md",
-      "computedHash": "cf3dba93fd569d7380505db211f89a467869c1a2ef301941148d06f33ed17332"
+      "computedHash": "a864e111fed981a514102493dafd2bf426929af06cf35e8943ccbdeb4be65724"
+    },
+    "interview-script": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/interview-script/SKILL.md",
+      "computedHash": ""
     },
     "ir-playbook": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/incident-response/ir-playbook/SKILL.md",
-      "computedHash": "5857d74f907c5e048c228e8d39b13426624f8dfda48f27ae94c368b0ea613afd"
+      "computedHash": "7a11f8802ad1af1f20d68330cebb42d389612035249bab95dfd5ad3883b2bf16"
     },
     "iso27001-gap": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/compliance/iso27001-gap/SKILL.md",
-      "computedHash": "deef89cc01909e1d0028eb413742a7756a68369386c720eb68cd8a3c979e561c"
+      "computedHash": "03eac996b41b627ee3b98c98cbf1012e0590adba08201cd936f84d61e1a4222a"
+    },
+    "jakubkrehel-make-interfaces-feel-better": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/jakubkrehel-make-interfaces-feel-better/SKILL.md",
+      "computedHash": ""
     },
     "java-architect": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/java-architect/SKILL.md",
-      "computedHash": "4358b5e5960a50219363e9e52f08397ad40bb1f347a6fbf0a4e6c6e4e42463c0"
+      "computedHash": "c3d5e80388eb46a07a0021defeae3716823da3ec769945a8a5d1731b83238ec7"
     },
     "javascript-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/javascript-pro/SKILL.md",
-      "computedHash": "187c9e4f8a68ed6a5a4781eb364aa7c5bdd0eacae3d306da36b00d658f90a718"
+      "computedHash": "568f43105bbeeb0091af272bffca7ee278ba6fdbfd710f0aee0f7dfbbe5b73cf"
     },
     "jira": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/jira/SKILL.md",
-      "computedHash": "8977d5956e0254ddef59889758353c28f919853ddb13c3b34be018a799154c4c"
+      "computedHash": "3f0504ce6f74a72f322e372640f80ad1240448347ddd23cd4169b3ae9facd2bd"
+    },
+    "jobs-to-be-done": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/jobs-to-be-done/SKILL.md",
+      "computedHash": ""
+    },
+    "journey-map": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/journey-map/SKILL.md",
+      "computedHash": ""
     },
     "kotlin-specialist": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/kotlin-specialist/SKILL.md",
-      "computedHash": "44b4826a42dcb4405aada725bdea49f5f32249327fb536c051d9db0504309c95"
+      "computedHash": "b5ce6a4e46a3d24bcf396a4497753592e45a0f328c299b4b6d44bb909a15cc09"
     },
     "kubernetes-specialist": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/kubernetes-specialist/SKILL.md",
-      "computedHash": "471ee016ba522749476bdc8bf91be59340edbd5bc7c131e064c069d45e84aded"
+      "computedHash": "46677ba4c3592a398704ec909679369280eebd7aa798a9aa43c130e9a1491627"
+    },
+    "landing-page-design": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/landing-page-design/SKILL.md",
+      "computedHash": ""
     },
     "laravel-specialist": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/laravel-specialist/SKILL.md",
-      "computedHash": "54d63412e4b4024f384edaa7758e9ad7e76a5ff91a134f8042dbf6200b031800"
+      "computedHash": "576cc242c75c0b66f95de5843e96884ad6952e7df4d3e64a6c30309ba6559588"
+    },
+    "layout-grid": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/layout-grid/SKILL.md",
+      "computedHash": ""
     },
     "legacy-modernizer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/legacy-modernizer/SKILL.md",
-      "computedHash": "7de67fa6b674c93a806b773b2f5d43ad30c93479937f316aa6228a46327ab622"
+      "computedHash": "bbbc221e7027a0f3654faf5d7aeeafe36b67f3aaa8803dc480d7a9b33c342332"
+    },
+    "leonxlnx-design-taste-frontend": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/leonxlnx-design-taste-frontend/SKILL.md",
+      "computedHash": ""
     },
     "lesson-learned": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/lesson-learned/SKILL.md",
-      "computedHash": "58e2a4062f3f113177658ef822dfc52ca10997a41b71098a6ae809b8f5ab316c"
+      "computedHash": "58a63ecda867f44cfe27f5af7390caf127d54b676d7924692fb18c0312e133fa"
     },
     "llm-risk-assess": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/ai-security-skills/skills/llm-risk-assess/SKILL.md",
-      "computedHash": "c1380a619302e71bf5d6e33a88706fa90b1030e2957eaee31d8840aa07c3f111"
+      "computedHash": "01aef05754df61814c0509e0a3d388e84cdb1130ae3dd833e3861cfc9c0f2455"
     },
     "llm-top-10": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/ai-security/llm-top-10/SKILL.md",
-      "computedHash": "6310752ab2a4cc619e05af71fb9794d104ddcf16d166a1f83060c6e3eb2d48da"
+      "computedHash": "94cc2238012cf57db543d65a3557d8ce509ed6754d213fbf0d7d10dd0b01e393"
     },
     "load-balancing": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/load-balancing/SKILL.md",
-      "computedHash": "e0c0da2a6220d877da58250a032fda009ba5f9f845ad66f4b2a6070864988f7c"
+      "computedHash": "dfd574ebbdbc9fbfab0116fb32d76d8f45b02d3b87a16462ddeb2f3391d0abfa"
+    },
+    "loading-states": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/loading-states/SKILL.md",
+      "computedHash": ""
+    },
+    "localization-design": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/localization-design/SKILL.md",
+      "computedHash": ""
     },
     "log-analysis": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/secops/log-analysis/SKILL.md",
-      "computedHash": "8b51e6998b770f04edef99d1772fb18ed383cf3b3ec3c09a2f8d2728249053a2"
+      "computedHash": "66dde7310a6ae84d1f84e8884e18b74fc0ff5e3d367d1c6f18860013ad918957"
     },
     "marp-slide": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/marp-slide/SKILL.md",
-      "computedHash": "73f1da9e6938b404525a6e33fb19033dcda3358a79d5b9aeecde73a13c049831"
+      "computedHash": "46f96b839987e9e33d8fb1f15d1227bcc21cbd21d4e803a51d28b0952c29ac6d"
     },
     "mcp-builder": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/mcp-builder/SKILL.md",
-      "computedHash": "2e3a22ac4f37f654f7aeed55c72776b06c5c2d0e39489f72109f66211d997648"
+      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285"
     },
     "mcp-developer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/mcp-developer/SKILL.md",
-      "computedHash": "e27dc49f1c189d8a9214051474f0d8603af0947bb68662a97a44ce5a1098d6c9"
+      "computedHash": "8bf3db29ae58c96ba0c60004dd31d4ffd2230e9908be8a9e6a3719330d1d0d3f"
     },
     "mcp-server-review": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/ai-security-skills/skills/mcp-server-review/SKILL.md",
-      "computedHash": "6b54fe771d2ab6b8f603d8da9f5d7f61c38911e6f147d3a158d84fdcd663bfa3"
+      "computedHash": "7104786507df38195f8f0b92198b945b341afcf5323a49a374ea124c22647689"
     },
     "meme-factory": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/meme-factory/SKILL.md",
-      "computedHash": "a746b66da0219bd23de2a91ed5a21d2e951b92a56d89dd0193866950e927589f"
+      "computedHash": "0e0ae321fc2b2d8f99faed6810d37c5446c505122a4f6f07069606a6f1b7c0aa"
+    },
+    "meodai-color-expert": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/meodai-color-expert/SKILL.md",
+      "computedHash": ""
     },
     "mermaid-diagrams": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/mermaid-diagrams/SKILL.md",
-      "computedHash": "b6c206a3cab0333a1d3d3cf27114099d0d5f25eb07d86c8f12472b7aa7d59a4c"
+      "computedHash": "c425d7bc17756e5c0538e57286a008b18a45d0967401695c003692badf0cb37a"
     },
     "messaging-streaming": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/messaging-streaming/SKILL.md",
-      "computedHash": "44962b3def582a404f817688915d666d7b5a138c756c25f1dd4a414557fdaa9e"
+      "computedHash": "99fd5eb8033d02d5d055f715453cfa16acfd96dd90e4373f5b117bdba77d954d"
+    },
+    "micro-interaction-spec": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/micro-interaction-spec/SKILL.md",
+      "computedHash": ""
     },
     "microservices-architect": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/microservices-architect/SKILL.md",
-      "computedHash": "c388eade4d1f6a21f722be217b11cd3dea6a81ed3c7545ad62f4e97100b14e24"
+      "computedHash": "b58d1c04c978f236710c91dbcc387d67337d5fc5547073f977894effb9f8b324"
     },
     "ml-pipeline": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/ml-pipeline/SKILL.md",
-      "computedHash": "f98979bd58cce65465bf853c646ede6c5a3d7fbe98621dbd41fd9b9668c3c170"
+      "computedHash": "052b65d8fa4d227816468757984059abbc61c29e4e164b65e8ecf0a3824a6fea"
     },
     "mobile-code-review": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/mobile-code-review/SKILL.md",
-      "computedHash": "af4870bf9ca85c657bf7b45a6bbeaa9e3515a54af5f05054928714f147a38968"
+      "computedHash": "30f62bf1fa5472f3b409bf069fab4e67a065122f9b04be0bce416788fc8af901"
     },
     "model-supply-chain": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/ai-security/model-supply-chain/SKILL.md",
-      "computedHash": "f5816ee2348a54654ac0f14478d19ee99a94fe7361df5b6352004e648e7af119"
+      "computedHash": "90ddcb69bba651f93856423107a3870aa64fdaaa798cefb08dbd7179b0089cdb"
     },
     "monitoring-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/monitoring-expert/SKILL.md",
-      "computedHash": "0f49ef0dfb448e0061486bfd97c46b7e7ed7d42a4f1bb4f6d2641aeb6c72a352"
+      "computedHash": "87c9191e2d9cf1800391de9f854b91358c95e0991db91db9c8fd1341b317be1e"
+    },
+    "motion-system": {
+      "source": "./yogesh_creatives/interaction-states",
+      "sourceType": "local",
+      "skillPath": "skills/motion-system/SKILL.md",
+      "computedHash": ""
     },
     "mui": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/mui/SKILL.md",
-      "computedHash": "363bda5252637c682d30907de02efe538abc42843d1d20624d1e5e35823e996c"
+      "computedHash": "a9632281547ca520c3e633145bdaf6ac40e4717d7fe7bf2e29b788c4d7767465"
     },
     "multi-agentic-threat-model": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": ".claude/skills/multi-agentic-threat-model/SKILL.md",
-      "computedHash": "f93b4aec28e678ccd7e7633c9e81bb4d20b82d2fca480260fff39cf205a58716"
+      "computedHash": "dbb89569bcd18c1d9940cf7755a75210389ba9e7fdea00ff7822e38f61250e32"
     },
     "naming-analyzer": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/naming-analyzer/SKILL.md",
-      "computedHash": "0200d6f4b2edfe342c255c49f9c46b0937c079899f3c5255c2a624686777ca51"
+      "computedHash": "7e502fa2f5846207f1335b8e6a373f03e9b77c9377d1d81d00efc83305225991"
+    },
+    "navigation-patterns": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/navigation-patterns/SKILL.md",
+      "computedHash": ""
     },
     "nestjs-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/nestjs-expert/SKILL.md",
-      "computedHash": "19552bd4fea6e65a40d80f86174cb3b3c86bd87d0468fdbdd5a6e36301146467"
+      "computedHash": "ebb993af60c74474867fd25f68909232b37ef1fe5770e22063dab5a3620cc098"
     },
     "nextjs-developer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/nextjs-developer/SKILL.md",
-      "computedHash": "0e842e490455ece9c0ab7fd1b59caf67311e49b70c2aba2f7d407030eaa79b28"
+      "computedHash": "ca1d6b76c6979e0b53a72ddf470dc147642945d3a3f07d362324852d2b139063"
+    },
+    "nextlevelbuilder-ui-ux-pro-max": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/nextlevelbuilder-ui-ux-pro-max/SKILL.md",
+      "computedHash": ""
     },
     "nist-csf-assessment": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/compliance/nist-csf-assessment/SKILL.md",
-      "computedHash": "76e3217d57ecce639687d190dc54852ac8be2c1602747750ee5cde0c854c934f"
+      "computedHash": "23d2b887fac3a209ae70ee3f2a83a6938531b087d1f3d9669a269bc8ca47de5a"
     },
     "observability": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/observability/SKILL.md",
-      "computedHash": "464c55a0d0e23131000c1b5ac44682f108b79f95e26ad35b6c38254bbe33fdd6"
+      "computedHash": "ff6d2f5fcae8d1e56c49303754433c9897489d2b4c8c6a841fc4e55b11974c6c"
+    },
+    "onboarding-design": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/onboarding-design/SKILL.md",
+      "computedHash": ""
     },
     "openapi-to-typescript": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/openapi-to-typescript/SKILL.md",
-      "computedHash": "703ab2a30b2113c9c18bf7982905c0b0f711f7476128ce30aa086585476af277"
+      "computedHash": "25ce746e02c8c3bc81eeb594dcf2cd1dd5c9bada1cebe08d5d2f9295d659416c"
     },
     "owasp-top-10-web": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/appsec/owasp-top-10-web/SKILL.md",
-      "computedHash": "dd4daffd73131d76699541fe3239c10b254722688b06cdbdcba6220fd1cde7b1"
+      "computedHash": "400e98097b780ea16368b74a852e08fe96560c45b644ab413559e0ffd829f31b"
     },
     "pandas-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/pandas-pro/SKILL.md",
-      "computedHash": "48ba92580df48e7711e41435770e10c59bb1ee7c1aaf1f3136de2ddde53dbbd1"
+      "computedHash": "3ab6f8326c1a7228532c79f7c11af4bc8820ff7a765948ebf4d0ca29d111039f"
+    },
+    "parallel-concepts": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/parallel-concepts/SKILL.md",
+      "computedHash": ""
     },
     "patch-prioritization": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/vuln-management/patch-prioritization/SKILL.md",
-      "computedHash": "ddf9789707cc5bfe1afc3d52df47b70f9650452015c4d8644e4661dbeaf033e9"
+      "computedHash": "88cae06dbcd45a41b63965c91ae557b8b0a45c989322abc6fbf214f4e0006c95"
+    },
+    "pbakaus-impeccable": {
+      "source": "./yogesh_creatives/prototypes-polish",
+      "sourceType": "local",
+      "skillPath": "skills/pbakaus-impeccable/SKILL.md",
+      "computedHash": ""
     },
     "pci-dss-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/compliance/pci-dss-review/SKILL.md",
-      "computedHash": "eb6b8925b8808c4c13ea67e95b89b90966197680173998f0a0f9ec73a05d9969"
+      "computedHash": "e130f1c918bafcfa3e932e8fdbf7a6d85dc9a4fe4feda4dd5d6d36b4c6b749e1"
     },
     "pdf": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/pdf/SKILL.md",
-      "computedHash": "37226d4220d844377e6b2a386c51a011df4cd130855ff0b80bcc22f9c28abd57"
+      "computedHash": "8da60dcc59ddbd4d2057f217416a6cf5c8b1e17ed671548d25ace5846afbab7b"
     },
     "perplexity": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/perplexity/SKILL.md",
-      "computedHash": "1d32fbce001646737afa8208adaae6e8b1b6c74bd85eae492a9b89901e8c1668"
+      "computedHash": "ae95740f10210e99a303b329a864e24bba5699bd424acf90d6c2700eb07fc775"
     },
     "php-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/php-pro/SKILL.md",
-      "computedHash": "b69c9a5586579786acd35241cd5570cb8bc213797a0d7885743b1403dc4b6383"
+      "computedHash": "06ef492ddeac207fb6ce54f0d13d17a251a0c2dcc4ec9a846e166a93926b4d1f"
     },
     "pipeline-security": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/devsecops/pipeline-security/SKILL.md",
-      "computedHash": "bd738557b90003862bc64d39d4954ad725c52d3a1eaf9f8e7a86fe9c59f6bd53"
+      "computedHash": "77aa9c714a83de9b37c53d99c80b574be964e56521ebdcd3b5cae1b1d6ec3803"
     },
     "playwright-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/playwright-expert/SKILL.md",
-      "computedHash": "d16773d7328eb46dd38d7299109f12da5d7c2bbd0703708aec0fc014cc171497"
+      "computedHash": "9df2207ed27d15c8df7f5dae43cbdb8d99681a3dea5226a02877df579f856129"
     },
     "plugin-forge": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/plugin-forge/SKILL.md",
-      "computedHash": "6b8eaac56d39fad5f79a2495b506edbebf46d23d9b596aafc2428566c8f76bd7"
+      "computedHash": "8758c0673d948449fb941cc19a3683546047903a0ba33a5b1847459eb1fa8998"
     },
     "post-incident-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/incident-response/post-incident-review/SKILL.md",
-      "computedHash": "6b9ead930e642ec4b892d46c8c4c2c9c0f7d2f8ed0d4a1e9197a54301ba61e61"
+      "computedHash": "844634963aedacb7e5c172905e87da5ca9d9d251f69fd1b11e6d000fb204178c"
     },
     "postgres-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/postgres-pro/SKILL.md",
-      "computedHash": "77689dac16b4961c653ee44a7d2821f0c58d546a071ff958398048c8c234cb31"
+      "computedHash": "f82d34175ca58c9cf0192e6b72158906c60a4cdf2d254bb4c2a1f7089054379f"
     },
     "pptx": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/pptx/SKILL.md",
-      "computedHash": "d6198c2f85d5d1c737d451b98ebacc3bbc187730c9a79252aa738ddb8d818455"
+      "computedHash": "f4113381a33ec4e215451fdfb322ef7f36f128b3864627bb3fc5ba2327261f00"
     },
     "prd-securability-enhancement": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/prd-securability-enhancement/SKILL.md",
-      "computedHash": "f2b3acf0777f3a91c1e6b7e57087839fbf8942e54879fcbba1b4565f78ce367f"
+      "computedHash": "97ecabc6de21e7afe9f6e53a2a1f45051a83ee6cec73a765c2df81b4e371b0c3"
     },
     "privileged-access": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/identity/privileged-access/SKILL.md",
-      "computedHash": "5975850cf21a50cae35843b5e4fe2c3ef64086ece9cd5fff6b03e8bfa719a58b"
+      "computedHash": "1b984ab97a89b512525f6ebe4bfd737a434ab4530133bbbd73c4ba66381cb9e3"
     },
     "professional-communication": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/professional-communication/SKILL.md",
-      "computedHash": "80bc71b76f37e46ae5628205c004a02c696d808ea63539ef7260c92222e1de98"
+      "computedHash": "79ff4ec0a0e1211d73e92082b0d3a29f750560ab423df3c201395630f8b2e592"
     },
     "prompt-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/prompt-engineer/SKILL.md",
-      "computedHash": "fa9ceeb949c19b516ddac7d5abbeca098a65a28742d49e1ad61c7792bc95d563"
+      "computedHash": "9dd4ee7ff67b52368e0cf0fa1073122d3583adc0aaffc4d5337a7820e1d39980"
     },
     "prompt-injection": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/ai-security/prompt-injection/SKILL.md",
-      "computedHash": "631751e6c02a7fceace570af27b0fac7ea8a21828aa3c794674109f1f6d7f7bc"
+      "computedHash": "c585304664cc2bbbeb4cc95d7f6580eda9277654087cd250a2caec3788549975"
     },
     "prompt-injection-test": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/ai-security-skills/skills/prompt-injection-test/SKILL.md",
-      "computedHash": "88ca5b6c1882bd42c768558aabef7aefe3779c182f8e1d01b2f18d00082029a5"
+      "computedHash": "312cb2dad764a47310652da779d6e419f3ea4f3464975203846619ea701a793e"
     },
     "python-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/python-pro/SKILL.md",
-      "computedHash": "78f0a0b5d42c3598d07766e8d3eaf164830693711625f880087ed633b48deafe"
+      "computedHash": "6986bdae8b9d7d87bd5f22fc623524b7a0b809f08c6aebb5dd857549bf000db9"
     },
     "qa-test-planner": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/qa-test-planner/SKILL.md",
-      "computedHash": "8ee0d30acc14528eff0cf0b953f5adb6185a8ed65a72a489ae9297ddfee000b0"
+      "computedHash": "6bd81c44579a303c493f7f3024e820d944663bb23b8b7bb3263faadd8fc3b889"
     },
     "rag-architect": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/rag-architect/SKILL.md",
-      "computedHash": "2b715ba06a4b4f43e72b5ff599edcfce9662a3b7c69bb162e4ba6c5775fb4b89"
+      "computedHash": "46794e3dd7da659bf47a538accdf3fd35165f6c40040b9964d47f95046c94dc0"
     },
     "rails-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/rails-expert/SKILL.md",
-      "computedHash": "7795cd11d0f922f6a888f107892658831d571f6e2c952c1f3ca24aec6bcace38"
+      "computedHash": "1849a2af9e2c5c991ee73dd2f7b90a1a9101f15a374590c92e24b72668297089"
     },
     "rbac-design": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/identity/rbac-design/SKILL.md",
-      "computedHash": "a2ca0f94b2ebdcff64fc5d161f81db58711fcd06cc248df9ea51cea3acc72a6d"
+      "computedHash": "76cbf7d78dcd2b924c8416a204c12ffdf33d0ba58f7eb4c69fe729fcea31810e"
     },
     "react-dev": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/react-dev/SKILL.md",
-      "computedHash": "da3caa5f2bfd7274fad3f08524ff3ad4f427978773c3e77e7b14e44aaac31d78"
+      "computedHash": "a2cb4f9d511edecc89b1e83277ec6721be72c764221775e141baa21e1f775e68"
     },
     "react-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/react-expert/SKILL.md",
-      "computedHash": "a4bdf3a28fd33de493950e29d8390efe7e9bae57e35751f8ffa920c7509cb5c5"
+      "computedHash": "8b20778946db532ad7f72f2158f45424016ef4aff14ead1eec276384cfb8add7"
     },
     "react-native-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/react-native-expert/SKILL.md",
-      "computedHash": "41d07d33b4e0a463dc30c7c615dfbb6483f57f99cec28506601e5120e74a66ab"
+      "computedHash": "d03d35c1f6539095cfc45084ee68e2562d0675c301d068fee1c102180fdc5b65"
     },
     "react-useeffect": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/react-useeffect/SKILL.md",
-      "computedHash": "1fdf524f8335afac6f44d3460d6d20e71db9c1d14643e4a31ea17d6463504447"
+      "computedHash": "e450f31d028a1a2670dae02473b1ce8f7c8c2bfa212e7e656c58b444d272bd45"
     },
     "reducing-entropy": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/reducing-entropy/SKILL.md",
-      "computedHash": "9e43d852830ac1fac136bb6a961dc843be4b3c977157b44432eb599337270ac3"
+      "computedHash": "a6f8030665c23b307630640ebec4824064f92110c2e6450c3946cad7765ac79a"
     },
     "requirements-clarity": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/requirements-clarity/SKILL.md",
-      "computedHash": "a23371d1cd5d8cfdd62af76ce0cd462095d35dfd612587ed30528b4a54105771"
+      "computedHash": "7061c61cc747a3ac257d808c6e82f37e92caa1ef4b25fde310f286b1c4fc7626"
     },
     "requirements-scoping": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/requirements-scoping/SKILL.md",
-      "computedHash": "001330d03744fbfdd8d2a7e0650c685edacffb462be0d199af5ec7e77851a09c"
+      "computedHash": "4db80f045cb1c7729e751e93b904052367f041112138c439b790e50417643674"
     },
     "resilience-failure": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/resilience-failure/SKILL.md",
-      "computedHash": "e0e26d876fcbd03149e0376fd4298df946cc68984789e1c6778d8b4b2289e66e"
+      "computedHash": "465a4b7514b9210491ef60468423106a5e9103725c7dfd70ec283cd24312290a"
     },
     "rust-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/rust-engineer/SKILL.md",
-      "computedHash": "b75c5b2aebb91b639d886c6ae908c6a7874f69ef3a2bc691a64fdeae8a917405"
+      "computedHash": "41b14a9b58417e000511e6fb3e7eb3727c9a051627788a0ad67963c7244ba248"
     },
     "salesforce-developer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/salesforce-developer/SKILL.md",
-      "computedHash": "d86aa390ca680b080d8811089000df4439e766216affc0033def3d8f3adff822"
+      "computedHash": "50de8a418883f8c3e86c97964ac7544295aec50b0259659bafdf697c3ea376ee"
     },
     "sast-config": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/devsecops/sast-config/SKILL.md",
-      "computedHash": "aa81404c1ff53576f17fda192ff368fadec098402a2338af5bd24ab667310d97"
+      "computedHash": "bf76d17a1d8e92aada2682aa93daa417aadd1a214ae19e965459669997e6b37e"
     },
     "sbom-analysis": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/vuln-management/sbom-analysis/SKILL.md",
-      "computedHash": "fad4556b486c8cb1dc21cb56e149b6190745fc4f45cf8acb4ca5a86b4d34cf7d"
+      "computedHash": "419699e02c041d341bc2900958e5e918ed3df10af0de0fcc6708f1e2de02d0fb"
     },
     "sca-audit": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/sca-audit/SKILL.md",
-      "computedHash": "2653082ff85d1ff48679561dfdd548638f5b90836ee052f98f66ba4cdb26a6aa"
+      "computedHash": "8531a2d8697bbda9450b95cb1f6aa7e0a6f9a6434ec453d96c936cec2b18f687"
     },
     "scaling-evolution": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/scaling-evolution/SKILL.md",
-      "computedHash": "f0e570511ed6fefdbd6f63c214d744eb0550aa53c50615a217ec14963268bdfe"
+      "computedHash": "04deb04a4bf3f23880884f3810b4a1bff3de1658d4b04adbebc8df13a18261cc"
     },
     "scanner-tuning": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/vuln-management/scanner-tuning/SKILL.md",
-      "computedHash": "8663c20575c999a4157c26442e0aceda99ebecf0858d9b47192ede95a75f487a"
+      "computedHash": "bcad6df467273e92620b343f1e0f25d17108612d62b12cc9935552555206a1d9"
+    },
+    "search-ux": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/search-ux/SKILL.md",
+      "computedHash": ""
     },
     "secrets-management": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/devsecops/secrets-management/SKILL.md",
-      "computedHash": "b3063fccd6198c506113fcdf2149992f1a045405b2c9c1d76759d2a7eca5a3d0"
+      "computedHash": "b45a43056f4a59b8aab0fdc788880620c4fc80f78813e200d31d5f08611d6675"
     },
     "secrets-scan": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/secrets-scan/SKILL.md",
-      "computedHash": "a23315e493dbc8dcf31deef2effc670661a1ed58de4afd10db66269c4d6df64a"
+      "computedHash": "c85fa870d7e71754d4c7ac4f206b914969282a2a836bda5dfd1a6429340a6cfd"
     },
     "securability-engineering": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/securability-engineering/SKILL.md",
-      "computedHash": "239cfcfdb575d592888ae18685ecb4aa1262225bd8b1b3e77421f3ba4f96bfbc"
+      "computedHash": "ab4db98ab3efa01007af193fec905a359d74a9466c8a6c42e099f0cb2f17714d"
     },
     "securability-engineering-review": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/securability-engineering-review/SKILL.md",
-      "computedHash": "09d97983348257b9fa05ceab34013b4477db5a2549aa5802a6d415f58bbbc21a"
+      "computedHash": "28f7bb9e2c5e8cab08018c9a2115f1d039e74d42d8aef7bae2027672952d27d6"
     },
     "secure-code-guardian": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/secure-code-guardian/SKILL.md",
-      "computedHash": "4cebc5f003afe8115f5494aa39d686a1cf9fdc806245cd55fd974c4fa25a7685"
+      "computedHash": "ac1090f8246bcf19fa7049b32c3f895bdfb89b096a6e7f52a6cec3eaf83453f8"
     },
     "secure-code-review": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/appsec/secure-code-review/SKILL.md",
-      "computedHash": "919f1941e9edcd0ce0f5fd5dfe39dce16290d399618defa19f3301665df12b61"
+      "computedHash": "77072847014da52d4ee7c58739cb344bd81ee3bfc70f66122622424f299fd5cb"
     },
     "security-audit": {
       "source": "cloudflare/security-audit-skill",
       "sourceType": "github",
       "skillPath": "skills/security-audit/SKILL.md",
-      "computedHash": "e6b2e317de75da97e9de18d842982994803f3a67a4a6d8154a82323dc3de8528"
+      "computedHash": "8513eb3b2c39b8d05ef4f47b32ef4d18280b93a5efb91d8df6272f7435034af5"
     },
     "security-guidance": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/security-guidance/SKILL.md",
-      "computedHash": "40ae24f8f851fee60298d840a578e0e0e2014fb3648d3010ad8abc8ecca54ec2"
+      "computedHash": "55fe61b735ae58fcebd62589861124b5c1c7d8c4658b5a78f18367aefcac0965"
     },
     "security-reviewer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/security-reviewer/SKILL.md",
-      "computedHash": "0d88e68d70f387847aa14f0b75df25d21e8abe98c2ee554e705f91fabe9d30f3"
+      "computedHash": "fc24b5c29d6693b0c6bb792a5b0d47c29190d7eb584ef6909e6a28bba00274bb"
     },
     "segmentation": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/network/segmentation/SKILL.md",
-      "computedHash": "6e7f29194d0583bfd42b58a601dc07dbb8a7eb1907618b502f05550c4a0c05f5"
+      "computedHash": "eec707e6815b596ef9850d640712839f5511fdf854239a7519d556c60c995d0b"
     },
     "sequencer": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/sequencer/SKILL.md",
-      "computedHash": "6cfee914854d03e39ed8ebb2640ebdf9e09f537382558b7235ec95c5e6a1aa82"
+      "computedHash": "5f4e31212d3a1ba33545e0b49c007926db78da3d8107eea81092eab94dee8317"
+    },
+    "service-blueprint": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/service-blueprint/SKILL.md",
+      "computedHash": ""
     },
     "service-decomposition": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/service-decomposition/SKILL.md",
-      "computedHash": "f45af5083b5988a0c972559f006413f9227b1c0f0ad2908f728ed04f324112fc"
+      "computedHash": "88d2dbe8bf38732f67f93cffc5cc1d93e4149f7c85076832aa0c19cead4d2519"
     },
     "session-handoff": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/session-handoff/SKILL.md",
-      "computedHash": "6401b3a156f4f756bb6faf54a633b3d092aea822115ef26858a8a6ce60b58a8e"
+      "computedHash": "24d5fb0af311e83368849c65eb75908a32d9b902c12e12f7a91c7387be085f46"
     },
     "sharded-counters": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/sharded-counters/SKILL.md",
-      "computedHash": "a96ad1333b5f5cd1f91a3c817bc47a0f7855631e885653f1988c434e48762ebf"
+      "computedHash": "75b5641a215164a53331a14fc028b3632bbbd84dfc906595b23d487df1da6884"
     },
     "ship-learn-next": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/ship-learn-next/SKILL.md",
-      "computedHash": "4df93407ee5223f5905178f134839dd0e100a5ddaba88c0e6a408dacb468d942"
+      "computedHash": "51ec5f843ae9b4672220d5e6d0c8ba5d7027212c5f99a7bec7ed033880d1b8cd"
     },
     "shopify-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/shopify-expert/SKILL.md",
-      "computedHash": "77d7c56a30360271c87667b4ce9a06affe7bdb8de361f5269a730467c33c1c96"
+      "computedHash": "afcb2de2a54a3d5b2cbc4bff2ca60b58c89a916afe15dd7aeea0c16fb8292148"
     },
     "siem-rules": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/secops/siem-rules/SKILL.md",
-      "computedHash": "10eed8104276d942080d9467cd0c7b403a8b51f01da22ab9ca1238e4e66c592c"
+      "computedHash": "c626fe2cc16e97a06cb9a684caa0e1ed4b5405d2add9494464455e484f6002de"
     },
     "skill-creator": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/skill-creator/SKILL.md",
-      "computedHash": "7e3c9cd74e9e2b4828527a857170e86310f2dab5ea8030a9043df2c7e6c88857"
+      "computedHash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc"
     },
     "skill-judge": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/skill-judge/SKILL.md",
-      "computedHash": "14aa05080e7bb08f1da33a32c6e65e41ae67375f09747ab0a3432e3ffbf8506a"
+      "computedHash": "3e651f7a3d8c238bf8ae3d34da22498b1510294a35ec4b14eedfa07937f84ea7"
     },
     "slack-gif-creator": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/slack-gif-creator/SKILL.md",
-      "computedHash": "a36e1ceb3f07eb37bdc259f1bfb18e48cc0e809b2e1651cb2369286cd66b2107"
+      "computedHash": "25581243f719e75121f9051ec671e810e53375fe648a6362d673d6bfbbe9d479"
     },
     "slides": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "skillPath": ".claude/skills/slides/SKILL.md",
-      "computedHash": "c27a4e6f6101cb45f9a717888784aba649c1c516cd1a1e9871f630ab15ad1800"
+      "computedHash": "059825b15a508a5f1533ab646f968ffcbcdbb8eadd76c2d122151bfbcf19d287"
     },
     "soc2-gap": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/compliance/soc2-gap/SKILL.md",
-      "computedHash": "d4e52f0c3472c58851eaa27b56fc3a5913cd1cc3008dd1cdb30930ae032c7e31"
+      "computedHash": "19dfef6c186016c6e069fb8e166018a734fe695a0788a572ae03ef44f828d44a"
+    },
+    "spacing-system": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/spacing-system/SKILL.md",
+      "computedHash": ""
     },
     "spark-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/spark-engineer/SKILL.md",
-      "computedHash": "955a7fb294f12c6157595ff4d9705acd7e83e9801fe61683990e46b79882adb1"
+      "computedHash": "eaac3f1d02f99404ada8e47f39d40571ebde0e79b1ba770bc21ee5b8b8272bdf"
     },
     "spec-miner": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/spec-miner/SKILL.md",
-      "computedHash": "8e4a98879ce7fcc97aa41ceae59a47d3183f0c29cb20f6a982faec25f50699e0"
+      "computedHash": "37392b319f293dc204e1631f664d9825c07fd7dabf167c1a99d173b3081f88d0"
     },
     "spring-boot-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/spring-boot-engineer/SKILL.md",
-      "computedHash": "d25c78c0cc44817c416540ccf9e121a9d78093621a1c392e3a780e8ea4f8fdb5"
+      "computedHash": "e0a0e62c7d6f714faeb8da30a8cb5c3732221c771eb96c59979a026355644aa5"
     },
     "sql-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/sql-pro/SKILL.md",
-      "computedHash": "c8a06d60eff391929b47908e667baeedabb28cf32e5289bdc843be91060bdfa3"
+      "computedHash": "13d19fc2883068fd814af8407c88af63b88e825578003aba62e3153d3e28ee3f"
     },
     "sre-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/sre-engineer/SKILL.md",
-      "computedHash": "fa5ceebf45012d54ed3a9dae33706bc64d8b8f1b53f7b7c1ca6e48310727d1b1"
+      "computedHash": "f57b1266cdf5e199f78bdb7f50aa7a0495ada71bdeeac2e322630fefcf1ba09f"
+    },
+    "stageshow": {
+      "source": "benjitaylor/skills",
+      "commit": "299140fafd08df55a9c234e610c3f64af3f45531",
+      "sourceType": "github",
+      "skillPath": "stageshow/SKILL.md",
+      "computedHash": "faaf72b41c206b98da5788093eb07fcdceb80dee90b5dc6dd921048196279474"
+    },
+    "state-machine": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/state-machine/SKILL.md",
+      "computedHash": ""
     },
     "swift-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/swift-expert/SKILL.md",
-      "computedHash": "7d511e1ae98f23a53a4f2adc880c8006271c4a982b3b30a15c81e42151009571"
+      "computedHash": "320224c70672c2f582ff8d9c8f656598a97b6968a0f55fff906ae740af4dce48"
     },
     "system-design": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/system-design/SKILL.md",
-      "computedHash": "141a8d0e477db1ebea9be5abb8a11c6818311c21055475bccdf53104d51feee6"
+      "computedHash": "4a2ca65c964d646b4456b6e6d2a7f0875856a0001565ffeb71a63d27907c6bfe"
     },
     "task-scheduling": {
       "source": "proyecto26/system-design-skills",
       "sourceType": "github",
       "skillPath": "skills/task-scheduling/SKILL.md",
-      "computedHash": "9658936bb71f30523ae2bfcd4e31035db583b6773467ce3be8ad185d7f9be41b"
+      "computedHash": "14896f888cfc46e70e2feec125c6652ff39ab5cce0bf5b9e39aecda364cc127c"
     },
     "template-skill": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "template/SKILL.md",
-      "computedHash": "daf176f2cd0030d321982d3e813fd1a794a0b4744c5a92d2931a37001bb40fb9"
+      "computedHash": "143ecbef94ad1b41d05d13ed6a1f52a80aef7ae7114d9cfa88a3fdf2f2049754"
     },
     "terraform-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/terraform-engineer/SKILL.md",
-      "computedHash": "c43d542bcce0b580b054de5ca6710973aa8bc0f16dc8e464048ab180f56c3591"
+      "computedHash": "9c0f76d57b4ce59b85a620fcae363f8ed57dc2b4550006715f259a552ac44b3c"
     },
     "test-master": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/test-master/SKILL.md",
-      "computedHash": "c01e86694830811642583df6a4760ec7930ec7986e1a3faccd2fa2e7c4c2b991"
+      "computedHash": "4f87c32c9769214be5bfaf54a0fb880b65c5a3e1996afa288fa3426414cf1ac3"
     },
     "the-fool": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/the-fool/SKILL.md",
-      "computedHash": "80b684f1d7e3f3d85edc2ba866cbdd387852c5d78a74149bc565b584ad3804c2"
+      "computedHash": "373c36726068d09a9e394499d7f8355235ee49c5c77ffa301b59531449dd2f0c"
     },
     "theme-factory": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/theme-factory/SKILL.md",
-      "computedHash": "e9ec1fe85faa729e9f3d1731cd7e4e485f98c099ccc7c1c0d198f473aa4b654a"
+      "computedHash": "f426a07c06316201360be19324f2689c5bd3ab2d1669848c9383c321efa4386f"
+    },
+    "theming-system": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/theming-system/SKILL.md",
+      "computedHash": ""
     },
     "threat-modeling": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/appsec/threat-modeling/SKILL.md",
-      "computedHash": "de023ae37c6f953c1313bb50cf72399184aa0d7d298a2d485a62e1c79a8a02eb"
+      "computedHash": "db2bdf69e668da0ad2ac27584dc86612003b2924230977b5681e725633035e6c"
     },
     "transitions-dev": {
       "source": "Jakubantalik/transitions.dev",
       "sourceType": "github",
       "skillPath": "skills/transitions-dev/SKILL.md",
-      "computedHash": "b8f0f695498eec44440f3c00a5a0cf8dcc9e1b4d5b519665bf789cff683aa7c5"
+      "computedHash": "f75564ecc6728f068fa3d58879c27275b742e89c277fdf4660a355150eb60e69"
     },
     "transitions-polish": {
       "source": "Jakubantalik/transitions.dev",
       "sourceType": "github",
       "skillPath": "skills/transitions-polish/SKILL.md",
-      "computedHash": "e456d8cc8ef3b18ae9d1f5be41ea92b0b14abeb8cf8cf7eff2da09966b15a785"
+      "computedHash": "37a0842bfb0d9778b9a01fdd83947749476a9549addc60b31c9b8bfe2b2d9aae"
     },
     "typescript-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/typescript-pro/SKILL.md",
-      "computedHash": "09f6e0722c8aa2167cedaeb4eb6dde4093e22f64d0ed290e4d8895f2bbe980fb"
+      "computedHash": "fe899357ff4715b37942c73cc54a0789ee701ff25d8c7fbca9d58a13d38eed81"
+    },
+    "typography-scale": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/typography-scale/SKILL.md",
+      "computedHash": ""
     },
     "ui-skills-root": {
       "source": "ibelick/ui-skills",
       "sourceType": "github",
       "skillPath": "skills/ui-skills-root/SKILL.md",
-      "computedHash": "76a520772c9532b141562d2b2e659f4e6636cf04d2f2c9b9cf5828702f0ad048"
+      "computedHash": "1eb4241459d13315bb10930554de1ad20bf74568bd5d0f10f4cc0edee1b72439"
     },
     "ui-styling": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "skillPath": ".claude/skills/ui-styling/SKILL.md",
-      "computedHash": "fa6d85097b0c131fb8708a6e7e08aff2af12fd2966cfe0a73bd258dcac99ea5b"
+      "computedHash": "6f43cd27b520e201041f00607a8ae758a74f8a704c4a22bfa9fdff84b7f9e921"
     },
     "ui-ux-pro-max": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
-      "computedHash": "e508c08063b140cc2871f84adaf59b698f296b6ccbb269d96f512ca383c673da"
+      "computedHash": "f1c68d7e847d710c9873950905467a9bbcb771cf63ec965e1cba100bbcb022f9"
+    },
+    "usability-test-plan": {
+      "source": "./yogesh_creatives/research-planning",
+      "sourceType": "local",
+      "skillPath": "skills/usability-test-plan/SKILL.md",
+      "computedHash": ""
+    },
+    "user-flow-diagram": {
+      "source": "./yogesh_creatives/flows-content",
+      "sourceType": "local",
+      "skillPath": "skills/user-flow-diagram/SKILL.md",
+      "computedHash": ""
+    },
+    "user-persona": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/user-persona/SKILL.md",
+      "computedHash": ""
+    },
+    "visual-hierarchy": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/visual-hierarchy/SKILL.md",
+      "computedHash": ""
     },
     "vue-expert": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/vue-expert/SKILL.md",
-      "computedHash": "b746b6fc146618563a8309586b1d2b7795336fcff50a56c1622a0e26bd552c81"
+      "computedHash": "da8445ed8a0baf1f3b24ea73899a861ef10389b9098595d5980ddbe887bdff6e"
     },
     "vue-expert-js": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/vue-expert-js/SKILL.md",
-      "computedHash": "4e84b9c0492b2e4b5da5451b04f247b400b464d8815fb6a9aee04e70c9e47fe0"
+      "computedHash": "36f521c776deadc2eaf69e84313690faadc412ef55de55027e2c99a67e041792"
     },
     "web-artifacts-builder": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/web-artifacts-builder/SKILL.md",
-      "computedHash": "fdddbe9bb720ea1aea9292ee513ec10b2a8f4912e2c343bdc246ab3febd7c9b3"
+      "computedHash": "7a081b86fd5068d3ca2c4d9c059956634feff65ccbf1c39c3d34a6e5d0971139"
+    },
+    "web-design-engineer": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/web-design-engineer/SKILL.md",
+      "computedHash": ""
     },
     "web-security-review": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "plugins/code-security-skills/skills/web-security-review/SKILL.md",
-      "computedHash": "26e11a326ea825f8389ee554c8ce049f908e03ab3a71fae8fb949b5a849b977c"
+      "computedHash": "4616411513f87759f62286ac51d099e14e113b3925e73baba020cf646b8c516e"
     },
     "web-to-markdown": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/web-to-markdown/SKILL.md",
-      "computedHash": "673a5f2d7a2917b0cb4c9f54e8b130f56de336c1562349310555ca2b0f1e7d42"
+      "computedHash": "081698f3a2e51a06a7b92c97e526f13d31bed47a21bc4907051169a02073ad73"
     },
     "webapp-testing": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/webapp-testing/SKILL.md",
-      "computedHash": "3f14af7f5690695209c22fbf8c8d133769a86d64892602c09bb13f135e14e857"
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d"
     },
     "websocket-engineer": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/websocket-engineer/SKILL.md",
-      "computedHash": "4bef4aa100aed52e40e3acf88defb3cdc55afd399cbeb95c505aac2bd1b19fd6"
+      "computedHash": "822b5db15af4796c93a0458c8c84090732f9e7b07de041add148128c5368bc77"
+    },
+    "wireframe-spec": {
+      "source": "./yogesh_creatives/research-synthesis",
+      "sourceType": "local",
+      "skillPath": "skills/wireframe-spec/SKILL.md",
+      "computedHash": ""
     },
     "wordpress-pro": {
       "source": "Jeffallan/claude-skills",
       "sourceType": "github",
       "skillPath": "skills/wordpress-pro/SKILL.md",
-      "computedHash": "1fdef34c7f551b598d1c2f47b9e8096e77fb299468ad6478bceda56d4a8dc4a7"
+      "computedHash": "c6002c71594125da7fa5f2e3b69615389d9d59bb86f46e380b4006ce53aff616"
     },
     "writing-clearly-and-concisely": {
       "source": "softaworks/agent-toolkit",
       "sourceType": "github",
       "skillPath": "skills/writing-clearly-and-concisely/SKILL.md",
-      "computedHash": "8941c21d5127d6f7d87cefd9b5175b96c9e0dec0c20c663d68b9cb4331847d0a"
+      "computedHash": "054d0502e8adb60b0b62c3b144bae30b27e9bcc3d4089b33404f10b5a9a27bb4"
+    },
+    "wshobson-design-system-patterns": {
+      "source": "./yogesh_creatives/components-figma",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-design-system-patterns/SKILL.md",
+      "computedHash": ""
+    },
+    "wshobson-mobile-android-design": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-mobile-android-design/SKILL.md",
+      "computedHash": ""
+    },
+    "wshobson-mobile-ios-design": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-mobile-ios-design/SKILL.md",
+      "computedHash": ""
+    },
+    "wshobson-react-native-design": {
+      "source": "./yogesh_creatives/mobile-apps",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-react-native-design/SKILL.md",
+      "computedHash": ""
+    },
+    "wshobson-responsive-design": {
+      "source": "./yogesh_creatives/web-ui",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-responsive-design/SKILL.md",
+      "computedHash": ""
+    },
+    "wshobson-screen-reader-testing": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-screen-reader-testing/SKILL.md",
+      "computedHash": ""
+    },
+    "wshobson-visual-design-foundations": {
+      "source": "./yogesh_creatives/design-foundations",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-visual-design-foundations/SKILL.md",
+      "computedHash": ""
+    },
+    "wshobson-wcag-audit-patterns": {
+      "source": "./yogesh_creatives/accessibility-review",
+      "sourceType": "local",
+      "skillPath": "skills/wshobson-wcag-audit-patterns/SKILL.md",
+      "computedHash": ""
     },
     "xlsx": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "skillPath": "skills/xlsx/SKILL.md",
-      "computedHash": "cbaaabead69c5e03643f116cde6a396ad53f6da058da6eaa7bad6c4fbafe6026"
+      "computedHash": "9654007fafc12c77a2080477c90bd7758a632197089ea1cfa959b9f60444f443"
     },
     "your-skill-name": {
       "source": "OWASP/secure-agent-playbook",
       "sourceType": "github",
       "skillPath": "template/SKILL.md",
-      "computedHash": "a7e2cbde1d7d315009fb72d8b17e1a475c8140f465e14091a460186ee7032184"
+      "computedHash": "23c48d79c8ddd6ed981c84f173dc83afd9f5cdc5e12f3f11ade55675415c2815"
     },
     "zero-trust-assessment": {
       "source": "UnitOneAI/SecuritySkills",
       "sourceType": "github",
       "skillPath": "skills/identity/zero-trust-assessment/SKILL.md",
-      "computedHash": "847afdc7a1fa58ab6c2bda183e6d71f222872995a60fc2b2dcfebe5b048664f2"
+      "computedHash": "856e616721fa5edb214ef5bcb6c01cbf2da568d6216b64a0767842cebb27a495"
     }
   }
 }

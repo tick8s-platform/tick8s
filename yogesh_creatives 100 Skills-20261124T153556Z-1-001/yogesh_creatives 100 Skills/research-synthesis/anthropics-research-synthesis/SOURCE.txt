@@ -1,0 +1,3 @@
+research-synthesis
+https://github.com/anthropics/knowledge-work-plugins/blob/main/design/skills/research-synthesis/SKILL.md
+https://open-design.ai/skills/anthropics-research-synthesis/

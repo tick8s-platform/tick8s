@@ -77,6 +77,7 @@ export default function TeamsAndDepartmentsPage() {
     addDepartment,
     renameDepartment,
     deleteDepartment,
+    restoreDefaultDepartments,
     assignDepartmentLead,
     assignDepartmentCoLead,
     assignDepartmentMemberWithRole,
@@ -115,7 +116,9 @@ export default function TeamsAndDepartmentsPage() {
   const [sourceEventId, setSourceEventId] = useState<string>("");
 
   // Volunteer & Scanner PIN states
+  const [selectedScannerMemberId, setSelectedScannerMemberId] = useState<string>("__new__");
   const [volName, setVolName] = useState("");
+  const [volContact, setVolContact] = useState("");
   const [volGate, setVolGate] = useState(
     liveStats?.gates[0]?.gateName ?? "Main Gate",
   );
@@ -217,17 +220,31 @@ export default function TeamsAndDepartmentsPage() {
   const handleCreatePin = async (e: React.FormEvent) => {
     e.preventDefault();
     setPinError(null);
-    const cleanName = volName.trim();
+    const existingMember =
+      selectedScannerMemberId !== "__new__"
+        ? teamMembers.find((m) => m.id === selectedScannerMemberId)
+        : undefined;
+    const cleanName = existingMember ? existingMember.name : volName.trim();
     if (cleanName.length < 2) {
-      setPinError("Enter volunteer or bouncer name.");
+      setPinError("Select a team member or enter volunteer / bouncer name.");
       return;
     }
+    const gate = volGate || liveStats?.gates[0]?.gateName || "Main Gate";
     const created = await addScannerPin({
       volunteerName: cleanName,
-      gateName: volGate || liveStats?.gates[0]?.gateName || "Main Gate",
+      gateName: gate,
     });
+    if (!existingMember && !teamMembers.some((m) => m.name.toLowerCase() === cleanName.toLowerCase())) {
+      addTeamMember({
+        name: cleanName,
+        phoneOrEmail: volContact.trim() || `${gate} · Gate Scanner`,
+        role: "Gate Supervisor",
+      });
+    }
     setVolName("");
-    flashNotice(`Scanner PIN ••••${created.pinLastFour} created for ${created.volunteerName}.`);
+    setVolContact("");
+    setSelectedScannerMemberId("__new__");
+    flashNotice(`Scanner PIN ${created.pinLastFour} issued & assigned to ${created.volunteerName} (${gate}).`);
   };
 
   const handleAddPromoter = async (e: React.FormEvent) => {
@@ -487,6 +504,21 @@ export default function TeamsAndDepartmentsPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const count = await restoreDefaultDepartments();
+                  flashNotice(
+                    count > 0
+                      ? `Restored ${count} default department${count === 1 ? "" : "s"}.`
+                      : "All default departments are already present.",
+                  );
+                }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 text-[12.5px] font-medium text-[var(--host-text-secondary)] hover:border-[var(--host-mint-border)] hover:text-[var(--host-text-primary)]"
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+                <span>Restore Defaults</span>
+              </button>
               {otherEvents.length > 0 && (
                 <button
                   type="button"
@@ -518,16 +550,29 @@ export default function TeamsAndDepartmentsPage() {
             <HostEmptyState
               icon={<Users size={22} />}
               title="No departments yet"
-              description="Create your first event department like Production, Gate Ops, or Permissions."
+              description="Recover all default event departments (Production, Gate Ops, Security, Permissions, etc.) or create a custom department."
               action={
-                <button
-                  type="button"
-                  onClick={() => setDeptModalOpen(true)}
-                  className="host-fy-primary inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold"
-                >
-                  <Plus size={14} />
-                  Add Department
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const count = await restoreDefaultDepartments();
+                      flashNotice(`Restored ${count} default departments.`);
+                    }}
+                    className="host-fy-primary inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold"
+                  >
+                    <ShieldCheck size={14} />
+                    Restore Default Departments
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeptModalOpen(true)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 text-[13px] font-semibold text-[var(--host-text-primary)] hover:border-[var(--host-border-strong)]"
+                  >
+                    <Plus size={14} />
+                    Add Custom Department
+                  </button>
+                </div>
               }
             />
           ) : (
@@ -850,44 +895,68 @@ export default function TeamsAndDepartmentsPage() {
             <form
               onSubmit={(e) => void handleCreatePin(e)}
               noValidate
-              className="flex flex-wrap items-center gap-2"
+              className="space-y-2.5"
             >
-              <label htmlFor="vol-name" className="sr-only">
-                Volunteer name
-              </label>
-              <input
-                id="vol-name"
-                value={volName}
-                onChange={(e) => setVolName(e.target.value)}
-                placeholder="Volunteer / bouncer name"
-                className="flex-1 min-w-[160px] h-10 rounded-lg border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-3 text-[12.5px] text-[var(--host-text-primary)] placeholder:text-[var(--host-text-dim)] outline-none focus:border-[var(--host-mint)]"
-              />
-              <label htmlFor="vol-gate" className="sr-only">
-                Assigned gate
-              </label>
-              <HostSelect
-                id="vol-gate"
-                ariaLabel="Assigned gate"
-                value={volGate}
-                onChange={setVolGate}
-                className="min-w-[150px]"
-                options={((liveStats?.gates.length ?? 0) > 0
-                  ? (liveStats?.gates ?? []).map((g) => ({
-                      value: g.gateName,
-                      label: g.gateName,
-                    }))
-                  : [
-                      { value: "Main Gate", label: "Main Gate" },
-                      { value: "VIP Entry", label: "VIP Entry" },
-                      { value: "Backstage", label: "Backstage" },
-                    ])}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <HostSelect
+                  id="vol-member-select"
+                  ariaLabel="Select team member or add new gate staff"
+                  value={selectedScannerMemberId}
+                  onChange={setSelectedScannerMemberId}
+                  options={[
+                    { value: "__new__", label: "+ Add New Gate Staff Member" },
+                    ...teamMembers.map((m) => ({
+                      value: m.id,
+                      label: m.name,
+                      hint: m.role,
+                    })),
+                  ]}
+                />
+                <HostSelect
+                  id="vol-gate"
+                  ariaLabel="Assigned gate"
+                  value={volGate}
+                  onChange={setVolGate}
+                  options={((liveStats?.gates.length ?? 0) > 0
+                    ? (liveStats?.gates ?? []).map((g) => ({
+                        value: g.gateName,
+                        label: g.gateName,
+                      }))
+                    : [
+                        { value: "Main Gate", label: "Main Gate" },
+                        { value: "VIP Entry", label: "VIP Entry" },
+                        { value: "Backstage", label: "Backstage" },
+                      ])}
+                />
+              </div>
+
+              {selectedScannerMemberId === "__new__" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    id="vol-name"
+                    value={volName}
+                    onChange={(e) => setVolName(e.target.value)}
+                    placeholder="Volunteer / bouncer name"
+                    aria-label="Volunteer or bouncer name"
+                    className="h-10 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-3 text-[13px] text-[var(--host-text-primary)] placeholder:text-[var(--host-text-dim)] outline-none focus:border-[var(--host-mint)]"
+                  />
+                  <input
+                    id="vol-contact"
+                    value={volContact}
+                    onChange={(e) => setVolContact(e.target.value)}
+                    placeholder="Phone or email (optional, adds to roster)"
+                    aria-label="Volunteer phone or email"
+                    className="h-10 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-3 text-[13px] text-[var(--host-text-primary)] placeholder:text-[var(--host-text-dim)] outline-none focus:border-[var(--host-mint)]"
+                  />
+                </div>
+              )}
+
               <button
                 type="submit"
                 className="host-fy-primary inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-display text-[13px] font-semibold"
               >
                 <QrCode size={14} aria-hidden="true" />
-                <span>Issue PIN</span>
+                <span>Assign &amp; Issue Scanner PIN</span>
               </button>
             </form>
             {pinError && (

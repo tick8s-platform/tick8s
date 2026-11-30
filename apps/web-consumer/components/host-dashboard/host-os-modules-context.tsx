@@ -76,6 +76,7 @@ interface HostOsModulesContextValue {
   updateDepartmentModules: (workstreamId: string, enabledModules: EnabledModules) => Promise<void>;
   renameDepartment: (workstreamId: string, newName: string) => Promise<void>;
   deleteDepartment: (workstreamId: string) => Promise<void>;
+  restoreDefaultDepartments: () => Promise<number>;
   moveTaskStatus: (taskId: string, status: HostTaskDto["status"]) => Promise<void>;
   addTask: (input: {
     title: string;
@@ -850,6 +851,45 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
     },
     [activeEventId, dataSource, session, persistDemo],
   );
+
+  const restoreDefaultDepartments = useCallback(async (): Promise<number> => {
+    let addedCount = 0;
+    const missing = DEMO_DEPARTMENTS.filter(
+      (def) => !departments.some((cur) => cur.name.toLowerCase() === def.name.toLowerCase()),
+    );
+    addedCount = missing.length;
+    if (addedCount > 0) {
+      setDepartments((prev) => {
+        const toAdd = DEMO_DEPARTMENTS.filter(
+          (def) => !prev.some((cur) => cur.name.toLowerCase() === def.name.toLowerCase()),
+        );
+        const next = [...prev, ...toAdd];
+        persistDemo("tick8s-demo-departments", next);
+        return next;
+      });
+      setDepartmentAssignments((prev) => {
+        const next = { ...DEMO_DEPT_ASSIGNMENTS, ...prev };
+        persistDemo("tick8s-demo-dept-assignments", next);
+        return next;
+      });
+      if (dataSource === "live" && activeEventId && session.isSignedIn) {
+        const token = await session.getToken();
+        if (token) {
+          for (const def of missing) {
+            await fetch(
+              `${API_URL}/api/v1/organizer/events/${encodeURIComponent(activeEventId)}/workstreams`,
+              {
+                method: "POST",
+                headers: { "content-type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ name: def.name, enabledModules: def.enabledModules }),
+              },
+            ).catch(() => undefined);
+          }
+        }
+      }
+    }
+    return addedCount;
+  }, [departments, activeEventId, dataSource, session, persistDemo]);
 
   const moveTaskStatus = useCallback(
     async (taskId: string, status: HostTaskDto["status"]) => {
@@ -1889,6 +1929,7 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
         updateDepartmentModules,
         renameDepartment,
         deleteDepartment,
+        restoreDefaultDepartments,
         moveTaskStatus,
         addTask,
         updateTask,

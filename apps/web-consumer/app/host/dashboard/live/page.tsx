@@ -59,12 +59,14 @@ export default function GateSecurityPage() {
     renameGate,
     removeGate,
   } = useHostDashboard();
-  const { scannerPins, addScannerPin, toggleScannerPin, deleteScannerPin } =
+  const { scannerPins, teamMembers, addScannerPin, addTeamMember, toggleScannerPin, deleteScannerPin } =
     useHostOsModules();
   const [gatesLocked, setGatesLocked] = useState(false);
   const [confirmLockOpen, setConfirmLockOpen] = useState(false);
   const [pausedGates, setPausedGates] = useState<Record<string, boolean>>({});
+  const [selectedMemberId, setSelectedMemberId] = useState<string>("__new__");
   const [newVolName, setNewVolName] = useState("");
+  const [newVolContact, setNewVolContact] = useState("");
   const [newPinGate, setNewPinGate] = useState("Main Gate (North)");
   const [copiedPinId, setCopiedPinId] = useState<string | null>(null);
 
@@ -95,12 +97,27 @@ export default function GateSecurityPage() {
 
   const generatePin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newVolName.trim()) return;
+    const existing =
+      selectedMemberId !== "__new__"
+        ? teamMembers.find((m) => m.id === selectedMemberId)
+        : undefined;
+    const cleanName = existing ? existing.name : newVolName.trim();
+    if (cleanName.length < 2) return;
+    const gate = newPinGate || liveStats.gates[0]?.gateName || "Main Gate";
     await addScannerPin({
-      volunteerName: newVolName.trim(),
-      gateName: newPinGate || liveStats.gates[0]?.gateName || "Main Gate",
+      volunteerName: cleanName,
+      gateName: gate,
     });
+    if (!existing && !teamMembers.some((m) => m.name.toLowerCase() === cleanName.toLowerCase())) {
+      addTeamMember({
+        name: cleanName,
+        phoneOrEmail: newVolContact.trim() || `${gate} · Gate Scanner`,
+        role: "Gate Supervisor",
+      });
+    }
     setNewVolName("");
+    setNewVolContact("");
+    setSelectedMemberId("__new__");
   };
 
   const copyPin = (id: string, pinLastFour: string) => {
@@ -424,36 +441,64 @@ export default function GateSecurityPage() {
             </span>
           </div>
 
-          <form onSubmit={(e) => void generatePin(e)} className="flex flex-wrap gap-2">
-            <label htmlFor="vol-pin-name" className="sr-only">
-              Volunteer name
-            </label>
-            <input
-              id="vol-pin-name"
-              required
-              value={newVolName}
-              onChange={(e) => setNewVolName(e.target.value)}
-              placeholder="Volunteer name"
-              className="flex-1 min-w-[130px] h-9 rounded-lg border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-3 text-[12.5px] text-[var(--host-text-primary)] placeholder:text-[var(--host-text-dim)] outline-none focus:border-[var(--host-mint)]"
-            />
-            <HostSelect
-              id="vol-pin-gate"
-              size="sm"
-              className="w-40"
-              ariaLabel="Assigned gate"
-              value={newPinGate}
-              onChange={setNewPinGate}
-              options={liveStats.gates.map((g) => ({
-                value: g.gateName,
-                label: g.gateName,
-              }))}
-            />
+          <form onSubmit={(e) => void generatePin(e)} className="space-y-2">
+            <div className="flex flex-wrap gap-2">
+              <HostSelect
+                id="vol-pin-member"
+                size="sm"
+                className="flex-1 min-w-[170px]"
+                ariaLabel="Select team member or add new volunteer"
+                value={selectedMemberId}
+                onChange={setSelectedMemberId}
+                options={[
+                  { value: "__new__", label: "+ Add New Gate Staff" },
+                  ...teamMembers.map((m) => ({
+                    value: m.id,
+                    label: m.name,
+                    hint: m.role,
+                  })),
+                ]}
+              />
+              <HostSelect
+                id="vol-pin-gate"
+                size="sm"
+                className="w-44"
+                ariaLabel="Assigned gate"
+                value={newPinGate}
+                onChange={setNewPinGate}
+                options={liveStats.gates.map((g) => ({
+                  value: g.gateName,
+                  label: g.gateName,
+                }))}
+              />
+            </div>
+            {selectedMemberId === "__new__" && (
+              <div className="flex flex-wrap gap-2">
+                <input
+                  id="vol-pin-name"
+                  required
+                  value={newVolName}
+                  onChange={(e) => setNewVolName(e.target.value)}
+                  placeholder="Volunteer / bouncer name"
+                  aria-label="Volunteer name"
+                  className="flex-1 min-w-[130px] h-9 rounded-lg border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-3 text-[12.5px] text-[var(--host-text-primary)] placeholder:text-[var(--host-text-dim)] outline-none focus:border-[var(--host-mint)]"
+                />
+                <input
+                  id="vol-pin-contact"
+                  value={newVolContact}
+                  onChange={(e) => setNewVolContact(e.target.value)}
+                  placeholder="Phone or email (optional)"
+                  aria-label="Phone or email"
+                  className="flex-1 min-w-[130px] h-9 rounded-lg border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-3 text-[12.5px] text-[var(--host-text-primary)] placeholder:text-[var(--host-text-dim)] outline-none focus:border-[var(--host-mint)]"
+                />
+              </div>
+            )}
             <button
               type="submit"
               className="host-fy-primary inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-display text-[13px] font-semibold"
             >
               <Plus size={13} aria-hidden="true" />
-              <span>Add PIN</span>
+              <span>Assign &amp; Issue PIN</span>
             </button>
           </form>
 

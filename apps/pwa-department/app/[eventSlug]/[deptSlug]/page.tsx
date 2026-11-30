@@ -17,11 +17,18 @@ export default function DepartmentDynamicRoutePage({
   const { eventSlug, deptSlug } = use(params);
   const searchParams = useSearchParams();
   const wsParam = searchParams.get("ws");
+  const isDemo = searchParams.get("demo") === "1";
   const { isLoaded, isSignedIn, getToken } = useAuth();
-  const [workstreamId, setWorkstreamId] = useState<string | null>(wsParam);
+  const [workstreamId, setWorkstreamId] = useState<string | null>(
+    isDemo ? `demo-${deptSlug}` : wsParam,
+  );
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
+    if (isDemo) {
+      setWorkstreamId(`demo-${deptSlug}`);
+      return;
+    }
     if (!isLoaded || !isSignedIn) return;
     if (workstreamId) return;
     const resolve = async () => {
@@ -51,7 +58,7 @@ export default function DepartmentDynamicRoutePage({
     void resolve();
   }, [isLoaded, isSignedIn, eventSlug, deptSlug, workstreamId, getToken]);
 
-  if (!isLoaded || (!workstreamId && !denied)) {
+  if (!isDemo && (!isLoaded || (!workstreamId && !denied))) {
     return (
       <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-md h-44 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
@@ -59,7 +66,7 @@ export default function DepartmentDynamicRoutePage({
     );
   }
 
-  if (!isSignedIn || denied || !workstreamId) {
+  if (!isDemo && (!isSignedIn || denied || !workstreamId)) {
     return (
       <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
         <div className="host-card w-full max-w-md p-6 space-y-4">
@@ -78,5 +85,11 @@ export default function DepartmentDynamicRoutePage({
     );
   }
 
-  return <DepartmentPortalShell workstreamId={workstreamId} deptSlug={deptSlug} />;
+  return (
+    <DepartmentPortalShell
+      workstreamId={workstreamId ?? `demo-${deptSlug}`}
+      deptSlug={deptSlug}
+      demoMode={isDemo}
+    />
+  );
 }

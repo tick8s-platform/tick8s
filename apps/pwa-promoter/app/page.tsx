@@ -184,12 +184,36 @@ export default function PromoterPortalPage() {
             }
             onRetry={loadPromoter}
           />
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <UserButton />
-            <HostButton variant="secondary" size="sm" onClick={() => void loadPromoter()}>
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Refresh</span>
-            </HostButton>
+            <div className="flex items-center gap-2">
+              <HostButton variant="secondary" size="sm" onClick={() => void loadPromoter()}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Retry</span>
+              </HostButton>
+              <HostButton
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setAssignment({
+                    eventId: "demo-genesis",
+                    eventSlug: "genesis-fest",
+                    eventTitle: "Genesis Fest (Demo)",
+                    portalType: "promoter",
+                    workstreamId: null,
+                    deptSlug: null,
+                    deptName: null,
+                    role: "promoter",
+                    enabledModules: { chat: true, tasks: true },
+                    shiftLabel: "",
+                  });
+                  setStatus("ready");
+                }}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Open Demo Preview</span>
+              </HostButton>
+            </div>
           </div>
         </div>
       </HostPortalShell>

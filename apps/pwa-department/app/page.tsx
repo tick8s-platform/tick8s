@@ -150,10 +150,20 @@ export default function DepartmentAuthGatewayPage() {
               title="Not Invited Yet"
               description="Your Google email is not assigned to any active department or portal. Ask your event organizer to add your email in the Host Dashboard."
               action={
-                <HostButton variant="secondary" size="sm" onClick={() => void resolvePortal()}>
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>Retry Check</span>
-                </HostButton>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <HostButton variant="secondary" size="sm" onClick={() => void resolvePortal()}>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>Retry Check</span>
+                  </HostButton>
+                  <HostButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => router.push("/genesis-fest/security?demo=1")}
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    <span>Open Demo Preview</span>
+                  </HostButton>
+                </div>
               }
             />
           </div>

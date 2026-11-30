@@ -81,9 +81,11 @@ type PortalTab = "tasks" | "chat" | "alerts" | "module";
 export function DepartmentPortalShell({
   workstreamId,
   deptSlug,
+  demoMode = false,
 }: {
   workstreamId: string;
   deptSlug: string;
+  demoMode?: boolean;
 }) {
   const { getToken } = useAuth();
   const [tab, setTab] = useState<PortalTab>("tasks");
@@ -115,6 +117,117 @@ export function DepartmentPortalShell({
   const loadBootstrap = async () => {
     setLoading(true);
     setError(null);
+    if (demoMode) {
+      const deptLabel = deptSlug.charAt(0).toUpperCase() + deptSlug.slice(1);
+      setData({
+        currentUserId: "demo-lead-1",
+        role: "leader",
+        department: {
+          id: workstreamId,
+          name: `${deptLabel} & Gate Ops`,
+          slug: deptSlug,
+          icon: "shield",
+          accentColor: "#00FFA3",
+          enabledModules: {
+            chat: true,
+            tasks: true,
+            sos_security_ban: true,
+            duty_roster: true,
+            gate_scanner_hud: true,
+          },
+          eventTitle: "Genesis Fest (Demo)",
+          eventSlug: "genesis-fest",
+        },
+        roster: [
+          {
+            id: "r-1",
+            email: "rohit@tick8s.in",
+            userId: "demo-lead-1",
+            role: "leader",
+            shiftLabel: "16:00 – 23:30",
+            fullName: "Rohit Verma",
+          },
+          {
+            id: "r-2",
+            email: "kavya@tick8s.in",
+            userId: "demo-colead-1",
+            role: "co_leader",
+            shiftLabel: "17:00 – 23:30",
+            fullName: "Kavya Nair",
+          },
+          {
+            id: "r-3",
+            email: "arjun@tick8s.in",
+            userId: "demo-crew-1",
+            role: "crew",
+            shiftLabel: "18:00 – 23:00",
+            fullName: "Arjun Singh",
+          },
+        ],
+        tasks: [
+          {
+            id: "dt-1",
+            title: "Brief 8 Gate Staff & verify BLE Mesh sync",
+            status: "in_progress",
+            severity: "high",
+            assigneeId: "demo-lead-1",
+          },
+          {
+            id: "dt-2",
+            title: "Set up VIP Lane barricade & stanchions",
+            status: "pending",
+            severity: "medium",
+            assigneeId: "demo-crew-1",
+          },
+          {
+            id: "dt-3",
+            title: "Confirm Fire & Police NOC copy at Gate A",
+            status: "completed",
+            severity: "critical",
+            assigneeId: "demo-colead-1",
+          },
+        ],
+        notifications: [
+          {
+            id: "notif-1",
+            eventId: "demo-event",
+            fromWorkstreamId: "ws-production",
+            fromDeptName: "Production",
+            toWorkstreamId: workstreamId,
+            toDeptName: deptLabel,
+            priority: "action_needed",
+            status: "open",
+            title: "VIP Artist Shuttle arriving at Gate 2",
+            body: "Clear backstage lane 10 minutes before arrival.",
+            senderId: "demo-prod",
+            senderName: "Vikram Sound",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+        otherDepartments: [
+          { id: "ws-production", name: "Production", slug: "production", icon: "wrench" },
+          { id: "ws-artists", name: "Artists & Stage", slug: "artists", icon: "mic" },
+          { id: "ws-boxoffice", name: "Box Office", slug: "box-office", icon: "ticket" },
+        ],
+      });
+      setTargetDeptId("ws-production");
+      setMessages([
+        {
+          id: "m-1",
+          eventId: "demo-event",
+          workstreamId,
+          senderId: "demo-colead-1",
+          senderName: "Kavya Nair",
+          recipientId: null,
+          body: "Main Gate A scanners are online with 4 BLE mesh peers.",
+          attachmentUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      setLoading(false);
+      return;
+    }
     try {
       const token = await getToken();
       if (!token) {
@@ -212,6 +325,27 @@ export function DepartmentPortalShell({
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isCommand || newTaskTitle.trim().length < 2) return;
+    if (demoMode) {
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              tasks: [
+                {
+                  id: `dt-${Date.now()}`,
+                  title: newTaskTitle.trim(),
+                  status: "pending",
+                  severity: "medium",
+                  assigneeId: newTaskAssignee || null,
+                },
+                ...prev.tasks,
+              ],
+            }
+          : prev,
+      );
+      setNewTaskTitle("");
+      return;
+    }
     const token = await getToken();
     if (!token) return;
     await apiRequest(`/api/v1/dept/${workstreamId}/tasks`, token, {
@@ -255,6 +389,24 @@ export function DepartmentPortalShell({
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatInput.trim()) return;
+    if (demoMode) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now()}`,
+          eventId: "demo-event",
+          workstreamId,
+          senderId: data?.currentUserId ?? "demo-lead-1",
+          senderName: "You (Demo Lead)",
+          recipientId: dmTargetId,
+          body: chatInput.trim(),
+          attachmentUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      setChatInput("");
+      return;
+    }
     const token = await getToken();
     if (!token) return;
     await apiRequest(`/api/v1/dept/${workstreamId}/messages`, token, {
@@ -292,6 +444,19 @@ export function DepartmentPortalShell({
 
   const handleAckNotification = async (notifId: string, status: "acknowledged" | "resolved") => {
     if (!isCommand) return;
+    if (demoMode) {
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              notifications: prev.notifications.map((n) =>
+                n.id === notifId ? { ...n, status } : n,
+              ),
+            }
+          : prev,
+      );
+      return;
+    }
     const token = await getToken();
     if (!token) return;
     await apiRequest(`/api/v1/dept/${workstreamId}/notifications/${notifId}`, token, {

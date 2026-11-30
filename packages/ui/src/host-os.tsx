@@ -543,31 +543,77 @@ export function HostSelect({
 export function HostThemeSwitch({ className }: { className?: string }) {
   const { theme, toggleTheme } = useHostTheme();
   const isDark = theme === "dark";
+  const id = useId();
   return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      role="switch"
-      aria-checked={isDark}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+    <label
+      htmlFor={id}
+      className={joinClasses("theme-switch relative z-10 shrink-0 select-none", className)}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+    >
+      <input
+        id={id}
+        type="checkbox"
+        checked={isDark}
+        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        className="theme-switch__checkbox"
+        onChange={toggleTheme}
+      />
+      <div className="theme-switch__container">
+        <div className="theme-switch__clouds" />
+        <div className="theme-switch__stars-container" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 55" fill="none">
+            <path
+              fillRule="evenodd"
+              clipRule="evenodd"
+              d="M135.831 3.00688C135.055 3.85027 134.111 4.29946 133 4.35447C134.111 4.40947 135.055 4.85867 135.831 5.71123C136.607 6.55462 136.996 7.56303 136.996 8.72727C136.996 7.95722 137.172 7.25134 137.525 6.59129C137.886 5.93124 138.372 5.39954 138.98 5.00535C139.598 4.60199 140.268 4.39114 141 4.35447C139.88 4.2903 138.936 3.85027 138.16 3.00688C137.384 2.16348 136.996 1.16425 136.996 0C136.996 1.16425 136.607 2.16348 135.831 3.00688ZM31 23.3545C32.1114 23.2995 33.0551 22.8503 33.8313 22.0069C34.6075 21.1635 34.9956 20.1642 34.9956 19C34.9956 20.1642 35.3837 21.1635 36.1599 22.0069C36.9361 22.8503 37.8798 23.2903 39 23.3545C38.2679 23.3911 37.5976 23.602 36.9802 24.0053C36.3716 24.3995 35.8864 24.9312 35.5248 25.5913C35.172 26.2513 34.9956 26.9572 34.9956 27.7273C34.9956 26.563 34.6075 25.5546 33.8313 24.7112C33.0551 23.8587 32.1114 23.4095 31 23.3545ZM56.8313 24.0069C56.0551 24.8503 55.1114 25.2995 54 25.3545C55.1114 25.4095 56.0551 25.8587 56.8313 26.7112C57.6075 27.5546 57.9956 28.563 57.9956 29.7273C57.9956 28.9572 58.172 28.2513 58.5248 27.5913C58.8864 26.9312 59.3716 26.3995 59.9802 26.0053C60.5976 25.602 61.2679 25.3911 62 25.3545C60.8798 25.2903 59.9361 24.8503 59.1599 24.0069C58.3837 23.1635 57.9956 22.1642 57.9956 21C57.9956 22.1642 57.6075 23.1635 56.8313 24.0069ZM101.831 49.0069C101.055 49.8503 100.111 50.2995 99 50.3545C100.111 50.4095 101.055 50.8587 101.831 51.7112C102.607 52.5546 102.996 53.563 102.996 54.7273C102.996 53.9572 103.172 53.2513 103.525 52.5913C103.886 51.9312 104.372 51.3995 104.98 51.0053C105.598 50.602 106.268 50.3911 107 50.3545C105.88 50.2903 104.936 49.8503 104.16 49.0069C103.384 48.1635 102.996 47.1642 102.996 46C102.996 47.1642 102.607 48.1635 101.831 49.0069Z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+        <div className="theme-switch__circle-container">
+          <div className="theme-switch__sun-moon-container">
+            <div className="theme-switch__moon">
+              <div className="theme-switch__spot" />
+              <div className="theme-switch__spot" />
+              <div className="theme-switch__spot" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </label>
+  );
+}
+
+export function HostViewHead({
+  title,
+  sub,
+  right,
+  className,
+}: {
+  title: string;
+  sub?: string;
+  right?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
       className={joinClasses(
-        "inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-2.5 text-[11.5px] font-medium text-[var(--host-text-secondary)] cursor-pointer transition-colors hover:border-[var(--host-border-strong)] hover:text-[var(--host-text-primary)]",
+        "flex flex-wrap items-end justify-between gap-3 mb-5",
         className,
       )}
     >
-      {isDark ? (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="text-[var(--host-mint)]">
-          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="text-[var(--host-amber)]">
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" strokeLinecap="round" />
-        </svg>
-      )}
-      <span className="hidden sm:inline">{isDark ? "Dark" : "Light"}</span>
-    </button>
+      <div className="min-w-0">
+        <h2 className="font-display text-[24px] sm:text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[var(--host-text-primary)] text-balance">
+          {title}
+        </h2>
+        {sub && (
+          <p className="mt-1 text-[13px] font-medium text-[var(--host-text-muted)]">
+            {sub}
+          </p>
+        )}
+      </div>
+      {right && <div className="flex flex-wrap items-center gap-2 shrink-0">{right}</div>}
+    </div>
   );
 }
 
@@ -591,31 +637,54 @@ export function HostMetricCard({
   return (
     <div
       className={joinClasses(
-        hero ? "host-bento-hero" : "host-card",
-        "rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 min-w-0 relative overflow-hidden",
+        hero
+          ? "host-fy-hero rounded-[22px] p-5 sm:p-[22px]"
+          : "host-card rounded-[20px] p-5",
+        "flex flex-col justify-between gap-3 min-w-0 relative overflow-hidden",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--host-text-secondary)]">
-          {icon}
-          <span className="truncate">{label}</span>
+      <div className="relative z-[1] flex items-center justify-between gap-2">
+        <span
+          className={joinClasses(
+            "text-[13px] font-semibold tracking-[-0.005em] truncate",
+            hero ? "text-white/85" : "text-[var(--host-text-secondary)]",
+          )}
+        >
+          {label}
         </span>
-        {badge}
+        <span
+          className={joinClasses(
+            "grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full",
+            hero
+              ? "bg-white/15 text-white"
+              : "border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] text-[var(--host-text-primary)]",
+          )}
+        >
+          {icon}
+        </span>
       </div>
       <div
         className={joinClasses(
-          "font-mono text-[24px] sm:text-[26px] font-bold tracking-tight host-tabular truncate",
-          hero ? "text-[var(--host-mint)]" : "text-[var(--host-text-primary)]",
+          "relative z-[1] font-display text-[32px] sm:text-[36px] font-bold leading-none tracking-[-0.03em] host-tabular truncate",
+          hero ? "text-white" : "text-[var(--host-text-primary)]",
         )}
       >
         {value}
       </div>
-      {subtext && (
-        <div className="text-[11.5px] text-[var(--host-text-muted)] truncate">
-          {subtext}
-        </div>
-      )}
+      <div className="relative z-[1] flex items-center justify-between gap-2">
+        {subtext && (
+          <span
+            className={joinClasses(
+              "text-[11.5px] font-medium truncate",
+              hero ? "text-white/75" : "text-[var(--host-text-muted)]",
+            )}
+          >
+            {subtext}
+          </span>
+        )}
+        {badge}
+      </div>
     </div>
   );
 }

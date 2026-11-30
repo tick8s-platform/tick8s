@@ -21,6 +21,7 @@ export {
   HostEmptyState,
   HostSelect,
   HostMetricCard,
+  HostViewHead,
   formatInr,
   formatInrCompact,
   type HostTheme,

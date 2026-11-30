@@ -22,6 +22,7 @@ import {
   HostPortalShell,
   HostStatusBadge,
   HostThemeSwitch,
+  HostViewHead,
   formatInr,
 } from "@tick8s/ui";
 
@@ -199,21 +200,26 @@ export default function PromoterPortalPage() {
 
   return (
     <HostPortalShell>
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-4xl flex-col gap-3 p-2.5 sm:gap-[14px] sm:p-[14px]">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[90rem] flex-col gap-3 p-2.5 sm:gap-[14px] sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
         {/* Floating Host OS Header */}
-        <header className="flex items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 py-3 shadow-[var(--fy-shadow)]">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <HostStatusBadge tone="mint" dot pulse>
-                PROMOTER OS
-              </HostStatusBadge>
-              <span className="hidden sm:inline font-mono text-[11px] text-[var(--host-text-dim)]">
-                3% SPLIT
-              </span>
+        <header className="flex h-[58px] sm:h-[64px] shrink-0 items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 sm:px-5 shadow-[var(--fy-shadow)]">
+          <div className="min-w-0 flex items-center gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--fy-soft)] border border-[var(--host-mint-border)] text-[var(--host-mint)]">
+              <Wallet className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <HostStatusBadge tone="mint" dot pulse>
+                  PROMOTER OS
+                </HostStatusBadge>
+                <span className="hidden sm:inline font-mono text-[11px] text-[var(--host-text-dim)]">
+                  3% COMMISSION SPLIT
+                </span>
+              </div>
+              <h1 className="font-display text-[15px] sm:text-[17px] font-bold tracking-tight text-[var(--host-text-primary)] truncate">
+                {assignment?.eventTitle ?? "Event Sales"}
+              </h1>
             </div>
-            <h1 className="mt-1 font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--host-text-primary)] truncate">
-              {assignment?.eventTitle ?? "Event Sales"}
-            </h1>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <HostThemeSwitch />
@@ -222,65 +228,84 @@ export default function PromoterPortalPage() {
         </header>
 
         {/* Rounded Host OS Canvas */}
-        <main className="flex-1 rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] p-3.5 sm:p-6 space-y-5">
-          {/* Bento KPI Row */}
-          <section
-            aria-label="Promoter earnings and float"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
-          >
-            <HostMetricCard
-              hero
-              label="Total Commission (3%)"
-              value={formatInr(commissionInr)}
-              subtext="Auto-settled via Razorpay Route"
-              icon={<IndianRupee className="h-3.5 w-3.5 text-[var(--host-mint)]" />}
-              badge={<HostStatusBadge tone="mint">EARNED</HostStatusBadge>}
-            />
-
-            <div className="host-card p-4 sm:p-5 flex flex-col justify-between gap-2.5 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--host-text-secondary)]">
-                  <Wallet className="h-3.5 w-3.5 text-[var(--host-amber)]" />
-                  <span>Cash Float Cap</span>
-                </span>
-                <HostStatusBadge tone={floatTone}>{floatPct}% USED</HostStatusBadge>
-              </div>
-              <div className="font-mono text-[22px] sm:text-[24px] font-bold tracking-tight text-[var(--host-text-primary)] host-tabular truncate">
-                {formatInr(cashCollectedInr)}
-              </div>
-              <div className="space-y-1.5">
-                <div className="h-2 w-full rounded-full bg-[var(--host-bg-raised)] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${floatPct}%`,
-                      backgroundColor:
-                        floatTone === "crimson"
-                          ? "var(--host-crimson)"
-                          : floatTone === "amber"
-                            ? "var(--host-amber)"
-                            : "var(--host-mint)",
-                    }}
-                  />
-                </div>
-                <p className="font-mono text-[11px] text-[var(--host-text-muted)] host-tabular">
-                  Cap: {formatInr(floatCapInr)}
-                </p>
-              </div>
-            </div>
-
-            <HostMetricCard
-              label="Available Cash Float"
-              value={formatInr(remainingFloatInr)}
-              subtext="Before organizer OTP handover"
-              icon={<Sparkles className="h-3.5 w-3.5 text-[var(--host-blue)]" />}
-              badge={
-                <HostStatusBadge tone={remainingFloatInr > 0 ? "blue" : "crimson"}>
-                  {remainingFloatInr > 0 ? "ACTIVE" : "CAPPED"}
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] lg:min-h-0">
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-5 sm:px-6 sm:py-6 space-y-5">
+            <HostViewHead
+              title="Promoter & Sales Hub"
+              sub="Track referral attribution, cash float cap, and instant UPI QR collection"
+              right={
+                <HostStatusBadge tone="mint" dot>
+                  ESCROW ACTIVE
                 </HostStatusBadge>
               }
             />
-          </section>
+
+            {/* Bento KPI Row matching Host Dashboard StatCard */}
+            <section
+              aria-label="Promoter earnings and float"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+            >
+              <HostMetricCard
+                hero
+                label="Total Commission (3%)"
+                value={formatInr(commissionInr)}
+                subtext="Auto-settled via Razorpay Route"
+                icon={<IndianRupee className="h-4 w-4" />}
+                badge={
+                  <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white">
+                    EARNED
+                  </span>
+                }
+              />
+
+              <div className="host-card rounded-[20px] p-5 flex flex-col justify-between gap-3 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold tracking-[-0.005em] text-[var(--host-text-secondary)]">
+                    Cash Float Cap
+                  </span>
+                  <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] text-[var(--host-amber)]">
+                    <Wallet className="h-4 w-4" />
+                  </span>
+                </div>
+                <div className="font-display text-[32px] sm:text-[36px] font-bold leading-none tracking-[-0.03em] text-[var(--host-text-primary)] host-tabular truncate">
+                  {formatInr(cashCollectedInr)}
+                </div>
+                <div className="space-y-1.5">
+                  <div className="h-2 w-full rounded-full bg-[var(--host-bg-raised)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${floatPct}%`,
+                        backgroundColor:
+                          floatTone === "crimson"
+                            ? "var(--host-crimson)"
+                            : floatTone === "amber"
+                              ? "var(--host-amber)"
+                              : "var(--host-mint)",
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] text-[var(--host-text-muted)] host-tabular">
+                      Cap: {formatInr(floatCapInr)}
+                    </span>
+                    <HostStatusBadge tone={floatTone}>{floatPct}% USED</HostStatusBadge>
+                  </div>
+                </div>
+              </div>
+
+              <HostMetricCard
+                label="Available Cash Float"
+                value={formatInr(remainingFloatInr)}
+                subtext="Before organizer OTP handover"
+                icon={<Sparkles className="h-4 w-4 text-[var(--host-blue)]" />}
+                badge={
+                  <HostStatusBadge tone={remainingFloatInr > 0 ? "blue" : "crimson"}>
+                    {remainingFloatInr > 0 ? "ACTIVE" : "CAPPED"}
+                  </HostStatusBadge>
+                }
+              />
+            </section>
 
           {/* Referral Link Card */}
           <section className="host-card p-4 sm:p-5 space-y-3">
@@ -394,7 +419,8 @@ export default function PromoterPortalPage() {
               </div>
             )}
           </section>
-        </main>
+          </main>
+        </div>
       </div>
     </HostPortalShell>
   );

@@ -33,6 +33,7 @@ import {
   HostSelect,
   HostStatusBadge,
   HostThemeSwitch,
+  HostViewHead,
 } from "@tick8s/ui";
 import { API_URL, apiRequest } from "@/lib/api";
 import { flushOfflineMutations } from "@/lib/offline-db";
@@ -358,67 +359,180 @@ export function DepartmentPortalShell({
 
   return (
     <HostPortalShell>
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-3 p-2.5 pb-24 sm:gap-[14px] sm:p-[14px] sm:pb-24">
-        {/* Top Floating Host OS Header */}
-        <header className="sticky top-2.5 z-20 flex items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)]/95 backdrop-blur-md px-4 py-3 shadow-[var(--fy-shadow)]">
-          <div className="min-w-0">
-            <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--host-text-muted)] truncate">
-              {data.department.eventTitle}
-            </p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <h1 className="font-display font-bold text-lg sm:text-xl tracking-tight text-[var(--host-text-primary)] truncate">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-3 p-2.5 pb-24 sm:gap-[14px] sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden lg:pb-[14px]">
+        {/* Desktop Floating Host OS Sidebar */}
+        <aside
+          aria-label="Department navigation"
+          className="hidden lg:flex w-[252px] shrink-0 flex-col justify-between rounded-[24px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] p-3.5 shadow-[var(--fy-shadow)]"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5 px-2 pt-1">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--fy-soft)] border border-[var(--host-mint-border)] text-[var(--host-mint)]">
+                <Layers className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--host-mint)]">
+                  TICK8&apos;S OPS
+                </p>
+                <p className="font-display text-[13.5px] font-bold text-[var(--host-text-primary)] truncate">
+                  {data.department.eventTitle}
+                </p>
+              </div>
+            </div>
+
+            <div className="host-card-raised rounded-2xl p-3 space-y-1.5">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--host-text-dim)]">
+                ACTIVE WORKSTREAM
+              </p>
+              <p className="font-display text-[14px] font-bold text-[var(--host-text-primary)] truncate">
                 {data.department.name}
-              </h1>
+              </p>
               <HostStatusBadge tone={roleTone}>
                 {data.role.replace("_", "-").toUpperCase()}
               </HostStatusBadge>
             </div>
+
+            <nav className="space-y-1" aria-label="Portal sections">
+              <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--host-text-dim)]">
+                Workspace
+              </p>
+              {(
+                [
+                  { id: "tasks", label: "Task Board", icon: ClipboardList, count: data.tasks.length },
+                  { id: "chat", label: "Team Comms", icon: MessageSquare, count: messages.length },
+                  { id: "alerts", label: "Notify & Roster", icon: Bell, count: openAlerts.length },
+                  { id: "module", label: "Dept Modules", icon: Layers, count: null },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[13px] font-display cursor-pointer transition-colors ${
+                      active
+                        ? "bg-[var(--fy-soft)] font-semibold text-[var(--host-text-primary)] shadow-[inset_2px_0_0_var(--fy-mark)]"
+                        : "font-medium text-[var(--host-text-secondary)] hover:bg-[var(--host-bg-raised)] hover:text-[var(--host-text-primary)]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${active ? "text-[var(--fy-mark)]" : "text-[var(--host-text-muted)]"}`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.count !== null && item.count > 0 && (
+                      <span className="font-mono text-[11px] text-[var(--host-text-muted)] host-tabular">
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="host-card-raised rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] uppercase text-[var(--host-text-dim)]">SYNC STATUS</p>
+              <p className="text-[12px] font-medium text-[var(--host-text-primary)] truncate">
+                {online ? "Connected" : "Offline Queue"}
+              </p>
+            </div>
             <HostStatusBadge tone={online ? "mint" : "amber"} dot pulse={online}>
-              {online ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-              <span className="hidden sm:inline">{online ? "LIVE" : "OFFLINE"}</span>
+              {online ? "LIVE" : "OFF"}
             </HostStatusBadge>
-            <HostThemeSwitch />
-            <UserButton />
           </div>
-        </header>
+        </aside>
 
-        {/* Rounded Host OS Canvas */}
-        <main className="flex-1 rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] p-3.5 sm:p-6 space-y-5">
-          {/* Compact Bento KPI Strip */}
-          <section
-            aria-label="Department summary"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
-          >
-            <HostMetricCard
-              hero
-              label="Task Completion"
-              value={`${completionPct}%`}
-              subtext={`${completedCount} of ${data.tasks.length} tasks done`}
-              icon={<ClipboardList className="h-3.5 w-3.5 text-[var(--host-mint)]" />}
-              badge={<HostStatusBadge tone="mint">ACTIVE</HostStatusBadge>}
-            />
-            <HostMetricCard
-              label="Open Cross-Dept Alerts"
-              value={String(openAlerts.length)}
-              subtext={openAlerts.length > 0 ? "Action requested by peers" : "All clear across squads"}
-              icon={<Bell className="h-3.5 w-3.5 text-[var(--host-amber)]" />}
-              badge={
-                <HostStatusBadge tone={openAlerts.length > 0 ? "amber" : "neutral"} dot={openAlerts.length > 0} pulse={openAlerts.length > 0}>
-                  {openAlerts.length > 0 ? "PENDING" : "CLEAR"}
-                </HostStatusBadge>
-              }
-            />
-            <HostMetricCard
-              label="Squad On-Shift"
-              value={String(data.roster.length)}
-              subtext="Verified department crew"
-              icon={<Users className="h-3.5 w-3.5 text-[var(--host-blue)]" />}
-              badge={<HostStatusBadge tone="blue">ROSTER</HostStatusBadge>}
-            />
-          </section>
+        {/* Right Column: Floating Header + Rounded Canvas */}
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-[14px] lg:min-h-0">
+          <header className="flex h-[58px] sm:h-[64px] shrink-0 items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 sm:px-5 shadow-[var(--fy-shadow)]">
+            <div className="min-w-0 flex items-center gap-2.5">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--host-text-muted)] truncate lg:hidden">
+                  {data.department.eventTitle}
+                </p>
+                <div className="flex items-center gap-2">
+                  <h1 className="font-display font-bold text-[16px] sm:text-[18px] tracking-tight text-[var(--host-text-primary)] truncate">
+                    {data.department.name}
+                  </h1>
+                  <HostStatusBadge tone={roleTone} className="lg:hidden">
+                    {data.role.replace("_", "-").toUpperCase()}
+                  </HostStatusBadge>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <HostStatusBadge tone={online ? "mint" : "amber"} dot pulse={online} className="hidden sm:inline-flex">
+                {online ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+                <span>{online ? "LIVE" : "OFFLINE"}</span>
+              </HostStatusBadge>
+              <HostThemeSwitch />
+              <UserButton />
+            </div>
+          </header>
+
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] lg:min-h-0">
+            <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-5 sm:px-6 sm:py-6 space-y-5">
+              <HostViewHead
+                title={
+                  tab === "tasks"
+                    ? isCommand
+                      ? "Department Task Board"
+                      : "My Assigned Tasks"
+                    : tab === "chat"
+                      ? "Team Communication"
+                      : tab === "alerts"
+                        ? "Cross-Dept Dispatch & Roster"
+                        : "Department Modules"
+                }
+                sub={`${data.department.eventTitle} • ${data.roster.length} verified squad members`}
+              />
+
+              {/* Bento KPI Strip matching Host Dashboard StatCard */}
+              <section
+                aria-label="Department summary"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+              >
+                <HostMetricCard
+                  hero
+                  label="Task Completion"
+                  value={`${completionPct}%`}
+                  subtext={`${completedCount} of ${data.tasks.length} tasks done`}
+                  icon={<ClipboardList className="h-4 w-4" />}
+                  badge={
+                    <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white">
+                      ACTIVE
+                    </span>
+                  }
+                />
+                <HostMetricCard
+                  label="Open Cross-Dept Alerts"
+                  value={String(openAlerts.length)}
+                  subtext={openAlerts.length > 0 ? "Action requested by peers" : "All clear across squads"}
+                  icon={<Bell className="h-4 w-4 text-[var(--host-amber)]" />}
+                  badge={
+                    <HostStatusBadge
+                      tone={openAlerts.length > 0 ? "amber" : "neutral"}
+                      dot={openAlerts.length > 0}
+                      pulse={openAlerts.length > 0}
+                    >
+                      {openAlerts.length > 0 ? "PENDING" : "CLEAR"}
+                    </HostStatusBadge>
+                  }
+                />
+                <HostMetricCard
+                  label="Squad On-Shift"
+                  value={String(data.roster.length)}
+                  subtext="Verified department crew"
+                  icon={<Users className="h-4 w-4 text-[var(--host-blue)]" />}
+                  badge={<HostStatusBadge tone="blue">ROSTER</HostStatusBadge>}
+                />
+              </section>
 
           {/* Pinned Incoming Cross-Dept Alert Banner */}
           {openAlerts.length > 0 && (
@@ -463,8 +577,8 @@ export function DepartmentPortalShell({
             </section>
           )}
 
-          {/* Desktop/Tablet Pill Switcher (mirrors mobile bottom nav) */}
-          <div className="hidden sm:flex items-center gap-2" role="tablist" aria-label="Department sections">
+          {/* Tablet Pill Switcher (mobile uses bottom nav, desktop uses sidebar) */}
+          <div className="hidden sm:flex lg:hidden items-center gap-2" role="tablist" aria-label="Department sections">
             {(
               [
                 { id: "tasks", label: "Tasks", icon: ClipboardList },
@@ -818,7 +932,9 @@ export function DepartmentPortalShell({
               getToken={getToken}
             />
           )}
-        </main>
+            </main>
+          </div>
+        </div>
       </div>
 
       {/* Mobile-First 4-Tab Bottom Navigation */}

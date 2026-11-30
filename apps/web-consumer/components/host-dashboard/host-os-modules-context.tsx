@@ -116,6 +116,7 @@ interface HostOsModulesContextValue {
     workstreamId: string,
     memberId: string,
     deptRole: DepartmentRole,
+    contactEmail?: string,
   ) => void;
   toggleDepartmentMember: (workstreamId: string, memberId: string) => void;
   updateDepartmentShift: (workstreamId: string, shiftNote: string) => void;
@@ -1525,6 +1526,35 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
     [dataSource, activeWorkspaceId, session, persistDemo],
   );
 
+  const syncDepartmentInvite = useCallback(
+    (workstreamId: string, memberId: string, deptRole: DepartmentRole, contactEmail?: string) => {
+      if (dataSource !== "live" || !activeEventId || !session.isSignedIn) return;
+      const rawContact =
+        contactEmail ?? teamMembers.find((m) => m.id === memberId)?.phoneOrEmail ?? "";
+      const email = rawContact.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+      const inviteRole =
+        deptRole === "lead" ? "leader" : deptRole === "co_lead" ? "co_leader" : "crew";
+      void session.getToken().then((token) => {
+        if (!token) return;
+        return fetch(
+          `${API_URL}/api/v1/organizer/events/${encodeURIComponent(activeEventId)}/team-invites`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              email,
+              portalType: "department",
+              workstreamId,
+              role: inviteRole,
+            }),
+          },
+        ).catch(() => undefined);
+      });
+    },
+    [dataSource, activeEventId, session, teamMembers],
+  );
+
   const assignDepartmentLead = useCallback(
     (workstreamId: string, memberId: string | undefined) => {
       setDepartmentAssignments((prev) => {
@@ -1547,8 +1577,11 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
         persistDemo("tick8s-demo-dept-assignments", next);
         return next;
       });
+      if (memberId) {
+        syncDepartmentInvite(workstreamId, memberId, "lead");
+      }
     },
-    [persistDemo],
+    [persistDemo, syncDepartmentInvite],
   );
 
   const assignDepartmentCoLead = useCallback(
@@ -1573,12 +1606,15 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
         persistDemo("tick8s-demo-dept-assignments", next);
         return next;
       });
+      if (memberId) {
+        syncDepartmentInvite(workstreamId, memberId, "co_lead");
+      }
     },
-    [persistDemo],
+    [persistDemo, syncDepartmentInvite],
   );
 
   const assignDepartmentMemberWithRole = useCallback(
-    (workstreamId: string, memberId: string, deptRole: DepartmentRole) => {
+    (workstreamId: string, memberId: string, deptRole: DepartmentRole, contactEmail?: string) => {
       setDepartmentAssignments((prev) => {
         const current = prev[workstreamId] ?? { memberIds: [] };
         const nextMembers = current.memberIds.includes(memberId)
@@ -1600,8 +1636,9 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
         persistDemo("tick8s-demo-dept-assignments", next);
         return next;
       });
+      syncDepartmentInvite(workstreamId, memberId, deptRole, contactEmail);
     },
-    [persistDemo],
+    [persistDemo, syncDepartmentInvite],
   );
 
   const toggleDepartmentMember = useCallback(

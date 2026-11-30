@@ -283,7 +283,12 @@ export default function TeamsAndDepartmentsPage() {
       phoneOrEmail: memberContact.trim(),
       role: inferWorkspaceRoleForDept(targetDept?.name ?? "Production"),
     });
-    assignDepartmentMemberWithRole(activeTargetDeptId, created.id, selectedDeptRole);
+    assignDepartmentMemberWithRole(
+      activeTargetDeptId,
+      created.id,
+      selectedDeptRole,
+      memberContact.trim(),
+    );
     setMemberName("");
     setMemberContact("");
     setSelectedDeptRole("crew");

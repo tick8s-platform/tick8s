@@ -555,7 +555,17 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
         const raw = window.localStorage.getItem(k);
         setter(raw ? (JSON.parse(raw) as T) : fallback);
       };
-      load(`tick8s-demo-${eventKey}-departments`, DEMO_DEPARTMENTS, setDepartments);
+      const rawDepts = window.localStorage.getItem(`tick8s-demo-${eventKey}-departments`);
+      const parsedDepts = rawDepts ? (JSON.parse(rawDepts) as WorkstreamDto[]) : null;
+      if (parsedDepts && parsedDepts.length > 0) {
+        setDepartments(parsedDepts);
+      } else {
+        setDepartments(DEMO_DEPARTMENTS);
+        window.localStorage.setItem(
+          `tick8s-demo-${eventKey}-departments`,
+          JSON.stringify(DEMO_DEPARTMENTS),
+        );
+      }
       load(
         `tick8s-demo-${eventKey}-dept-assignments`,
         DEMO_DEPT_ASSIGNMENTS,

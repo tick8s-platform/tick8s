@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShieldBan, Plus, CheckCircle2, AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Layers, Plus, ShieldBan } from "lucide-react";
 import type { DepartmentRole, EnabledModules, OptionalModuleKey } from "@tick8s/types";
+import { HostButton, HostEmptyState, HostStatusBadge } from "@tick8s/ui";
 import { apiRequest } from "@/lib/api";
 
 interface ModuleRecord {
@@ -229,12 +230,15 @@ export function ModuleRenderer({
 
   if (activeKeys.length === 0) {
     return (
-      <div className="bg-[#121A2B] border border-white/10 p-6 chamfer-card text-center">
-        <p className="text-sm text-[#8B9BB4]">
-          No optional modules enabled for this department.
-          {role === "leader" && " Enable modules from Settings."}
-        </p>
-      </div>
+      <HostEmptyState
+        icon={<Layers className="h-5 w-5" />}
+        title="No optional modules enabled"
+        description={
+          role === "leader"
+            ? "Enable department modules from the Host Dashboard settings."
+            : "Your organizer has not enabled extra modules for this department."
+        }
+      />
     );
   }
 
@@ -248,12 +252,9 @@ export function ModuleRenderer({
             <button
               key={key}
               type="button"
+              aria-pressed={selectedKey === key}
               onClick={() => setSelectedKey(key)}
-              className={`min-h-10 px-3 text-xs font-mono-tabular uppercase border transition-colors cursor-pointer ${
-                selectedKey === key
-                  ? "bg-[#00FFA3] text-[#090D16] border-[#00FFA3] font-semibold"
-                  : "bg-[#121A2B] text-[#8B9BB4] border-white/10 hover:text-[#F0F4F8]"
-              }`}
+              className="host-fy-chip rounded-full px-3.5 py-1.5 font-display text-[12px] font-semibold cursor-pointer"
             >
               {MODULE_META[key].title.split(" ")[0]}
             </button>
@@ -264,47 +265,55 @@ export function ModuleRenderer({
       {(deptSlug === "security" || selectedKey === "sos_security_ban") && (
         <form
           onSubmit={handleBanAttendee}
-          className="bg-[#121A2B] border border-[#FF3366]/40 p-4 chamfer-card space-y-3"
+          className="host-card border-[var(--host-crimson-border)] p-4 sm:p-5 space-y-3.5"
         >
-          <div className="flex items-center gap-2 text-[#FF3366]">
-            <ShieldBan className="h-4 w-4" />
-            <h3 className="font-display font-bold text-sm">
-              Instant Attendee Suspend / Ban
-            </h3>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[var(--host-crimson-text)]">
+              <ShieldBan className="h-4.5 w-4.5" />
+              <h3 className="font-display font-bold text-[15px] text-[var(--host-text-primary)]">
+                Instant Attendee Suspend / Ban
+              </h3>
+            </div>
+            <HostStatusBadge tone="crimson" dot>
+              GATE SYNC
+            </HostStatusBadge>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               value={banTicketId}
               onChange={(e) => setBanTicketId(e.target.value)}
               placeholder="Ticket UUID (from QR scan)"
-              className="min-h-12 bg-[#172236] border border-white/10 px-3 text-xs font-mono-tabular text-[#F0F4F8] outline-none focus:border-[#FF3366]"
+              aria-label="Ticket UUID"
+              className="h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13px] font-mono text-[var(--host-text-primary)] outline-none focus:border-[var(--host-crimson)]"
             />
             <input
               value={banReason}
               onChange={(e) => setBanReason(e.target.value)}
               placeholder="Reason (e.g. Misbehavior at Gate 2)"
-              className="min-h-12 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8] outline-none focus:border-[#FF3366]"
+              aria-label="Ban reason"
+              className="h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13px] text-[var(--host-text-primary)] outline-none focus:border-[var(--host-crimson)]"
             />
           </div>
-          <button
-            type="submit"
-            className="min-h-12 px-4 bg-[#FF3366] text-white font-display font-bold text-xs uppercase tracking-wide chamfer-btn cursor-pointer"
-          >
-            Suspend &amp; Block Re-Entry
-          </button>
+          <HostButton type="submit" variant="danger" size="md">
+            <ShieldBan className="h-4 w-4" />
+            <span>Suspend &amp; Block Re-Entry</span>
+          </HostButton>
           {banNotice && (
-            <p className="text-xs font-mono-tabular text-[#00FFA3] flex items-center gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              {banNotice}
+            <p className="text-[12px] font-mono text-[var(--host-mint)] flex items-center gap-1.5">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span>{banNotice}</span>
             </p>
           )}
         </form>
       )}
 
-      <div className="bg-[#121A2B] border border-white/10 p-4 chamfer-card space-y-4">
-        <h3 className="font-display font-bold text-base text-[#F0F4F8]">
-          {meta.title}
-        </h3>
+      <div className="host-card p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-display font-bold text-[16px] text-[var(--host-text-primary)]">
+            {meta.title}
+          </h3>
+          <HostStatusBadge tone="neutral">{records.length} ENTRIES</HostStatusBadge>
+        </div>
 
         <form onSubmit={handleAddRecord} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <input
@@ -312,52 +321,51 @@ export function ModuleRenderer({
             onChange={(e) => setFieldA(e.target.value)}
             placeholder={meta.placeholderA}
             aria-label={meta.primaryLabel}
-            className="min-h-12 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8] outline-none focus:border-[#00FFA3]"
+            className="h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
           />
           <input
             value={fieldB}
             onChange={(e) => setFieldB(e.target.value)}
             placeholder={meta.placeholderB}
             aria-label={meta.secondaryLabel}
-            className="min-h-12 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8] outline-none focus:border-[#00FFA3]"
+            className="h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
           />
-          <button
-            type="submit"
-            className="min-h-12 inline-flex items-center justify-center gap-1.5 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase chamfer-btn cursor-pointer"
-          >
+          <HostButton type="submit" variant="primary" size="md" className="h-11">
             <Plus className="h-4 w-4" />
-            Log Entry
-          </button>
+            <span>Log Entry</span>
+          </HostButton>
         </form>
 
         {loading ? (
-          <div className="space-y-2">
-            <div className="h-12 bg-[#172236] animate-pulse" />
-            <div className="h-12 bg-[#172236] animate-pulse" />
+          <div className="space-y-2" aria-busy="true">
+            <div className="h-12 rounded-xl bg-[var(--host-bg-raised)] tick8s-sk-bar" />
+            <div className="h-12 rounded-xl bg-[var(--host-bg-raised)] tick8s-sk-bar" />
           </div>
         ) : records.length === 0 ? (
-          <p className="text-xs text-[#8B9BB4] py-4 text-center border border-dashed border-white/10">
-            No {meta.title.toLowerCase()} entries logged yet.
-          </p>
+          <HostEmptyState
+            icon={<Layers className="h-5 w-5" />}
+            title="No entries logged yet"
+            description={`Log the first ${meta.title.toLowerCase()} record above.`}
+          />
         ) : (
           <div className="space-y-2">
             {records.map((rec) => (
               <div
                 key={rec.id}
-                className="flex items-center justify-between bg-[#172236] border border-white/10 px-3.5 py-2.5"
+                className="host-card-raised host-row-interactive rounded-xl flex items-center justify-between gap-3 px-4 py-3"
               >
-                <div>
-                  <p className="text-sm font-medium text-[#F0F4F8]">
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-semibold text-[var(--host-text-primary)] truncate">
                     {String(rec.payload.primary ?? "")}
                   </p>
-                  <p className="text-xs text-[#8B9BB4]">
+                  <p className="text-[12px] text-[var(--host-text-muted)] truncate">
                     {String(rec.payload.secondary ?? "")}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 font-mono-tabular text-[10px] uppercase text-[#00FFA3]">
+                <HostStatusBadge tone="mint">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  {rec.status}
-                </span>
+                  <span>{rec.status.toUpperCase()}</span>
+                </HostStatusBadge>
               </div>
             ))}
           </div>

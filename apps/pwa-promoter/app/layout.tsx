@@ -36,7 +36,7 @@ export default function RootLayout({
   return (
     <ClerkProvider>
       <html lang="en" className={`${jakarta.variable} ${mono.variable} ${inter.variable}`}>
-        <body className="min-h-screen bg-[#090D16] text-[#F0F4F8]">{children}</body>
+        <body className="min-h-[100dvh] bg-[#070a10] text-[#f0f4f8] antialiased">{children}</body>
       </html>
     </ClerkProvider>
   );

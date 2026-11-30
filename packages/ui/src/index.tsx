@@ -10,6 +10,26 @@ import type {
 import { useEffect, useId, useRef } from "react";
 import type { RefObject } from "react";
 
+export {
+  HostThemeProvider,
+  useHostTheme,
+  HostPortalShell,
+  HostThemeSwitch,
+  HostStatusBadge,
+  HostButton,
+  HostErrorBanner,
+  HostEmptyState,
+  HostSelect,
+  HostMetricCard,
+  formatInr,
+  formatInrCompact,
+  type HostTheme,
+  type HostBadgeTone,
+  type HostButtonVariant,
+  type HostButtonSize,
+  type HostSelectOption,
+} from "./host-os.js";
+
 export const tick8sTokens = {
   background: "#090D16",
   accent: "#00FFA3",

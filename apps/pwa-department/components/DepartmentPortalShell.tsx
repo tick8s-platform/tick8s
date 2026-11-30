@@ -24,6 +24,16 @@ import type {
   EnabledModules,
   NotificationPriority,
 } from "@tick8s/types";
+import {
+  HostButton,
+  HostEmptyState,
+  HostErrorBanner,
+  HostMetricCard,
+  HostPortalShell,
+  HostSelect,
+  HostStatusBadge,
+  HostThemeSwitch,
+} from "@tick8s/ui";
 import { API_URL, apiRequest } from "@/lib/api";
 import { flushOfflineMutations } from "@/lib/offline-db";
 import { ModuleRenderer } from "./ModuleRenderer";
@@ -156,44 +166,46 @@ export function DepartmentPortalShell({
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#090D16] p-4 max-w-3xl mx-auto space-y-4">
-        <div className="h-16 bg-[#121A2B] animate-pulse chamfer-card" />
-        <div className="h-44 bg-[#121A2B] animate-pulse chamfer-card" />
-        <div className="h-44 bg-[#121A2B] animate-pulse chamfer-card" />
-      </main>
+      <HostPortalShell className="p-2.5 sm:p-[14px]">
+        <div className="max-w-5xl mx-auto space-y-3.5" aria-busy="true" aria-label="Loading department workspace">
+          <div className="h-16 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="h-28 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+            <div className="h-28 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+            <div className="h-28 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+          </div>
+          <div className="h-56 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+        </div>
+      </HostPortalShell>
     );
   }
 
   if (error || !data) {
     return (
-      <main className="min-h-screen bg-[#090D16] flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-[#121A2B] border border-[#FF3366]/40 p-6 chamfer-card space-y-4">
-          <div className="flex items-center gap-2 text-[#FF3366]">
-            <ShieldAlert className="h-5 w-5" />
-            <h1 className="font-display font-bold text-lg">Access Restricted</h1>
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <div className="host-card w-full max-w-md p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[var(--host-crimson-text)]">
+              <ShieldAlert className="h-5 w-5" />
+              <h1 className="font-display font-bold text-lg text-[var(--host-text-primary)]">
+                Access Restricted
+              </h1>
+            </div>
+            <HostThemeSwitch />
           </div>
-          <p className="text-sm text-[#8B9BB4]">
-            {error ?? "You do not have permission to view this department portal."}
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadBootstrap()}
-            className="min-h-12 px-5 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase chamfer-btn cursor-pointer"
-          >
-            Retry
-          </button>
+          <HostErrorBanner
+            title="Could not load department portal"
+            message={error ?? "You do not have permission to view this department portal."}
+            onRetry={loadBootstrap}
+          />
         </div>
-      </main>
+      </HostPortalShell>
     );
   }
 
   const isLeader = data.role === "leader";
   const isCommand = data.role === "leader" || data.role === "co_leader";
-  const roleBadgeClass = isLeader
-    ? "bg-[#00FFA3]/15 text-[#00FFA3] border-[#00FFA3]/40"
-    : data.role === "co_leader"
-      ? "bg-[#FFB800]/15 text-[#FFB800] border-[#FFB800]/40"
-      : "bg-white/5 text-[#8B9BB4] border-white/15";
+  const roleTone = isLeader ? "mint" : data.role === "co_leader" ? "amber" : "neutral";
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -308,382 +320,513 @@ export function DepartmentPortalShell({
   const openAlerts = data.notifications.filter(
     (n) => n.toWorkstreamId === workstreamId && n.status !== "resolved",
   );
+  const completedCount = data.tasks.filter((t) => t.status === "completed").length;
+  const completionPct =
+    data.tasks.length > 0 ? Math.round((completedCount / data.tasks.length) * 100) : 100;
+
+  const assigneeOptions = [
+    { value: "", label: "Any Squad Member" },
+    ...data.roster
+      .filter((m) => m.userId)
+      .map((m) => ({
+        value: m.userId!,
+        label: m.fullName,
+        hint: m.role.replace("_", "-").toUpperCase(),
+      })),
+  ];
+
+  const dmOptions = [
+    { value: "", label: "#general (Whole Department)" },
+    ...data.roster
+      .filter((m) => m.userId && m.userId !== data.currentUserId)
+      .map((m) => ({
+        value: m.userId!,
+        label: `DM: ${m.fullName}`,
+      })),
+  ];
+
+  const deptTargetOptions = data.otherDepartments.map((d) => ({
+    value: d.id,
+    label: `To: ${d.name}`,
+  }));
+
+  const priorityOptions = [
+    { value: "normal", label: "Priority: Normal" },
+    { value: "action_needed", label: "Priority: Action Needed" },
+    { value: "urgent", label: "Priority: Urgent" },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#090D16] pb-24">
-      {/* Top Department Identity Header */}
-      <header className="sticky top-0 z-20 bg-[#121A2B]/90 backdrop-blur-md border-b border-white/10 px-4 py-3">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          <div>
-            <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#8B9BB4]">
+    <HostPortalShell>
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-3 p-2.5 pb-24 sm:gap-[14px] sm:p-[14px] sm:pb-24">
+        {/* Top Floating Host OS Header */}
+        <header className="sticky top-2.5 z-20 flex items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)]/95 backdrop-blur-md px-4 py-3 shadow-[var(--fy-shadow)]">
+          <div className="min-w-0">
+            <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--host-text-muted)] truncate">
               {data.department.eventTitle}
             </p>
-            <div className="flex items-center gap-2">
-              <h1 className="font-display font-bold text-lg text-[#F0F4F8]">
+            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+              <h1 className="font-display font-bold text-lg sm:text-xl tracking-tight text-[var(--host-text-primary)] truncate">
                 {data.department.name}
               </h1>
-              <span className={`font-mono-tabular text-[10px] uppercase px-2 py-0.5 border ${roleBadgeClass}`}>
-                {data.role.replace("_", "-")}
-              </span>
+              <HostStatusBadge tone={roleTone}>
+                {data.role.replace("_", "-").toUpperCase()}
+              </HostStatusBadge>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span
-              className={`inline-flex items-center gap-1 font-mono-tabular text-[10px] uppercase px-2 py-1 border ${
-                online
-                  ? "border-[#00FFA3]/30 text-[#00FFA3]"
-                  : "border-[#FFB800]/40 text-[#FFB800]"
-              }`}
-            >
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <HostStatusBadge tone={online ? "mint" : "amber"} dot pulse={online}>
               {online ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-              {online ? "LIVE" : "OFFLINE"}
-            </span>
+              <span className="hidden sm:inline">{online ? "LIVE" : "OFFLINE"}</span>
+            </HostStatusBadge>
+            <HostThemeSwitch />
             <UserButton />
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="max-w-4xl mx-auto p-4 space-y-4">
-        {/* Pinned Incoming Cross-Dept Alert Banner */}
-        {openAlerts.length > 0 && (
-          <div className="bg-[#121A2B] border border-[#FFB800]/50 p-3.5 chamfer-card space-y-2">
-            <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#FFB800]">
-              INCOMING CROSS-DEPARTMENT ALERT ({openAlerts.length})
-            </p>
-            {openAlerts.slice(0, 2).map((alert) => (
-              <div key={alert.id} className="flex items-center justify-between gap-3 bg-[#172236] p-2.5">
-                <div>
-                  <p className="text-xs font-semibold text-[#F0F4F8]">
-                    [{alert.fromDeptName ?? "ORG"}] {alert.title}
-                  </p>
-                  <p className="text-xs text-[#8B9BB4]">{alert.body}</p>
-                </div>
-                {isCommand && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void handleAckNotification(
-                        alert.id,
-                        alert.status === "open" ? "acknowledged" : "resolved",
-                      )
-                    }
-                    className="min-h-10 px-3 bg-[#00FFA3] text-[#090D16] font-display font-bold text-[11px] uppercase chamfer-btn shrink-0 cursor-pointer"
-                  >
-                    {alert.status === "open" ? "Acknowledge" : "Mark Done"}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* TAB 1: TASKS (Leader/Co-Leader Command Board vs Crew My Tasks) */}
-        {tab === "tasks" && (
-          <section className="space-y-4">
-            {isCommand && (
-              <form
-                onSubmit={handleCreateTask}
-                className="bg-[#121A2B] border border-white/10 p-4 chamfer-card grid grid-cols-1 sm:grid-cols-4 gap-2.5"
-              >
-                <input
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Assign new task to squad..."
-                  className="sm:col-span-2 min-h-12 bg-[#172236] border border-white/10 px-3 text-sm text-[#F0F4F8] outline-none focus:border-[#00FFA3]"
-                />
-                <select
-                  value={newTaskAssignee}
-                  onChange={(e) => setNewTaskAssignee(e.target.value)}
-                  className="min-h-12 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8] outline-none"
-                >
-                  <option value="">Any Squad Member</option>
-                  {data.roster
-                    .filter((m) => m.userId)
-                    .map((m) => (
-                      <option key={m.id} value={m.userId!}>
-                        {m.fullName} ({m.role})
-                      </option>
-                    ))}
-                </select>
-                <button
-                  type="submit"
-                  className="min-h-12 inline-flex items-center justify-center gap-1.5 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase chamfer-btn cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  Assign Task
-                </button>
-              </form>
-            )}
-
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display font-bold text-base text-[#F0F4F8]">
-                  {isCommand ? "Department Task Board" : "My Assigned Tasks"}
-                </h2>
-                <span className="font-mono-tabular text-xs text-[#8B9BB4]">
-                  {data.tasks.length} TASKS
-                </span>
-              </div>
-
-              {data.tasks.length === 0 ? (
-                <div className="bg-[#121A2B] border border-dashed border-white/15 p-8 text-center">
-                  <p className="text-sm text-[#8B9BB4]">
-                    No tasks assigned yet.
-                  </p>
-                </div>
-              ) : (
-                data.tasks.map((task) => (
-                  <div
-                    key={task.id}
-                    className="bg-[#121A2B] border border-white/10 p-4 chamfer-card flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#F0F4F8]">{task.title}</p>
-                      <p className="font-mono-tabular text-[11px] uppercase text-[#8B9BB4] mt-1">
-                        STATUS: {task.status.replace("_", " ")} • {task.severity}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {task.status !== "completed" && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleMoveTask(
-                              task.id,
-                              task.status === "pending" ? "in_progress" : "completed",
-                            )
-                          }
-                          className="min-h-11 px-3 bg-[#172236] border border-[#00FFA3]/40 text-[#00FFA3] text-xs font-mono-tabular uppercase inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          {task.status === "pending" ? "Start" : "Done"}
-                        </button>
-                      )}
-                      {task.status === "completed" && (
-                        <span className="text-[#00FFA3] inline-flex items-center gap-1 text-xs font-mono-tabular">
-                          <CheckCircle2 className="h-4 w-4" />
-                          DONE
-                        </span>
-                      )}
-                      {isLeader && (
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteTask(task.id)}
-                          aria-label="Delete task"
-                          className="min-h-11 min-w-11 inline-flex items-center justify-center border border-[#FF3366]/30 text-[#FF3366] hover:bg-[#FF3366]/10 cursor-pointer"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+        {/* Rounded Host OS Canvas */}
+        <main className="flex-1 rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] p-3.5 sm:p-6 space-y-5">
+          {/* Compact Bento KPI Strip */}
+          <section
+            aria-label="Department summary"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+          >
+            <HostMetricCard
+              hero
+              label="Task Completion"
+              value={`${completionPct}%`}
+              subtext={`${completedCount} of ${data.tasks.length} tasks done`}
+              icon={<ClipboardList className="h-3.5 w-3.5 text-[var(--host-mint)]" />}
+              badge={<HostStatusBadge tone="mint">ACTIVE</HostStatusBadge>}
+            />
+            <HostMetricCard
+              label="Open Cross-Dept Alerts"
+              value={String(openAlerts.length)}
+              subtext={openAlerts.length > 0 ? "Action requested by peers" : "All clear across squads"}
+              icon={<Bell className="h-3.5 w-3.5 text-[var(--host-amber)]" />}
+              badge={
+                <HostStatusBadge tone={openAlerts.length > 0 ? "amber" : "neutral"} dot={openAlerts.length > 0} pulse={openAlerts.length > 0}>
+                  {openAlerts.length > 0 ? "PENDING" : "CLEAR"}
+                </HostStatusBadge>
+              }
+            />
+            <HostMetricCard
+              label="Squad On-Shift"
+              value={String(data.roster.length)}
+              subtext="Verified department crew"
+              icon={<Users className="h-3.5 w-3.5 text-[var(--host-blue)]" />}
+              badge={<HostStatusBadge tone="blue">ROSTER</HostStatusBadge>}
+            />
           </section>
-        )}
 
-        {/* TAB 2: INTRA-DEPARTMENT CHAT (#general & DMs) */}
-        {tab === "chat" && (
-          <section className="bg-[#121A2B] border border-white/10 p-4 chamfer-card space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display font-bold text-base">Team Communication</h2>
-              <select
-                value={dmTargetId ?? ""}
-                onChange={(e) => setDmTargetId(e.target.value || null)}
-                className="min-h-10 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8]"
-              >
-                <option value="">#general (Whole Department)</option>
-                {data.roster
-                  .filter((m) => m.userId && m.userId !== data.currentUserId)
-                  .map((m) => (
-                    <option key={m.id} value={m.userId!}>
-                      DM: {m.fullName}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            <div className="h-72 overflow-y-auto space-y-2.5 bg-[#090D16] border border-white/10 p-3">
-              {messages.length === 0 ? (
-                <p className="text-xs text-[#8B9BB4] text-center py-12">
-                  No messages yet. Start coordinating with your squad.
-                </p>
-              ) : (
-                messages.map((msg) => (
-                  <div key={msg.id} className="bg-[#172236] p-2.5 border border-white/5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-display font-bold text-xs text-[#00FFA3]">
-                        {msg.senderName} {msg.recipientId ? "(DM)" : ""}
-                      </span>
-                      <span className="font-mono-tabular text-[10px] text-[#8B9BB4]">
-                        {new Date(msg.createdAt).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                    </div>
-                    <p className="text-sm text-[#F0F4F8] mt-1">{msg.body}</p>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <form onSubmit={handleSendMessage} className="flex gap-2">
-              <input
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Type message to squad..."
-                className="flex-1 min-h-12 bg-[#172236] border border-white/10 px-3 text-sm text-[#F0F4F8] outline-none focus:border-[#00FFA3]"
-              />
-              <button
-                type="submit"
-                className="min-h-12 px-5 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase inline-flex items-center gap-1.5 chamfer-btn cursor-pointer"
-              >
-                <Send className="h-4 w-4" />
-                Send
-              </button>
-            </form>
-          </section>
-        )}
-
-        {/* TAB 3: CROSS-DEPT NOTIFY & TEAM ROSTER */}
-        {tab === "alerts" && (
-          <section className="space-y-4">
-            <form
-              onSubmit={handleSendCrossNotify}
-              className="bg-[#121A2B] border border-white/10 p-4 chamfer-card space-y-3"
-            >
-              <h2 className="font-display font-bold text-base">
-                Notify Another Department
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <select
-                  value={targetDeptId}
-                  onChange={(e) => setTargetDeptId(e.target.value)}
-                  className="min-h-12 bg-[#172236] border border-white/10 px-3 text-sm text-[#F0F4F8]"
-                >
-                  {data.otherDepartments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      To: {d.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={notifPriority}
-                  onChange={(e) => setNotifPriority(e.target.value as NotificationPriority)}
-                  className="min-h-12 bg-[#172236] border border-white/10 px-3 text-sm text-[#F0F4F8]"
-                >
-                  <option value="normal">Priority: Normal</option>
-                  <option value="action_needed">Priority: Action Needed</option>
-                  <option value="urgent">Priority: Urgent</option>
-                </select>
+          {/* Pinned Incoming Cross-Dept Alert Banner */}
+          {openAlerts.length > 0 && (
+            <section className="host-card border-[var(--host-amber-border)] p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <HostStatusBadge tone="amber" dot pulse>
+                  INCOMING CROSS-DEPT ALERTS ({openAlerts.length})
+                </HostStatusBadge>
               </div>
-              <input
-                value={notifTitle}
-                onChange={(e) => setNotifTitle(e.target.value)}
-                placeholder="Alert subject (e.g. Guest shuttle at Gate 2)"
-                className="w-full min-h-12 bg-[#172236] border border-white/10 px-3 text-sm text-[#F0F4F8] outline-none focus:border-[#00FFA3]"
-              />
-              <textarea
-                value={notifBody}
-                onChange={(e) => setNotifBody(e.target.value)}
-                placeholder="Details for the target department..."
-                rows={2}
-                className="w-full bg-[#172236] border border-white/10 p-3 text-sm text-[#F0F4F8] outline-none focus:border-[#00FFA3]"
-              />
-              <button
-                type="submit"
-                className="min-h-12 px-5 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase chamfer-btn cursor-pointer"
-              >
-                Send Cross-Dept Ping
-              </button>
-            </form>
-
-            {/* Team Roster + Leader/Co-Leader Invite */}
-            <div className="bg-[#121A2B] border border-white/10 p-4 chamfer-card space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display font-bold text-base flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#00FFA3]" />
-                  Squad Roster ({data.roster.length})
-                </h2>
-              </div>
-
-              {isCommand && (
-                <form
-                  onSubmit={handleInviteMember}
-                  className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1"
-                >
-                  <input
-                    type="email"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="Member Google email"
-                    className="sm:col-span-2 min-h-12 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8]"
-                  />
-                  {isLeader ? (
-                    <select
-                      value={inviteRole}
-                      onChange={(e) => setInviteRole(e.target.value as "co_leader" | "crew")}
-                      className="min-h-12 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8]"
-                    >
-                      <option value="crew">Crew</option>
-                      <option value="co_leader">Co-Leader</option>
-                    </select>
-                  ) : (
-                    <input
-                      value={inviteShift}
-                      onChange={(e) => setInviteShift(e.target.value)}
-                      placeholder="Shift (e.g. 4PM–11PM)"
-                      className="min-h-12 bg-[#172236] border border-white/10 px-3 text-xs text-[#F0F4F8]"
-                    />
-                  )}
-                  <button
-                    type="submit"
-                    className="min-h-12 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase chamfer-btn cursor-pointer"
-                  >
-                    + Add Member
-                  </button>
-                </form>
-              )}
-
               <div className="space-y-2">
-                {data.roster.map((m) => (
+                {openAlerts.slice(0, 2).map((alert) => (
                   <div
-                    key={m.id}
-                    className="flex items-center justify-between bg-[#172236] px-3.5 py-2.5 border border-white/5"
+                    key={alert.id}
+                    className="host-card-raised rounded-xl flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5"
                   >
-                    <div>
-                      <p className="text-sm font-medium text-[#F0F4F8]">{m.fullName}</p>
-                      <p className="font-mono-tabular text-[11px] text-[#8B9BB4]">
-                        {m.email} {m.shiftLabel ? `• ${m.shiftLabel}` : ""}
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[var(--host-text-primary)]">
+                        <span className="font-mono text-[11px] text-[var(--host-amber)] mr-1.5">
+                          [{alert.fromDeptName ?? "ORG"}]
+                        </span>
+                        {alert.title}
                       </p>
+                      <p className="text-[12px] text-[var(--host-text-muted)]">{alert.body}</p>
                     </div>
-                    <span className="font-mono-tabular text-[10px] uppercase px-2 py-0.5 border border-white/15 text-[#00FFA3]">
-                      {m.role.replace("_", "-")}
-                    </span>
+                    {isCommand && (
+                      <HostButton
+                        variant="primary"
+                        size="sm"
+                        onClick={() =>
+                          void handleAckNotification(
+                            alert.id,
+                            alert.status === "open" ? "acknowledged" : "resolved",
+                          )
+                        }
+                      >
+                        {alert.status === "open" ? "Acknowledge" : "Mark Done"}
+                      </HostButton>
+                    )}
                   </div>
                 ))}
               </div>
-            </div>
-          </section>
-        )}
+            </section>
+          )}
 
-        {/* TAB 4: DEPARTMENT-SPECIFIC PERSONALIZED MODULES */}
-        {tab === "module" && (
-          <ModuleRenderer
-            workstreamId={workstreamId}
-            deptSlug={deptSlug}
-            role={data.role}
-            enabledModules={data.department.enabledModules}
-            getToken={getToken}
-          />
-        )}
-      </main>
+          {/* Desktop/Tablet Pill Switcher (mirrors mobile bottom nav) */}
+          <div className="hidden sm:flex items-center gap-2" role="tablist" aria-label="Department sections">
+            {(
+              [
+                { id: "tasks", label: "Tasks", icon: ClipboardList },
+                { id: "chat", label: "Comms", icon: MessageSquare },
+                { id: "alerts", label: "Notify & Roster", icon: Bell },
+                { id: "module", label: "Modules", icon: Layers },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  onClick={() => setTab(item.id)}
+                  className="host-fy-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-display font-semibold cursor-pointer"
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* TAB 1: TASKS */}
+          {tab === "tasks" && (
+            <section className="space-y-4">
+              {isCommand && (
+                <form
+                  onSubmit={handleCreateTask}
+                  className="host-card p-4 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center"
+                >
+                  <input
+                    value={newTaskTitle}
+                    onChange={(e) => setNewTaskTitle(e.target.value)}
+                    placeholder="Assign new task to squad..."
+                    aria-label="New task title"
+                    className="sm:col-span-2 h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13.5px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                  />
+                  <HostSelect
+                    value={newTaskAssignee}
+                    onChange={setNewTaskAssignee}
+                    options={assigneeOptions}
+                    ariaLabel="Assign squad member"
+                  />
+                  <HostButton type="submit" variant="primary" size="md" className="w-full h-11">
+                    <Plus className="h-4 w-4" />
+                    <span>Assign Task</span>
+                  </HostButton>
+                </form>
+              )}
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="font-display font-bold text-[16px] text-[var(--host-text-primary)]">
+                    {isCommand ? "Department Task Board" : "My Assigned Tasks"}
+                  </h2>
+                  <span className="font-mono text-[11.5px] text-[var(--host-text-muted)] host-tabular">
+                    {data.tasks.length} TASKS
+                  </span>
+                </div>
+
+                {data.tasks.length === 0 ? (
+                  <HostEmptyState
+                    icon={<ClipboardList className="h-5 w-5" />}
+                    title="No tasks assigned yet"
+                    description={
+                      isCommand
+                        ? "Create the first task above to dispatch work to your squad."
+                        : "You are all caught up. Check back when your lead assigns a task."
+                    }
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    {data.tasks.map((task) => {
+                      const sevTone =
+                        task.severity === "critical"
+                          ? "crimson"
+                          : task.severity === "high"
+                            ? "amber"
+                            : task.severity === "medium"
+                              ? "blue"
+                              : "neutral";
+                      return (
+                        <div
+                          key={task.id}
+                          className="host-card host-row-interactive p-4 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-[14px] font-semibold text-[var(--host-text-primary)]">
+                              {task.title}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <HostStatusBadge
+                                tone={task.status === "completed" ? "mint" : "neutral"}
+                                dot
+                              >
+                                {task.status.replace("_", " ").toUpperCase()}
+                              </HostStatusBadge>
+                              <HostStatusBadge tone={sevTone}>
+                                {task.severity.toUpperCase()}
+                              </HostStatusBadge>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {task.status !== "completed" ? (
+                              <HostButton
+                                variant="secondary"
+                                size="sm"
+                                onClick={() =>
+                                  void handleMoveTask(
+                                    task.id,
+                                    task.status === "pending" ? "in_progress" : "completed",
+                                  )
+                                }
+                              >
+                                <Check className="h-3.5 w-3.5 text-[var(--host-mint)]" />
+                                <span>{task.status === "pending" ? "Start" : "Done"}</span>
+                              </HostButton>
+                            ) : (
+                              <HostStatusBadge tone="mint">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>DONE</span>
+                              </HostStatusBadge>
+                            )}
+                            {isLeader && (
+                              <HostButton
+                                variant="danger"
+                                size="xs"
+                                onClick={() => void handleDeleteTask(task.id)}
+                                aria-label="Delete task"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </HostButton>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* TAB 2: INTRA-DEPARTMENT CHAT */}
+          {tab === "chat" && (
+            <section className="host-card p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display font-bold text-[16px] text-[var(--host-text-primary)]">
+                    Team Communication
+                  </h2>
+                  <p className="text-[12px] text-[var(--host-text-muted)]">
+                    Offline-queued squad channel &amp; direct messages
+                  </p>
+                </div>
+                <HostSelect
+                  value={dmTargetId ?? ""}
+                  onChange={(val) => setDmTargetId(val || null)}
+                  options={dmOptions}
+                  size="sm"
+                  className="w-full sm:w-60"
+                  ariaLabel="Select chat channel or direct message"
+                />
+              </div>
+
+              <div className="h-72 overflow-y-auto space-y-2.5 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] p-3.5">
+                {messages.length === 0 ? (
+                  <HostEmptyState
+                    icon={<MessageSquare className="h-5 w-5" />}
+                    title="No messages yet"
+                    description="Start coordinating with your squad in real time."
+                    className="h-full border-0 bg-transparent"
+                  />
+                ) : (
+                  messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className="host-card-raised rounded-xl p-3 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display font-bold text-[12px] text-[var(--host-mint)]">
+                          {msg.senderName} {msg.recipientId ? "(DM)" : ""}
+                        </span>
+                        <span className="font-mono text-[10.5px] text-[var(--host-text-dim)] host-tabular">
+                          {new Date(msg.createdAt).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                      <p className="text-[13.5px] text-[var(--host-text-primary)]">{msg.body}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form onSubmit={handleSendMessage} className="flex gap-2.5">
+                <input
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Type message to squad..."
+                  aria-label="Message body"
+                  className="flex-1 h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13.5px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                />
+                <HostButton type="submit" variant="primary" size="md" className="h-11">
+                  <Send className="h-4 w-4" />
+                  <span>Send</span>
+                </HostButton>
+              </form>
+            </section>
+          )}
+
+          {/* TAB 3: CROSS-DEPT NOTIFY & TEAM ROSTER */}
+          {tab === "alerts" && (
+            <section className="space-y-4">
+              <form
+                onSubmit={handleSendCrossNotify}
+                className="host-card p-4 sm:p-5 space-y-3.5"
+              >
+                <div>
+                  <h2 className="font-display font-bold text-[16px] text-[var(--host-text-primary)]">
+                    Notify Another Department
+                  </h2>
+                  <p className="text-[12px] text-[var(--host-text-muted)]">
+                    Dispatch a priority ping to another event workstream
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <HostSelect
+                    value={targetDeptId}
+                    onChange={setTargetDeptId}
+                    options={deptTargetOptions}
+                    ariaLabel="Target department"
+                  />
+                  <HostSelect
+                    value={notifPriority}
+                    onChange={(val) => setNotifPriority(val as NotificationPriority)}
+                    options={priorityOptions}
+                    ariaLabel="Notification priority"
+                  />
+                </div>
+
+                <input
+                  value={notifTitle}
+                  onChange={(e) => setNotifTitle(e.target.value)}
+                  placeholder="Alert subject (e.g. Guest shuttle at Gate 2)"
+                  aria-label="Alert subject"
+                  className="w-full h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13.5px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                />
+                <textarea
+                  value={notifBody}
+                  onChange={(e) => setNotifBody(e.target.value)}
+                  placeholder="Details for the target department..."
+                  aria-label="Alert details"
+                  rows={2}
+                  className="w-full rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] p-3.5 text-[13.5px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                />
+                <HostButton type="submit" variant="primary" size="md">
+                  <Bell className="h-4 w-4" />
+                  <span>Send Cross-Dept Ping</span>
+                </HostButton>
+              </form>
+
+              {/* Team Roster + Leader/Co-Leader Invite */}
+              <div className="host-card p-4 sm:p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display font-bold text-[16px] text-[var(--host-text-primary)] flex items-center gap-2">
+                    <Users className="h-4 w-4 text-[var(--host-mint)]" />
+                    <span>Squad Roster</span>
+                  </h2>
+                  <HostStatusBadge tone="neutral">{data.roster.length} MEMBERS</HostStatusBadge>
+                </div>
+
+                {isCommand && (
+                  <form
+                    onSubmit={handleInviteMember}
+                    className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1"
+                  >
+                    <input
+                      type="email"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      placeholder="Member Google email"
+                      aria-label="Member Google email"
+                      className="sm:col-span-2 h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                    />
+                    {isLeader ? (
+                      <HostSelect
+                        value={inviteRole}
+                        onChange={(val) => setInviteRole(val as "co_leader" | "crew")}
+                        options={[
+                          { value: "crew", label: "Crew" },
+                          { value: "co_leader", label: "Co-Leader" },
+                        ]}
+                        ariaLabel="Member role"
+                      />
+                    ) : (
+                      <input
+                        value={inviteShift}
+                        onChange={(e) => setInviteShift(e.target.value)}
+                        placeholder="Shift (e.g. 4PM–11PM)"
+                        aria-label="Shift label"
+                        className="h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 text-[13px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                      />
+                    )}
+                    <HostButton type="submit" variant="primary" size="md" className="h-11">
+                      <Plus className="h-4 w-4" />
+                      <span>Add Member</span>
+                    </HostButton>
+                  </form>
+                )}
+
+                <div className="space-y-2">
+                  {data.roster.map((m) => (
+                    <div
+                      key={m.id}
+                      className="host-card-raised host-row-interactive rounded-xl flex items-center justify-between gap-3 px-3.5 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-[var(--host-text-primary)] truncate">
+                          {m.fullName}
+                        </p>
+                        <p className="font-mono text-[11.5px] text-[var(--host-text-muted)] truncate">
+                          {m.email} {m.shiftLabel ? `• ${m.shiftLabel}` : ""}
+                        </p>
+                      </div>
+                      <HostStatusBadge
+                        tone={m.role === "leader" ? "mint" : m.role === "co_leader" ? "amber" : "neutral"}
+                      >
+                        {m.role.replace("_", "-").toUpperCase()}
+                      </HostStatusBadge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* TAB 4: DEPARTMENT-SPECIFIC PERSONALIZED MODULES */}
+          {tab === "module" && (
+            <ModuleRenderer
+              workstreamId={workstreamId}
+              deptSlug={deptSlug}
+              role={data.role}
+              enabledModules={data.department.enabledModules}
+              getToken={getToken}
+            />
+          )}
+        </main>
+      </div>
 
       {/* Mobile-First 4-Tab Bottom Navigation */}
-      <nav className="fixed bottom-0 inset-x-0 z-20 bg-[#121A2B]/95 backdrop-blur-md border-t border-white/10">
-        <div className="max-w-4xl mx-auto grid grid-cols-4">
+      <nav
+        aria-label="Department navigation"
+        className="sm:hidden fixed bottom-0 inset-x-0 z-20 border-t border-[var(--host-border-card)] bg-[var(--host-bg-card)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]"
+      >
+        <div className="max-w-5xl mx-auto grid grid-cols-4 px-2 py-1.5 gap-1">
           {(
             [
               { id: "tasks", label: "Tasks", icon: ClipboardList },
@@ -699,17 +842,19 @@ export function DepartmentPortalShell({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`min-h-14 flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
-                  active ? "text-[#00FFA3]" : "text-[#8B9BB4]"
+                className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-display font-semibold cursor-pointer transition-colors ${
+                  active
+                    ? "bg-[var(--fy-soft)] text-[var(--fy-mark)]"
+                    : "text-[var(--host-text-muted)] hover:text-[var(--host-text-primary)]"
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-4.5 w-4.5" />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </div>
       </nav>
-    </div>
+    </HostPortalShell>
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/host_os_theme.dart';
 import 'gate_scanner_screen.dart';
 
 class ScannerAuthScreen extends StatefulWidget {
@@ -12,6 +13,13 @@ class _ScannerAuthScreenState extends State<ScannerAuthScreen> {
   final _pinController = TextEditingController();
   final _gateController = TextEditingController(text: 'Main Gate A');
   String? _error;
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _gateController.dispose();
+    super.dispose();
+  }
 
   void _loginWithPin() {
     final pin = _pinController.text.trim();
@@ -28,83 +36,144 @@ class _ScannerAuthScreenState extends State<ScannerAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = HostOsThemeScope.of(context).palette;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF090D16),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 420),
-          margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: const Color(0xFF121A2B),
-            border: Border.all(color: Colors.white12),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                "TICK8'S GATE SCANNER",
-                style: TextStyle(
-                  color: Color(0xFF00FFA3),
-                  fontSize: 11,
-                  letterSpacing: 1.6,
-                  fontWeight: FontWeight.w700,
+      backgroundColor: p.bgOuter,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: HostCard(
+                radius: 24,
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const HostStatusBadge(
+                          label: "TICK8'S GATE OS",
+                          tone: HostBadgeTone.mint,
+                          showDot: true,
+                        ),
+                        const HostThemeToggleButton(),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Bouncer & Gate Check-In',
+                      style: TextStyle(
+                        color: p.textPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Offline-first Ed25519 QR verification with BLE P2P mesh sync across gates.',
+                      style: TextStyle(
+                        color: p.textMuted,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: _gateController,
+                      style: TextStyle(color: p.textPrimary, fontSize: 14, fontWeight: FontWeight.w500),
+                      decoration: InputDecoration(
+                        labelText: 'Gate Name',
+                        labelStyle: TextStyle(color: p.textMuted, fontSize: 13),
+                        filled: true,
+                        fillColor: p.bgInput,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: p.borderCard, width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: p.mintFill, width: 1.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _pinController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      style: TextStyle(
+                        color: p.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 6,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                      decoration: InputDecoration(
+                        labelText: '6-Digit Gate PIN',
+                        labelStyle: TextStyle(color: p.textMuted, fontSize: 13, letterSpacing: 0),
+                        counterStyle: TextStyle(color: p.textMuted, fontSize: 11),
+                        filled: true,
+                        fillColor: p.bgInput,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: p.borderCard, width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: p.mintFill, width: 1.5),
+                        ),
+                      ),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: p.crimsonSoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: p.crimsonBorder),
+                        ),
+                        child: Text(
+                          _error!,
+                          style: TextStyle(
+                            color: p.crimsonText,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      height: 48,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: p.mintFill,
+                          foregroundColor: p.mintInk,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: _loginWithPin,
+                        child: const Text(
+                          'Unlock Gate Scanner',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'Bouncer & Gate Check-In',
-                style: TextStyle(
-                  color: Color(0xFFF0F4F8),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _gateController,
-                style: const TextStyle(color: Color(0xFFF0F4F8)),
-                decoration: const InputDecoration(
-                  labelText: 'Gate Name',
-                  labelStyle: TextStyle(color: Color(0xFF8B9BB4)),
-                  filled: true,
-                  fillColor: Color(0xFF172236),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _pinController,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                style: const TextStyle(color: Color(0xFFF0F4F8), letterSpacing: 4),
-                decoration: const InputDecoration(
-                  labelText: '6-Digit Gate PIN',
-                  labelStyle: TextStyle(color: Color(0xFF8B9BB4)),
-                  filled: true,
-                  fillColor: Color(0xFF172236),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(_error!, style: const TextStyle(color: Color(0xFFFF3366), fontSize: 12)),
-              ],
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00FFA3),
-                    foregroundColor: const Color(0xFF090D16),
-                  ),
-                  onPressed: _loginWithPin,
-                  child: const Text(
-                    'UNLOCK SCANNER',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

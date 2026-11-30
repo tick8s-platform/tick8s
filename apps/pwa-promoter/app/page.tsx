@@ -3,11 +3,32 @@
 import { useEffect, useState } from "react";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import QRCode from "qrcode";
-import { Copy, Check, QrCode, IndianRupee, ShieldAlert, RefreshCw } from "lucide-react";
+import {
+  Check,
+  Copy,
+  IndianRupee,
+  Link2,
+  QrCode,
+  RefreshCw,
+  ShieldAlert,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
 import type { ResolvedPortalAssignment } from "@tick8s/types";
+import {
+  HostButton,
+  HostErrorBanner,
+  HostMetricCard,
+  HostPortalShell,
+  HostStatusBadge,
+  HostThemeSwitch,
+  formatInr,
+} from "@tick8s/ui";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:8000";
+
+const QUICK_AMOUNTS = ["299", "499", "999", "1499"] as const;
 
 export default function PromoterPortalPage() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
@@ -62,188 +83,319 @@ export default function PromoterPortalPage() {
     void loadPromoter();
   }, [isLoaded, isSignedIn]);
 
-  const generateUpiQr = async () => {
-    const amt = Number(upiAmount);
+  const generateUpiQr = async (overrideAmount?: string) => {
+    const raw = overrideAmount ?? upiAmount;
+    const amt = Number(raw);
     if (!Number.isFinite(amt) || amt <= 0) return;
+    if (overrideAmount) setUpiAmount(overrideAmount);
     const upiUri = `upi://pay?pa=tick8s@razorpay&pn=Tick8s%20Event&am=${amt.toFixed(2)}&cu=INR`;
     const url = await QRCode.toDataURL(upiUri, {
       width: 240,
       margin: 2,
-      color: { dark: "#090D16", light: "#F0F4F8" },
+      color: { dark: "#090D16", light: "#FFFFFF" },
     });
     setQrDataUrl(url);
   };
 
   if (!isLoaded) {
     return (
-      <main className="min-h-screen bg-[#090D16] flex items-center justify-center p-6">
-        <div className="w-full max-w-md h-44 bg-[#121A2B] animate-pulse chamfer-card" />
-      </main>
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md space-y-3.5" aria-busy="true" aria-label="Loading promoter portal">
+          <div className="h-8 w-40 rounded-lg bg-[var(--host-bg-card)] tick8s-sk-bar" />
+          <div className="h-48 w-full rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+        </div>
+      </HostPortalShell>
     );
   }
 
   if (!isSignedIn) {
     return (
-      <main className="min-h-screen bg-[#090D16] flex items-center justify-center p-6">
-        <section className="w-full max-w-md bg-[#121A2B] border border-white/10 p-7 chamfer-card space-y-5">
-          <div>
-            <p className="font-mono-tabular text-[11px] uppercase tracking-widest text-[#00FFA3]">
-              TICK8&apos;S PROMOTER PORTAL
-            </p>
-            <h1 className="font-display text-xl font-bold text-[#F0F4F8] mt-1">
-              Promoter &amp; Sales Hub
-            </h1>
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <section className="host-card w-full max-w-md p-6 sm:p-7 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fy-soft)] border border-[var(--host-mint-border)] text-[var(--host-mint)]">
+                <Wallet className="h-5 w-5" />
+              </span>
+              <div>
+                <HostStatusBadge tone="mint" dot pulse className="mb-1">
+                  PROMOTER OS
+                </HostStatusBadge>
+                <h1 className="font-display text-xl font-bold tracking-tight text-[var(--host-text-primary)]">
+                  Promoter &amp; Sales Hub
+                </h1>
+              </div>
+            </div>
+            <HostThemeSwitch />
           </div>
-          <p className="text-sm text-[#8B9BB4]">
-            Sign in with your organizer-invited Google email to track referral commissions, cash float cap, and generate instant UPI QRs.
+
+          <p className="text-[13.5px] leading-relaxed text-[var(--host-text-muted)]">
+            Sign in with your organizer-invited Google email to track referral commissions, monitor your cash float cap, and generate instant UPI QRs.
           </p>
+
           <SignInButton mode="modal">
-            <button
-              type="button"
-              className="w-full min-h-12 bg-[#00FFA3] text-[#090D16] font-display font-bold text-sm chamfer-btn cursor-pointer"
-            >
+            <HostButton variant="primary" size="lg" className="w-full">
               Continue with Google
-            </button>
+            </HostButton>
           </SignInButton>
         </section>
-      </main>
+      </HostPortalShell>
+    );
+  }
+
+  if (status === "loading") {
+    return (
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-3xl space-y-4" aria-busy="true">
+          <div className="h-16 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="h-32 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+            <div className="h-32 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+            <div className="h-32 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+          </div>
+        </div>
+      </HostPortalShell>
     );
   }
 
   if (status === "not_invited" || status === "error") {
     return (
-      <main className="min-h-screen bg-[#090D16] flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-[#121A2B] border border-[#FF3366]/40 p-6 chamfer-card space-y-4">
-          <div className="flex items-center gap-2 text-[#FF3366]">
-            <ShieldAlert className="h-5 w-5" />
-            <h1 className="font-display font-bold text-lg">
-              {status === "not_invited" ? "Promoter Invite Required" : "Connection Error"}
-            </h1>
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <div className="host-card w-full max-w-md p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[var(--host-crimson-text)]">
+              <ShieldAlert className="h-5 w-5" />
+              <h1 className="font-display font-bold text-lg text-[var(--host-text-primary)]">
+                {status === "not_invited" ? "Promoter Invite Required" : "Connection Error"}
+              </h1>
+            </div>
+            <HostThemeSwitch />
           </div>
-          <p className="text-sm text-[#8B9BB4]">
-            {status === "not_invited"
-              ? "Your Google email is not registered as a promoter for an active event."
-              : "Could not load your promoter dashboard."}
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadPromoter()}
-            className="min-h-12 px-4 inline-flex items-center gap-2 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase chamfer-btn"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Retry
-          </button>
+          <HostErrorBanner
+            title={status === "not_invited" ? "Access not assigned" : "Could not load promoter dashboard"}
+            message={
+              status === "not_invited"
+                ? "Your Google email is not registered as a promoter for an active event. Ask your organizer to invite you from the Host Dashboard."
+                : "Please check your connection and try again."
+            }
+            onRetry={loadPromoter}
+          />
+          <div className="flex items-center justify-between pt-1">
+            <UserButton />
+            <HostButton variant="secondary" size="sm" onClick={() => void loadPromoter()}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Refresh</span>
+            </HostButton>
+          </div>
         </div>
-      </main>
+      </HostPortalShell>
     );
   }
 
   const floatPct = Math.min(100, Math.round((cashCollectedInr / floatCapInr) * 100));
+  const remainingFloatInr = Math.max(0, floatCapInr - cashCollectedInr);
+  const floatTone = floatPct >= 90 ? "crimson" : floatPct >= 75 ? "amber" : "mint";
   const referralUrl = `https://tick8s.in/e/${assignment?.eventSlug ?? "event"}?ref=PRM`;
 
   return (
-    <div className="min-h-screen bg-[#090D16] pb-12">
-      <header className="bg-[#121A2B] border-b border-white/10 px-4 py-3.5">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <div>
-            <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#00FFA3]">
-              PROMOTER PORTAL
-            </p>
-            <h1 className="font-display font-bold text-lg text-[#F0F4F8]">
+    <HostPortalShell>
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-4xl flex-col gap-3 p-2.5 sm:gap-[14px] sm:p-[14px]">
+        {/* Floating Host OS Header */}
+        <header className="flex items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 py-3 shadow-[var(--fy-shadow)]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <HostStatusBadge tone="mint" dot pulse>
+                PROMOTER OS
+              </HostStatusBadge>
+              <span className="hidden sm:inline font-mono text-[11px] text-[var(--host-text-dim)]">
+                3% SPLIT
+              </span>
+            </div>
+            <h1 className="mt-1 font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--host-text-primary)] truncate">
               {assignment?.eventTitle ?? "Event Sales"}
             </h1>
           </div>
-          <UserButton />
-        </div>
-      </header>
-
-      <main className="max-w-3xl mx-auto p-4 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div className="bg-[#121A2B] border border-white/10 p-5 chamfer-card">
-            <p className="font-mono-tabular text-[11px] uppercase text-[#8B9BB4]">
-              TOTAL COMMISSION (3%)
-            </p>
-            <p className="font-mono-tabular text-3xl font-bold text-[#00FFA3] mt-1 flex items-center">
-              <IndianRupee className="h-6 w-6" />
-              {commissionInr.toLocaleString("en-IN")}
-            </p>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <HostThemeSwitch />
+            <UserButton />
           </div>
-          <div className="bg-[#121A2B] border border-white/10 p-5 chamfer-card space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="font-mono-tabular text-[11px] uppercase text-[#8B9BB4]">
-                CASH FLOAT CAP
-              </p>
-              <p className="font-mono-tabular text-xs text-[#FFB800]">{floatPct}%</p>
+        </header>
+
+        {/* Rounded Host OS Canvas */}
+        <main className="flex-1 rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] p-3.5 sm:p-6 space-y-5">
+          {/* Bento KPI Row */}
+          <section
+            aria-label="Promoter earnings and float"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+          >
+            <HostMetricCard
+              hero
+              label="Total Commission (3%)"
+              value={formatInr(commissionInr)}
+              subtext="Auto-settled via Razorpay Route"
+              icon={<IndianRupee className="h-3.5 w-3.5 text-[var(--host-mint)]" />}
+              badge={<HostStatusBadge tone="mint">EARNED</HostStatusBadge>}
+            />
+
+            <div className="host-card p-4 sm:p-5 flex flex-col justify-between gap-2.5 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--host-text-secondary)]">
+                  <Wallet className="h-3.5 w-3.5 text-[var(--host-amber)]" />
+                  <span>Cash Float Cap</span>
+                </span>
+                <HostStatusBadge tone={floatTone}>{floatPct}% USED</HostStatusBadge>
+              </div>
+              <div className="font-mono text-[22px] sm:text-[24px] font-bold tracking-tight text-[var(--host-text-primary)] host-tabular truncate">
+                {formatInr(cashCollectedInr)}
+              </div>
+              <div className="space-y-1.5">
+                <div className="h-2 w-full rounded-full bg-[var(--host-bg-raised)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${floatPct}%`,
+                      backgroundColor:
+                        floatTone === "crimson"
+                          ? "var(--host-crimson)"
+                          : floatTone === "amber"
+                            ? "var(--host-amber)"
+                            : "var(--host-mint)",
+                    }}
+                  />
+                </div>
+                <p className="font-mono text-[11px] text-[var(--host-text-muted)] host-tabular">
+                  Cap: {formatInr(floatCapInr)}
+                </p>
+              </div>
             </div>
-            <p className="font-mono-tabular text-lg font-semibold text-[#F0F4F8]">
-              ₹{cashCollectedInr.toLocaleString("en-IN")} / ₹{floatCapInr.toLocaleString("en-IN")}
-            </p>
-            <div className="h-2 w-full bg-[#090D16] overflow-hidden">
-              <div
-                className="h-full bg-[#FFB800]"
-                style={{ width: `${floatPct}%` }}
+
+            <HostMetricCard
+              label="Available Cash Float"
+              value={formatInr(remainingFloatInr)}
+              subtext="Before organizer OTP handover"
+              icon={<Sparkles className="h-3.5 w-3.5 text-[var(--host-blue)]" />}
+              badge={
+                <HostStatusBadge tone={remainingFloatInr > 0 ? "blue" : "crimson"}>
+                  {remainingFloatInr > 0 ? "ACTIVE" : "CAPPED"}
+                </HostStatusBadge>
+              }
+            />
+          </section>
+
+          {/* Referral Link Card */}
+          <section className="host-card p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--fy-soft)] text-[var(--fy-mark)]">
+                  <Link2 className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="font-display text-[15px] font-bold text-[var(--host-text-primary)]">
+                    Your Referral Link
+                  </h2>
+                  <p className="text-[12px] text-[var(--host-text-muted)]">
+                    Share to attribute online ticket sales automatically
+                  </p>
+                </div>
+              </div>
+              <HostStatusBadge tone="neutral">REF: PRM</HostStatusBadge>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                readOnly
+                aria-label="Promoter referral URL"
+                value={referralUrl}
+                className="flex-1 h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 font-mono text-[12.5px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
               />
+              <HostButton
+                variant={copied ? "primary" : "secondary"}
+                size="md"
+                onClick={() => {
+                  void navigator.clipboard.writeText(referralUrl);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1800);
+                }}
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <span>{copied ? "Copied Link" : "Copy Link"}</span>
+              </HostButton>
             </div>
-          </div>
-        </div>
+          </section>
 
-        {/* Referral Link Card */}
-        <div className="bg-[#121A2B] border border-white/10 p-5 chamfer-card space-y-3">
-          <h2 className="font-display font-bold text-base">Your Referral Link</h2>
-          <div className="flex gap-2">
-            <input
-              readOnly
-              value={referralUrl}
-              className="flex-1 min-h-12 bg-[#172236] border border-white/10 px-3 font-mono-tabular text-xs text-[#F0F4F8]"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                void navigator.clipboard.writeText(referralUrl);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1800);
-              }}
-              className="min-h-12 px-4 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase inline-flex items-center gap-1.5 chamfer-btn cursor-pointer"
-            >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
-        </div>
-
-        {/* Dynamic UPI QR Collection */}
-        <div className="bg-[#121A2B] border border-white/10 p-5 chamfer-card space-y-4">
-          <div className="flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-[#00FFA3]" />
-            <h2 className="font-display font-bold text-base">Dynamic UPI QR Collection</h2>
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="number"
-              min="1"
-              value={upiAmount}
-              onChange={(e) => setUpiAmount(e.target.value)}
-              placeholder="Amount in INR"
-              className="flex-1 min-h-12 bg-[#172236] border border-white/10 px-3 font-mono-tabular text-sm text-[#F0F4F8]"
-            />
-            <button
-              type="button"
-              onClick={() => void generateUpiQr()}
-              className="min-h-12 px-5 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs uppercase chamfer-btn cursor-pointer"
-            >
-              Generate QR
-            </button>
-          </div>
-          {qrDataUrl && (
-            <div className="flex flex-col items-center bg-[#090D16] border border-white/10 p-4 space-y-2">
-              <img src={qrDataUrl} alt="Dynamic UPI Payment QR" className="w-48 h-48" />
-              <p className="font-mono-tabular text-xs text-[#00FFA3]">
-                SCAN TO PAY ₹{upiAmount} • DIRECT SETTLEMENT
-              </p>
+          {/* Dynamic UPI QR Collection */}
+          <section className="host-card p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--fy-soft)] text-[var(--fy-mark)]">
+                  <QrCode className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="font-display text-[15px] font-bold text-[var(--host-text-primary)]">
+                    Dynamic UPI QR Collection
+                  </h2>
+                  <p className="text-[12px] text-[var(--host-text-muted)]">
+                    Zero cash float impact — settles directly to event escrow
+                  </p>
+                </div>
+              </div>
+              <HostStatusBadge tone="mint" dot>
+                DIRECT UPI
+              </HostStatusBadge>
             </div>
-          )}
-        </div>
-      </main>
-    </div>
+
+            <div className="flex flex-wrap gap-2">
+              {QUICK_AMOUNTS.map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  aria-pressed={upiAmount === amt}
+                  onClick={() => void generateUpiQr(amt)}
+                  className="host-fy-chip rounded-full px-3 py-1.5 font-mono text-[12px] font-semibold cursor-pointer"
+                >
+                  ₹{Number(amt).toLocaleString("en-IN")}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="number"
+                min="1"
+                value={upiAmount}
+                onChange={(e) => setUpiAmount(e.target.value)}
+                placeholder="Amount in INR"
+                aria-label="UPI amount in INR"
+                className="flex-1 h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 font-mono text-[14px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+              />
+              <HostButton
+                variant="primary"
+                size="md"
+                onClick={() => void generateUpiQr()}
+              >
+                <QrCode className="h-4 w-4" />
+                <span>Generate UPI QR</span>
+              </HostButton>
+            </div>
+
+            {qrDataUrl && (
+              <div className="host-card-raised rounded-2xl p-5 flex flex-col items-center gap-3">
+                <div className="rounded-2xl bg-white p-3 shadow-sm">
+                  <img src={qrDataUrl} alt="Dynamic UPI Payment QR" className="w-48 h-48" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <HostStatusBadge tone="mint" dot pulse>
+                    SCAN TO PAY {formatInr(Number(upiAmount))}
+                  </HostStatusBadge>
+                  <span className="font-mono text-[11px] text-[var(--host-text-muted)]">
+                    DIRECT SETTLEMENT
+                  </span>
+                </div>
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    </HostPortalShell>
   );
 }

@@ -6,7 +6,8 @@
   "exports": {
     ".": "./dist/index.js",
     "./styles.css": "./dist/styles.css",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./host-os.css": "./src/host-os.css"
   },
   "types": "./dist/index.d.ts",
   "scripts": {

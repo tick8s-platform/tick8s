@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../services/mesh_sync_service.dart';
 import '../services/qr_verifier.dart';
 import '../services/sensory_hud.dart';
+import '../theme/host_os_theme.dart';
 
 class GateScannerScreen extends StatefulWidget {
   const GateScannerScreen({super.key, required this.gateName});
@@ -18,6 +19,7 @@ class _GateScannerScreenState extends State<GateScannerScreen> {
   final SensoryHudFeedback _hud = SensoryHudFeedback();
   ScanValidationResult? _lastResult;
   bool _processing = false;
+  String? _dispatchNotice;
 
   @override
   void initState() {
@@ -50,104 +52,249 @@ class _GateScannerScreenState extends State<GateScannerScreen> {
     });
   }
 
-  Color _flashColor(ScanValidationResult? result) {
-    if (result == null) return Colors.white12;
+  void _triggerAlert(String department) {
+    setState(() {
+      _dispatchNotice = 'Ping dispatched to $department from ${widget.gateName}';
+    });
+    Future<void>.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      setState(() => _dispatchNotice = null);
+    });
+  }
+
+  Color _flashColor(HostOsPalette p, ScanValidationResult? result) {
+    if (result == null) return p.borderCard;
     if (result.verdict == ScanVerdict.valid) {
-      return result.isVip ? const Color(0xFFFFB800) : const Color(0xFF00FFA3);
+      return result.isVip ? p.amber : p.mint;
     }
-    return const Color(0xFFFF3366);
+    return p.crimson;
+  }
+
+  HostBadgeTone _verdictTone(ScanValidationResult result) {
+    if (result.verdict == ScanVerdict.valid) {
+      return result.isVip ? HostBadgeTone.amber : HostBadgeTone.mint;
+    }
+    return HostBadgeTone.crimson;
   }
 
   @override
   Widget build(BuildContext context) {
-    final flash = _flashColor(_lastResult);
+    final p = HostOsThemeScope.of(context).palette;
+    final flash = _flashColor(p, _lastResult);
+
     return Scaffold(
-      backgroundColor: const Color(0xFF090D16),
+      backgroundColor: p.bgOuter,
       body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              color: const Color(0xFF121A2B),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.gateName.toUpperCase(),
-                    style: const TextStyle(
-                      color: Color(0xFFF0F4F8),
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    'BLE MESH: ${_mesh.peerCount} PEERS • ${_verifier.admittedCount} IN',
-                    style: const TextStyle(color: Color(0xFF00FFA3), fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  MobileScanner(onDetect: _onDetect),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: flash, width: 6),
-                        ),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            children: [
+              // Floating Host OS Header
+              HostCard(
+                radius: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.gateName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: p.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              HostStatusBadge(
+                                label: 'MESH: ${_mesh.peerCount} PEERS',
+                                tone: _mesh.peerCount > 0
+                                    ? HostBadgeTone.mint
+                                    : HostBadgeTone.amber,
+                                showDot: true,
+                              ),
+                              HostStatusBadge(
+                                label: '${_verifier.admittedCount} ADMITTED',
+                                tone: HostBadgeTone.blue,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    const HostThemeToggleButton(),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Rounded Host OS Canvas with Camera Viewport
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: p.bgCanvas,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: p.borderCard),
                   ),
-                  if (_lastResult != null)
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 16,
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        color: const Color(0xFF121A2B),
-                        child: Text(
-                          '${_lastResult!.verdict.name.toUpperCase()}: ${_lastResult!.reason}',
-                          style: TextStyle(
-                            color: flash,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      MobileScanner(onDetect: _onDetect),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: flash,
+                                width: _lastResult == null ? 2 : 5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_dispatchNotice != null)
+                        Positioned(
+                          top: 14,
+                          left: 14,
+                          right: 14,
+                          child: HostCard(
+                            radius: 16,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            borderColor: p.mintBorder,
+                            child: Row(
+                              children: [
+                                Icon(Icons.campaign_rounded, size: 18, color: p.mint),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _dispatchNotice!,
+                                    style: TextStyle(
+                                      color: p.textPrimary,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (_lastResult != null)
+                        Positioned(
+                          left: 14,
+                          right: 14,
+                          bottom: 14,
+                          child: HostCard(
+                            radius: 18,
+                            padding: const EdgeInsets.all(14),
+                            borderColor: flash,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    HostStatusBadge(
+                                      label: _lastResult!.verdict.name.toUpperCase(),
+                                      tone: _verdictTone(_lastResult!),
+                                      showDot: true,
+                                    ),
+                                    if (_lastResult!.ticketId.isNotEmpty)
+                                      Text(
+                                        _lastResult!.ticketId,
+                                        style: TextStyle(
+                                          color: p.textMuted,
+                                          fontSize: 11,
+                                          fontFeatures: const [FontFeature.tabularFigures()],
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _lastResult!.reason,
+                                  style: TextStyle(
+                                    color: p.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Bottom Escalation Dock
+              HostCard(
+                radius: 20,
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 46,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _triggerAlert('Security'),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: p.crimsonSoft,
+                            foregroundColor: p.crimsonText,
+                            side: BorderSide(color: p.crimsonBorder),
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: const Icon(Icons.shield_rounded, size: 16),
+                          label: const Text(
+                            'Alert Security',
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
                           ),
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.all(12),
-              color: const Color(0xFF121A2B),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: () {},
-                        child: const Text('ALERT SECURITY', style: TextStyle(color: Color(0xFFFF3366))),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 46,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _triggerAlert('Ticketing'),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: p.amberSoft,
+                            foregroundColor: p.amber,
+                            side: BorderSide(color: p.amberBorder),
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: const Icon(Icons.confirmation_number_rounded, size: 16),
+                          label: const Text(
+                            'Alert Ticketing',
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: () {},
-                        child: const Text('ALERT TICKETING', style: TextStyle(color: Color(0xFFFFB800))),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -3,7 +3,9 @@
 import { use, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
+import { ShieldAlert } from "lucide-react";
 import type { ResolvedPortalAssignment } from "@tick8s/types";
+import { HostErrorBanner, HostPortalShell } from "@tick8s/ui";
 import { apiRequest } from "@/lib/api";
 import { DepartmentPortalShell } from "@/components/DepartmentPortalShell";
 
@@ -51,24 +53,28 @@ export default function DepartmentDynamicRoutePage({
 
   if (!isLoaded || (!workstreamId && !denied)) {
     return (
-      <main className="min-h-screen bg-[#090D16] flex items-center justify-center p-6">
-        <div className="w-full max-w-md h-40 bg-[#121A2B] animate-pulse chamfer-card" />
-      </main>
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md h-44 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
+      </HostPortalShell>
     );
   }
 
   if (!isSignedIn || denied || !workstreamId) {
     return (
-      <main className="min-h-screen bg-[#090D16] flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-[#121A2B] border border-[#FF3366]/40 p-6 chamfer-card space-y-3">
-          <h1 className="font-display font-bold text-lg text-[#FF3366]">
-            403 — Department Access Restricted
-          </h1>
-          <p className="text-sm text-[#8B9BB4]">
-            You do not have access to the <span className="font-mono-tabular text-[#F0F4F8]">{deptSlug}</span> portal for this event.
-          </p>
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <div className="host-card w-full max-w-md p-6 space-y-4">
+          <div className="flex items-center gap-2 text-[var(--host-crimson-text)]">
+            <ShieldAlert className="h-5 w-5" />
+            <h1 className="font-display font-bold text-lg text-[var(--host-text-primary)]">
+              403 — Department Access Restricted
+            </h1>
+          </div>
+          <HostErrorBanner
+            title="Permission required"
+            message={`You do not have access to the "${deptSlug}" portal for this event.`}
+          />
         </div>
-      </main>
+      </HostPortalShell>
     );
   }
 

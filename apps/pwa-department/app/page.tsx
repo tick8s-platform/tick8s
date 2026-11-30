@@ -3,8 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignInButton, UserButton, useAuth, useUser } from "@clerk/nextjs";
-import { ShieldAlert, ArrowRight, RefreshCw, Layers } from "lucide-react";
+import { ArrowRight, Layers, RefreshCw, ShieldAlert } from "lucide-react";
 import type { ResolvedPortalAssignment } from "@tick8s/types";
+import {
+  HostButton,
+  HostEmptyState,
+  HostErrorBanner,
+  HostPortalShell,
+  HostStatusBadge,
+  HostThemeSwitch,
+} from "@tick8s/ui";
 import { apiRequest } from "@/lib/api";
 
 interface ResolvePortalResponse {
@@ -66,145 +74,158 @@ export default function DepartmentAuthGatewayPage() {
 
   if (!isLoaded) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-6 bg-[#090D16]">
-        <div className="w-full max-w-md space-y-4">
-          <div className="h-8 w-40 bg-[#121A2B] animate-pulse" />
-          <div className="h-44 w-full bg-[#121A2B] animate-pulse chamfer-card" />
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md space-y-4" aria-busy="true" aria-label="Loading department gateway">
+          <div className="h-8 w-40 rounded-lg bg-[var(--host-bg-card)] tick8s-sk-bar" />
+          <div className="h-44 w-full rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] tick8s-sk-bar" />
         </div>
-      </main>
+      </HostPortalShell>
     );
   }
 
   if (!isSignedIn) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-6 bg-[#090D16]">
-        <section className="w-full max-w-md bg-[#121A2B] border border-white/10 p-7 chamfer-card">
-          <div className="flex items-center gap-2.5 mb-5">
-            <span className="inline-flex h-9 w-9 items-center justify-center bg-[#00FFA3] text-[#090D16] chamfer-btn">
-              <Layers className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="font-mono-tabular text-[11px] uppercase tracking-widest text-[#00FFA3]">
-                TICK8&apos;S OPS PWA
-              </p>
-              <h1 className="font-display text-xl font-bold text-[#F0F4F8]">
-                Department Portal
-              </h1>
+      <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+        <section className="host-card w-full max-w-md p-6 sm:p-7 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fy-soft)] border border-[var(--host-mint-border)] text-[var(--host-mint)]">
+                <Layers className="h-5 w-5" />
+              </span>
+              <div>
+                <HostStatusBadge tone="mint" dot pulse className="mb-1">
+                  TICK8&apos;S OPS PWA
+                </HostStatusBadge>
+                <h1 className="font-display text-xl font-bold tracking-tight text-[var(--host-text-primary)]">
+                  Department Portal
+                </h1>
+              </div>
             </div>
+            <HostThemeSwitch />
           </div>
-          <p className="text-sm text-[#8B9BB4] leading-relaxed mb-6">
+
+          <p className="text-[13.5px] text-[var(--host-text-muted)] leading-relaxed">
             Sign in with the Google email added by your organizer. You will be routed directly to your assigned department and role view.
           </p>
+
           <SignInButton mode="modal">
-            <button
-              type="button"
-              className="w-full min-h-12 bg-[#00FFA3] text-[#090D16] font-display font-bold text-sm tracking-wide chamfer-btn hover:opacity-95 transition-opacity cursor-pointer"
-            >
+            <HostButton variant="primary" size="lg" className="w-full">
               Continue with Google
-            </button>
+            </HostButton>
           </SignInButton>
         </section>
-      </main>
+      </HostPortalShell>
     );
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-[#090D16]">
-      <section className="w-full max-w-lg bg-[#121A2B] border border-white/10 p-6 chamfer-card">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#00FFA3]">
+    <HostPortalShell className="flex items-center justify-center p-4 sm:p-6">
+      <section className="host-card w-full max-w-lg p-5 sm:p-6 space-y-5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--host-border-subtle)] pb-4">
+          <div className="min-w-0">
+            <HostStatusBadge tone="mint" dot className="mb-1">
               SIGNED IN AS
-            </p>
-            <p className="text-sm font-medium text-[#F0F4F8] truncate max-w-[260px]">
+            </HostStatusBadge>
+            <p className="text-[13.5px] font-medium text-[var(--host-text-primary)] truncate">
               {user?.primaryEmailAddress?.emailAddress ?? "Team Member"}
             </p>
           </div>
-          <UserButton />
+          <div className="flex items-center gap-2.5 shrink-0">
+            <HostThemeSwitch />
+            <UserButton />
+          </div>
         </div>
 
         {status === "loading" && (
-          <div className="space-y-3">
-            <div className="h-16 bg-[#172236] animate-pulse chamfer-card" />
-            <div className="h-16 bg-[#172236] animate-pulse chamfer-card" />
+          <div className="space-y-3" aria-busy="true">
+            <div className="h-16 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] tick8s-sk-bar" />
+            <div className="h-16 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] tick8s-sk-bar" />
           </div>
         )}
 
         {status === "not_invited" && (
-          <div className="border border-[#FF3366]/40 bg-[#172236] p-5 chamfer-card space-y-3">
-            <div className="flex items-center gap-2 text-[#FF3366]">
-              <ShieldAlert className="h-5 w-5" />
-              <h2 className="font-display font-bold text-base">Not Invited Yet</h2>
-            </div>
-            <p className="text-sm text-[#8B9BB4]">
-              Your Google email is not assigned to any active department or portal. Ask your event organizer to add your email in the Host Dashboard.
-            </p>
-            <button
-              type="button"
-              onClick={() => void resolvePortal()}
-              className="min-h-12 px-4 inline-flex items-center gap-2 border border-white/15 text-xs font-mono-tabular uppercase text-[#F0F4F8] hover:border-[#00FFA3]"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Retry Check
-            </button>
+          <div className="space-y-4">
+            <HostEmptyState
+              icon={<ShieldAlert className="h-5 w-5 text-[var(--host-crimson-text)]" />}
+              title="Not Invited Yet"
+              description="Your Google email is not assigned to any active department or portal. Ask your event organizer to add your email in the Host Dashboard."
+              action={
+                <HostButton variant="secondary" size="sm" onClick={() => void resolvePortal()}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Retry Check</span>
+                </HostButton>
+              }
+            />
           </div>
         )}
 
         {status === "error" && (
-          <div className="border border-[#FF3366]/40 bg-[#172236] p-5 chamfer-card space-y-3">
-            <p className="text-sm text-[#FF3366]">{errorMessage}</p>
-            <button
-              type="button"
-              onClick={() => void resolvePortal()}
-              className="min-h-12 px-4 inline-flex items-center gap-2 bg-[#00FFA3] text-[#090D16] font-display font-bold text-xs chamfer-btn"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Retry
-            </button>
-          </div>
+          <HostErrorBanner
+            title="Portal lookup failed"
+            message={errorMessage || "Unable to verify your department assignments."}
+            onRetry={resolvePortal}
+          />
         )}
 
         {status === "switcher" && (
           <div className="space-y-3">
-            <h2 className="font-display text-lg font-bold text-[#F0F4F8]">
-              Select Your Portal
-            </h2>
-            {assignments.map((item) => {
-              const target =
-                item.portalType === "department" && item.deptSlug
-                  ? `/${item.eventSlug}/${item.deptSlug}?ws=${item.workstreamId ?? ""}`
-                  : "/";
-              const badgeColor =
-                item.role === "leader"
-                  ? "text-[#00FFA3] border-[#00FFA3]/40"
-                  : item.role === "co_leader"
-                    ? "text-[#FFB800] border-[#FFB800]/40"
-                    : "text-[#8B9BB4] border-white/15";
-              return (
-                <button
-                  key={`${item.eventId}-${item.workstreamId ?? item.portalType}`}
-                  type="button"
-                  onClick={() => router.push(target)}
-                  className="w-full min-h-14 flex items-center justify-between bg-[#172236] border border-white/10 hover:border-[#00FFA3]/60 px-4 py-3 text-left chamfer-card transition-colors cursor-pointer"
-                >
-                  <div>
-                    <p className="font-display font-bold text-sm text-[#F0F4F8]">
-                      {item.deptName ?? item.portalType.toUpperCase()}
-                    </p>
-                    <p className="text-xs text-[#8B9BB4]">{item.eventTitle}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={`font-mono-tabular text-[10px] uppercase px-2 py-0.5 border ${badgeColor}`}>
-                      {item.role.replace("_", "-")}
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-[#00FFA3]" />
-                  </div>
-                </button>
-              );
-            })}
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-[16px] font-bold text-[var(--host-text-primary)]">
+                Select Your Portal
+              </h2>
+              <span className="font-mono text-[11px] text-[var(--host-text-dim)]">
+                {assignments.length} ASSIGNED
+              </span>
+            </div>
+
+            {assignments.length === 0 ? (
+              <HostEmptyState
+                icon={<Layers className="h-5 w-5" />}
+                title="No active portals"
+                description="You have no active department assignments right now."
+              />
+            ) : (
+              <div className="space-y-2">
+                {assignments.map((item) => {
+                  const target =
+                    item.portalType === "department" && item.deptSlug
+                      ? `/${item.eventSlug}/${item.deptSlug}?ws=${item.workstreamId ?? ""}`
+                      : "/";
+                  const tone =
+                    item.role === "leader"
+                      ? "mint"
+                      : item.role === "co_leader"
+                        ? "amber"
+                        : "neutral";
+                  return (
+                    <button
+                      key={`${item.eventId}-${item.workstreamId ?? item.portalType}`}
+                      type="button"
+                      onClick={() => router.push(target)}
+                      className="host-row-interactive w-full flex items-center justify-between gap-3 rounded-2xl border border-[var(--host-border-card)] bg-[var(--host-bg-raised)]/60 px-4 py-3.5 text-left cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-display font-bold text-[14px] text-[var(--host-text-primary)] truncate">
+                          {item.deptName ?? item.portalType.toUpperCase()}
+                        </p>
+                        <p className="text-[12px] text-[var(--host-text-muted)] truncate">
+                          {item.eventTitle}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <HostStatusBadge tone={tone}>
+                          {item.role.replace("_", "-").toUpperCase()}
+                        </HostStatusBadge>
+                        <ArrowRight className="h-4 w-4 text-[var(--host-mint)]" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </section>
-    </main>
+    </HostPortalShell>
   );
 }

@@ -1,0 +1,303 @@
+/* ==========================================================================
+   TICK8'S HOST OS — Linear-Inspired Dual-Theme Command System (Dark + Light)
+   Shared across Host Dashboard, Department Ops PWA, and Promoter Portal PWA.
+   ========================================================================== */
+
+.host-os-shell,
+.host-os-shell[data-host-theme="dark"] {
+  color-scheme: dark;
+  --fy-a: #00e699;
+  --fy-950: color-mix(in srgb, var(--fy-a) 44%, #06120d);
+  --fy-800: color-mix(in srgb, var(--fy-a) 72%, #06120d);
+  --fy-700: var(--fy-a);
+  --fy-600: color-mix(in oklab, var(--fy-a) 86%, #fff);
+  --fy-400: color-mix(in oklab, var(--fy-a) 62%, #fff);
+  --fy-100: color-mix(in oklab, var(--fy-a) 16%, #11171f);
+  --fy-faint: #8d9891;
+  --fy-hatch: #4e5c54;
+  --fy-text: var(--fy-400);
+  --fy-mark: var(--fy-400);
+  --fy-strong: color-mix(in oklab, var(--fy-400) 42%, #eef4f0);
+  --fy-line: color-mix(in oklab, var(--fy-400) 48%, transparent);
+  --fy-soft: color-mix(in oklab, var(--fy-a) 18%, #131a24);
+  --fy-deep: color-mix(in srgb, var(--fy-950) 65%, #040907);
+  --fy-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.72);
+  --fy-pop: 0 0 0 1px var(--host-border-card), 0 24px 60px -20px rgb(0 0 0 / 0.85);
+
+  --host-bg-outer: #070a10;
+  --host-bg-canvas: #0e131b;
+  --host-bg-card: #151c27;
+  --host-bg-raised: #1c2432;
+  --host-bg-hover: #242e3e;
+  --host-bg-input: #0f141d;
+
+  --host-border-subtle: #1e2634;
+  --host-border-card: #263040;
+  --host-border-strong: #3b475c;
+  --host-border-input: #5e6a7e;
+  --host-ring: rgba(0, 230, 153, 0.32);
+
+  --host-text-primary: #f0f4f8;
+  --host-text-secondary: #cbd5e1;
+  --host-text-muted: #94a3b8;
+  --host-text-dim: #8892a3;
+
+  --host-mint: #00ffa3;
+  --host-mint-fill: #00e699;
+  --host-mint-hover: #1affad;
+  --host-mint-ink: #070a10;
+  --host-mint-soft: rgba(0, 255, 163, 0.11);
+  --host-mint-border: rgba(0, 255, 163, 0.28);
+
+  --host-amber: #ffb800;
+  --host-amber-soft: rgba(255, 184, 0, 0.12);
+  --host-amber-border: rgba(255, 184, 0, 0.30);
+
+  --host-crimson: #ff3366;
+  --host-crimson-text: #ff6b8f;
+  --host-crimson-soft: rgba(255, 51, 102, 0.12);
+  --host-crimson-border: rgba(255, 51, 102, 0.30);
+
+  --host-blue: #38bdf8;
+  --host-blue-soft: rgba(56, 189, 248, 0.11);
+  --host-blue-border: rgba(56, 189, 248, 0.28);
+
+  --host-shadow-card: var(--fy-shadow);
+  --host-shadow-hero: 0 14px 30px -16px color-mix(in srgb, var(--fy-950) 75%, transparent);
+
+  --host-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --host-dur-quick: 140ms;
+  --host-dur-enter: 200ms;
+
+  background-color: var(--host-bg-outer);
+  color: var(--host-text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.host-os-shell[data-host-theme="light"] {
+  color-scheme: light;
+  --fy-a: #1d7347;
+  --fy-950: color-mix(in srgb, var(--fy-a) 46%, #000);
+  --fy-800: color-mix(in srgb, var(--fy-a) 76%, #000);
+  --fy-700: var(--fy-a);
+  --fy-600: color-mix(in oklab, var(--fy-a) 86%, #fff);
+  --fy-400: color-mix(in oklab, var(--fy-a) 60%, #fff);
+  --fy-100: color-mix(in oklab, var(--fy-a) 13%, #fff);
+  --fy-faint: #6c756f;
+  --fy-hatch: #8d9a92;
+  --fy-text: var(--fy-800);
+  --fy-mark: var(--fy-700);
+  --fy-strong: var(--fy-950);
+  --fy-line: var(--fy-950);
+  --fy-soft: var(--fy-100);
+  --fy-deep: color-mix(in srgb, var(--fy-950) 55%, #000);
+  --fy-shadow: 0 1px 2px rgb(19 26 21 / 0.04), 0 8px 24px -12px rgb(19 26 21 / 0.10);
+  --fy-pop: 0 0 0 1px var(--host-border-card), 0 24px 60px -20px rgb(19 26 21 / 0.35);
+
+  --host-bg-outer: #e9ebe9;
+  --host-bg-canvas: #f5f6f5;
+  --host-bg-card: #fdfdfc;
+  --host-bg-raised: #eff2ef;
+  --host-bg-hover: #e3e7e4;
+  --host-bg-input: #fdfdfc;
+
+  --host-border-subtle: #e3e7e4;
+  --host-border-card: #dde2de;
+  --host-border-strong: #b6c0b9;
+  --host-border-input: #8d9a92;
+  --host-ring: rgba(29, 115, 71, 0.24);
+
+  --host-text-primary: #131a15;
+  --host-text-secondary: #334037;
+  --host-text-muted: #646d67;
+  --host-text-dim: #6c756f;
+
+  --host-mint: #1d7347;
+  --host-mint-fill: #1d7347;
+  --host-mint-hover: #145333;
+  --host-mint-ink: #f2f8f4;
+  --host-mint-soft: #eaf5ee;
+  --host-mint-border: #b6dec6;
+
+  --host-amber: #b06d0a;
+  --host-amber-soft: #fdf3e2;
+  --host-amber-border: #f3d6a2;
+
+  --host-crimson: #c23b3b;
+  --host-crimson-text: #c23b3b;
+  --host-crimson-soft: #fdeceb;
+  --host-crimson-border: #f6c2be;
+
+  --host-blue: #2f55c9;
+  --host-blue-soft: #e8eefd;
+  --host-blue-border: #c5d4fa;
+
+  --host-shadow-card: var(--fy-shadow);
+  --host-shadow-hero: 0 14px 30px -16px color-mix(in srgb, var(--fy-950) 70%, transparent);
+}
+
+.host-os-shell .host-card {
+  background-color: var(--host-bg-card);
+  border: 1px solid var(--host-border-card);
+  border-radius: 20px;
+  box-shadow: var(--fy-shadow);
+  transition:
+    border-color var(--host-dur-quick) var(--host-ease-out),
+    background-color var(--host-dur-quick) var(--host-ease-out),
+    box-shadow var(--host-dur-quick) var(--host-ease-out),
+    transform var(--host-dur-quick) var(--host-ease-out);
+}
+
+.host-os-shell .host-card-interactive:hover {
+  border-color: var(--host-border-strong);
+  background-color: color-mix(in srgb, var(--host-bg-card) 92%, var(--host-bg-raised));
+}
+.host-os-shell .host-card-interactive:active {
+  transform: scale(0.992);
+}
+.host-os-shell .host-card-interactive[data-selected="true"] {
+  border-color: var(--host-mint-border);
+  background-color: color-mix(in srgb, var(--host-bg-card) 94%, var(--fy-soft));
+}
+
+.host-os-shell .host-bento-hero {
+  background-color: var(--host-bg-card);
+  border: 1px solid var(--host-border-card);
+  box-shadow: var(--host-shadow-hero);
+  transition:
+    border-color var(--host-dur-quick) var(--host-ease-out),
+    box-shadow var(--host-dur-quick) var(--host-ease-out),
+    transform var(--host-dur-quick) var(--host-ease-out);
+}
+
+.host-os-shell .host-card-raised {
+  background-color: var(--host-bg-raised);
+  border: 1px solid var(--host-border-card);
+}
+
+.host-os-shell .host-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.host-os-shell .host-fy-primary {
+  color: #f2f8f4;
+  background: linear-gradient(180deg, var(--fy-700), var(--fy-950));
+  transition:
+    background var(--host-dur-quick) var(--host-ease-out),
+    transform 110ms var(--host-ease-out),
+    box-shadow var(--host-dur-quick) var(--host-ease-out),
+    opacity var(--host-dur-quick) ease;
+}
+.host-os-shell[data-host-theme="dark"] .host-fy-primary {
+  color: #06140d;
+  background: linear-gradient(180deg, var(--fy-600), var(--fy-700));
+}
+.host-os-shell .host-fy-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--fy-600), var(--fy-800));
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--fy-700) 45%, transparent);
+}
+.host-os-shell[data-host-theme="dark"] .host-fy-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #33ffb5, var(--fy-700));
+  box-shadow: 0 6px 20px -6px rgba(0, 255, 163, 0.35);
+}
+.host-os-shell .host-fy-primary:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+.host-os-shell .host-fy-primary:disabled,
+.host-os-shell .host-fy-primary[aria-busy="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.host-os-shell .host-fy-ghost {
+  color: var(--host-text-primary);
+  background: var(--host-bg-card);
+  box-shadow: inset 0 0 0 1.5px var(--fy-line);
+  transition:
+    background-color var(--host-dur-quick) var(--host-ease-out),
+    box-shadow var(--host-dur-quick) var(--host-ease-out),
+    transform 110ms var(--host-ease-out),
+    opacity var(--host-dur-quick) ease;
+}
+.host-os-shell .host-fy-ghost:hover:not(:disabled) {
+  background: var(--fy-soft);
+  box-shadow: inset 0 0 0 1.5px var(--fy-mark);
+}
+.host-os-shell .host-fy-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.host-os-shell .host-fy-chip {
+  box-shadow: inset 0 0 0 1.5px var(--host-border-card);
+  background: var(--host-bg-card);
+  color: var(--host-text-secondary);
+  transition:
+    background-color var(--host-dur-quick) var(--host-ease-out),
+    box-shadow var(--host-dur-quick) var(--host-ease-out),
+    transform 110ms var(--host-ease-out),
+    color var(--host-dur-quick) ease;
+}
+.host-os-shell .host-fy-chip:hover:not(:disabled) {
+  background: var(--fy-soft);
+  box-shadow: inset 0 0 0 1.5px var(--fy-mark);
+  color: var(--host-text-primary);
+}
+.host-os-shell .host-fy-chip:active:not(:disabled) {
+  transform: scale(0.965);
+}
+.host-os-shell .host-fy-chip[aria-pressed="true"],
+.host-os-shell .host-fy-chip[aria-selected="true"] {
+  background: var(--fy-soft);
+  color: var(--fy-text);
+  box-shadow: inset 0 0 0 1.5px var(--fy-mark);
+}
+.host-os-shell .host-fy-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.host-os-shell .host-row-interactive {
+  transition:
+    background-color var(--host-dur-quick) var(--host-ease-out),
+    border-color var(--host-dur-quick) var(--host-ease-out),
+    transform 110ms var(--host-ease-out);
+}
+.host-os-shell .host-row-interactive:hover {
+  background-color: color-mix(in srgb, var(--host-bg-raised) 75%, transparent);
+}
+.host-os-shell .host-row-interactive:active {
+  transform: scale(0.994);
+}
+.host-os-shell .host-row-interactive[data-selected="true"],
+.host-os-shell .host-row-interactive[aria-selected="true"] {
+  background-color: var(--fy-soft);
+  box-shadow: inset 2px 0 0 var(--fy-mark);
+}
+
+.host-os-shell .host-pulse-dot {
+  animation: hostPulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes hostPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+@keyframes tick8sShimmer {
+  0% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+  100% { opacity: 0.55; }
+}
+
+.tick8s-sk-bar {
+  animation: tick8sShimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host-os-shell .host-pulse-dot,
+  .tick8s-sk-bar {
+    animation: none;
+  }
+}

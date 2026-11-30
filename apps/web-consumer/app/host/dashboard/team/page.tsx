@@ -234,12 +234,27 @@ export default function TeamsAndDepartmentsPage() {
       volunteerName: cleanName,
       gateName: gate,
     });
+    const contactEmail = existingMember
+      ? existingMember.phoneOrEmail
+      : volContact.trim();
+    let memberId = existingMember?.id;
     if (!existingMember && !teamMembers.some((m) => m.name.toLowerCase() === cleanName.toLowerCase())) {
-      addTeamMember({
+      const added = addTeamMember({
         name: cleanName,
-        phoneOrEmail: volContact.trim() || `${gate} · Gate Scanner`,
+        phoneOrEmail: contactEmail || `${gate} · Gate Scanner`,
         role: "Gate Supervisor",
       });
+      memberId = added.id;
+    }
+    const gateDept =
+      departments.find((d) => /gate|security/i.test(d.name)) ?? departments[0];
+    if (gateDept && memberId) {
+      assignDepartmentMemberWithRole(
+        gateDept.id,
+        memberId,
+        "crew",
+        contactEmail,
+      );
     }
     setVolName("");
     setVolContact("");

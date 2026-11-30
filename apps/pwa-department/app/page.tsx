@@ -49,6 +49,10 @@ export default function DepartmentAuthGatewayPage() {
           router.replace(`/${only.eventSlug}/${only.deptSlug}?ws=${only.workstreamId ?? ""}`);
           return;
         }
+        if (only.portalType === "gate_scanner") {
+          router.replace(`/${only.eventSlug}/${only.deptSlug ?? "security"}?ws=${only.workstreamId ?? "demo-security"}&demo=1`);
+          return;
+        }
       }
       setAssignments(data.assignments);
       setStatus("switcher");

@@ -59,8 +59,16 @@ export default function GateSecurityPage() {
     renameGate,
     removeGate,
   } = useHostDashboard();
-  const { scannerPins, teamMembers, addScannerPin, addTeamMember, toggleScannerPin, deleteScannerPin } =
-    useHostOsModules();
+  const {
+    scannerPins,
+    teamMembers,
+    departments,
+    addScannerPin,
+    addTeamMember,
+    assignDepartmentMemberWithRole,
+    toggleScannerPin,
+    deleteScannerPin,
+  } = useHostOsModules();
   const [gatesLocked, setGatesLocked] = useState(false);
   const [confirmLockOpen, setConfirmLockOpen] = useState(false);
   const [pausedGates, setPausedGates] = useState<Record<string, boolean>>({});
@@ -108,12 +116,27 @@ export default function GateSecurityPage() {
       volunteerName: cleanName,
       gateName: gate,
     });
+    const contactEmail = existing
+      ? existing.phoneOrEmail
+      : newVolContact.trim();
+    let memberId = existing?.id;
     if (!existing && !teamMembers.some((m) => m.name.toLowerCase() === cleanName.toLowerCase())) {
-      addTeamMember({
+      const added = addTeamMember({
         name: cleanName,
-        phoneOrEmail: newVolContact.trim() || `${gate} · Gate Scanner`,
+        phoneOrEmail: contactEmail || `${gate} · Gate Scanner`,
         role: "Gate Supervisor",
       });
+      memberId = added.id;
+    }
+    const gateDept =
+      departments.find((d) => /gate|security/i.test(d.name)) ?? departments[0];
+    if (gateDept && memberId) {
+      assignDepartmentMemberWithRole(
+        gateDept.id,
+        memberId,
+        "crew",
+        contactEmail,
+      );
     }
     setNewVolName("");
     setNewVolContact("");

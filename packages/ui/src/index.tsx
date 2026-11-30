@@ -22,6 +22,7 @@ export {
   HostSelect,
   HostMetricCard,
   HostViewHead,
+  HostFloatingDock,
   formatInr,
   formatInrCompact,
   type HostTheme,
@@ -29,6 +30,7 @@ export {
   type HostButtonVariant,
   type HostButtonSize,
   type HostSelectOption,
+  type HostDockItem,
 } from "./host-os.js";
 
 export const tick8sTokens = {

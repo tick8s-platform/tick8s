@@ -18,6 +18,7 @@ import type { ResolvedPortalAssignment } from "@tick8s/types";
 import {
   HostButton,
   HostErrorBanner,
+  HostFloatingDock,
   HostMetricCard,
   HostPortalShell,
   HostStatusBadge,
@@ -30,9 +31,11 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:8000";
 
 const QUICK_AMOUNTS = ["299", "499", "999", "1499"] as const;
+type PromoterTab = "overview" | "qr" | "referral";
 
 export default function PromoterPortalPage() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const [tab, setTab] = useState<PromoterTab>("overview");
   const [status, setStatus] = useState<"loading" | "ready" | "not_invited" | "error">("loading");
   const [assignment, setAssignment] = useState<ResolvedPortalAssignment | null>(null);
   const [copied, setCopied] = useState(false);
@@ -200,228 +203,331 @@ export default function PromoterPortalPage() {
 
   return (
     <HostPortalShell>
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[90rem] flex-col gap-3 p-2.5 sm:gap-[14px] sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
-        {/* Floating Host OS Header */}
-        <header className="flex h-[58px] sm:h-[64px] shrink-0 items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 sm:px-5 shadow-[var(--fy-shadow)]">
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--fy-soft)] border border-[var(--host-mint-border)] text-[var(--host-mint)]">
-              <Wallet className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <HostStatusBadge tone="mint" dot pulse>
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-3 p-2.5 pb-24 sm:gap-[14px] sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden lg:pb-[14px]">
+        {/* Desktop Floating Host OS Sidebar */}
+        <aside
+          aria-label="Promoter navigation"
+          className="hidden lg:flex w-[252px] shrink-0 flex-col justify-between rounded-[24px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] p-3.5 shadow-[var(--fy-shadow)]"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5 px-2 pt-1">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--fy-soft)] border border-[var(--host-mint-border)] text-[var(--host-mint)]">
+                <Wallet className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--host-mint)]">
                   PROMOTER OS
-                </HostStatusBadge>
-                <span className="hidden sm:inline font-mono text-[11px] text-[var(--host-text-dim)]">
-                  3% COMMISSION SPLIT
-                </span>
+                </p>
+                <p className="font-display text-[13.5px] font-bold text-[var(--host-text-primary)] truncate">
+                  {assignment?.eventTitle ?? "Event Sales"}
+                </p>
               </div>
-              <h1 className="font-display text-[15px] sm:text-[17px] font-bold tracking-tight text-[var(--host-text-primary)] truncate">
-                {assignment?.eventTitle ?? "Event Sales"}
-              </h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-2.5 shrink-0">
-            <HostThemeSwitch />
-            <UserButton />
-          </div>
-        </header>
-
-        {/* Rounded Host OS Canvas */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] lg:min-h-0">
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-5 sm:px-6 sm:py-6 space-y-5">
-            <HostViewHead
-              title="Promoter & Sales Hub"
-              sub="Track referral attribution, cash float cap, and instant UPI QR collection"
-              right={
-                <HostStatusBadge tone="mint" dot>
-                  ESCROW ACTIVE
-                </HostStatusBadge>
-              }
-            />
-
-            {/* Bento KPI Row matching Host Dashboard StatCard */}
-            <section
-              aria-label="Promoter earnings and float"
-              className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
-            >
-              <HostMetricCard
-                hero
-                label="Total Commission (3%)"
-                value={formatInr(commissionInr)}
-                subtext="Auto-settled via Razorpay Route"
-                icon={<IndianRupee className="h-4 w-4" />}
-                badge={
-                  <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white">
-                    EARNED
-                  </span>
-                }
-              />
-
-              <div className="host-card rounded-[20px] p-5 flex flex-col justify-between gap-3 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold tracking-[-0.005em] text-[var(--host-text-secondary)]">
-                    Cash Float Cap
-                  </span>
-                  <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] text-[var(--host-amber)]">
-                    <Wallet className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="font-display text-[32px] sm:text-[36px] font-bold leading-none tracking-[-0.03em] text-[var(--host-text-primary)] host-tabular truncate">
-                  {formatInr(cashCollectedInr)}
-                </div>
-                <div className="space-y-1.5">
-                  <div className="h-2 w-full rounded-full bg-[var(--host-bg-raised)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${floatPct}%`,
-                        backgroundColor:
-                          floatTone === "crimson"
-                            ? "var(--host-crimson)"
-                            : floatTone === "amber"
-                              ? "var(--host-amber)"
-                              : "var(--host-mint)",
-                      }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-[var(--host-text-muted)] host-tabular">
-                      Cap: {formatInr(floatCapInr)}
-                    </span>
-                    <HostStatusBadge tone={floatTone}>{floatPct}% USED</HostStatusBadge>
-                  </div>
-                </div>
-              </div>
-
-              <HostMetricCard
-                label="Available Cash Float"
-                value={formatInr(remainingFloatInr)}
-                subtext="Before organizer OTP handover"
-                icon={<Sparkles className="h-4 w-4 text-[var(--host-blue)]" />}
-                badge={
-                  <HostStatusBadge tone={remainingFloatInr > 0 ? "blue" : "crimson"}>
-                    {remainingFloatInr > 0 ? "ACTIVE" : "CAPPED"}
-                  </HostStatusBadge>
-                }
-              />
-            </section>
-
-          {/* Referral Link Card */}
-          <section className="host-card p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--fy-soft)] text-[var(--fy-mark)]">
-                  <Link2 className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="font-display text-[15px] font-bold text-[var(--host-text-primary)]">
-                    Your Referral Link
-                  </h2>
-                  <p className="text-[12px] text-[var(--host-text-muted)]">
-                    Share to attribute online ticket sales automatically
-                  </p>
-                </div>
-              </div>
-              <HostStatusBadge tone="neutral">REF: PRM</HostStatusBadge>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                readOnly
-                aria-label="Promoter referral URL"
-                value={referralUrl}
-                className="flex-1 h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 font-mono text-[12.5px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
-              />
-              <HostButton
-                variant={copied ? "primary" : "secondary"}
-                size="md"
-                onClick={() => {
-                  void navigator.clipboard.writeText(referralUrl);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
-                }}
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                <span>{copied ? "Copied Link" : "Copy Link"}</span>
-              </HostButton>
-            </div>
-          </section>
-
-          {/* Dynamic UPI QR Collection */}
-          <section className="host-card p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--fy-soft)] text-[var(--fy-mark)]">
-                  <QrCode className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="font-display text-[15px] font-bold text-[var(--host-text-primary)]">
-                    Dynamic UPI QR Collection
-                  </h2>
-                  <p className="text-[12px] text-[var(--host-text-muted)]">
-                    Zero cash float impact — settles directly to event escrow
-                  </p>
-                </div>
-              </div>
-              <HostStatusBadge tone="mint" dot>
-                DIRECT UPI
+            <div className="host-card-raised rounded-2xl p-3 space-y-1.5">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--host-text-dim)]">
+                COMMISSION TIER
+              </p>
+              <p className="font-display text-[14px] font-bold text-[var(--host-text-primary)]">
+                3% Instant Split
+              </p>
+              <HostStatusBadge tone="mint" dot pulse>
+                ESCROW ACTIVE
               </HostStatusBadge>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {QUICK_AMOUNTS.map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  aria-pressed={upiAmount === amt}
-                  onClick={() => void generateUpiQr(amt)}
-                  className="host-fy-chip rounded-full px-3 py-1.5 font-mono text-[12px] font-semibold cursor-pointer"
-                >
-                  ₹{Number(amt).toLocaleString("en-IN")}
-                </button>
-              ))}
-            </div>
+            <nav className="space-y-1" aria-label="Promoter sections">
+              <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--host-text-dim)]">
+                Sales Desk
+              </p>
+              {(
+                [
+                  { id: "overview", label: "Overview", icon: Sparkles },
+                  { id: "qr", label: "UPI QR Collector", icon: QrCode },
+                  { id: "referral", label: "Referral & Float", icon: Link2 },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-display cursor-pointer transition-colors ${
+                      active
+                        ? "bg-[var(--fy-soft)] font-semibold text-[var(--host-text-primary)] shadow-[inset_2px_0_0_var(--fy-mark)]"
+                        : "font-medium text-[var(--host-text-secondary)] hover:bg-[var(--host-bg-raised)] hover:text-[var(--host-text-primary)]"
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${active ? "text-[var(--fy-mark)]" : "text-[var(--host-text-muted)]"}`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="number"
-                min="1"
-                value={upiAmount}
-                onChange={(e) => setUpiAmount(e.target.value)}
-                placeholder="Amount in INR"
-                aria-label="UPI amount in INR"
-                className="flex-1 h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 font-mono text-[14px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
-              />
-              <HostButton
-                variant="primary"
-                size="md"
-                onClick={() => void generateUpiQr()}
-              >
-                <QrCode className="h-4 w-4" />
-                <span>Generate UPI QR</span>
-              </HostButton>
-            </div>
+          <div className="host-card-raised rounded-2xl p-3 space-y-1">
+            <p className="font-mono text-[10px] uppercase text-[var(--host-text-dim)]">FLOAT STATUS</p>
+            <p className="font-mono text-[13px] font-bold text-[var(--host-text-primary)] host-tabular">
+              {floatPct}% of {formatInr(floatCapInr)}
+            </p>
+          </div>
+        </aside>
 
-            {qrDataUrl && (
-              <div className="host-card-raised rounded-2xl p-5 flex flex-col items-center gap-3">
-                <div className="rounded-2xl bg-white p-3 shadow-sm">
-                  <img src={qrDataUrl} alt="Dynamic UPI Payment QR" className="w-48 h-48" />
-                </div>
-                <div className="flex items-center gap-2">
-                  <HostStatusBadge tone="mint" dot pulse>
-                    SCAN TO PAY {formatInr(Number(upiAmount))}
-                  </HostStatusBadge>
-                  <span className="font-mono text-[11px] text-[var(--host-text-muted)]">
-                    DIRECT SETTLEMENT
-                  </span>
-                </div>
+        {/* Right Column: Floating Header + Rounded Canvas */}
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-[14px] lg:min-h-0">
+          <header className="flex h-[58px] sm:h-[64px] shrink-0 items-center justify-between gap-3 rounded-[20px] border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-4 sm:px-5 shadow-[var(--fy-shadow)]">
+            <div className="min-w-0 flex items-center gap-2.5">
+              <span className="lg:hidden grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--fy-soft)] border border-[var(--host-mint-border)] text-[var(--host-mint)]">
+                <Wallet className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--host-mint)] lg:hidden">
+                  PROMOTER OS
+                </p>
+                <h1 className="font-display text-[15px] sm:text-[17px] font-bold tracking-tight text-[var(--host-text-primary)] truncate">
+                  {assignment?.eventTitle ?? "Event Sales"}
+                </h1>
               </div>
-            )}
-          </section>
-          </main>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <HostThemeSwitch />
+              <UserButton />
+            </div>
+          </header>
+
+          {/* Rounded Host OS Canvas */}
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] sm:rounded-[26px] border border-[var(--host-border-card)] bg-[var(--host-bg-canvas)] lg:min-h-0">
+            <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-5 sm:px-6 sm:py-6 space-y-5">
+              <HostViewHead
+                title={
+                  tab === "qr"
+                    ? "Dynamic UPI QR Collector"
+                    : tab === "referral"
+                      ? "Referral Link & Cash Float"
+                      : "Promoter & Sales Hub"
+                }
+                sub={
+                  tab === "qr"
+                    ? "Collect payments directly into event escrow with zero cash float impact"
+                    : "Track referral attribution, cash float cap, and instant UPI QR collection"
+                }
+                right={
+                  <HostStatusBadge tone="mint" dot className="hidden sm:inline-flex">
+                    ESCROW ACTIVE
+                  </HostStatusBadge>
+                }
+              />
+
+              {/* Mobile-First Bento KPI Row (Hero full-width + 2 side-by-side on mobile) */}
+              {tab !== "qr" && (
+                <section
+                  aria-label="Promoter earnings and float"
+                  className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5"
+                >
+                  <HostMetricCard
+                    hero
+                    className="col-span-2 sm:col-span-1"
+                    label="Total Commission (3%)"
+                    value={formatInr(commissionInr)}
+                    subtext="Auto-settled via Razorpay Route"
+                    icon={<IndianRupee className="h-4 w-4" />}
+                    badge={
+                      <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white">
+                        EARNED
+                      </span>
+                    }
+                  />
+
+                  <div className="host-card rounded-[18px] sm:rounded-[20px] p-4 sm:p-5 flex flex-col justify-between gap-2.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] sm:text-[13px] font-semibold tracking-[-0.005em] text-[var(--host-text-secondary)] truncate">
+                        Cash Float
+                      </span>
+                      <span className="grid h-8 w-8 sm:h-[34px] sm:w-[34px] shrink-0 place-items-center rounded-full border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] text-[var(--host-amber)]">
+                        <Wallet className="h-4 w-4" />
+                      </span>
+                    </div>
+                    <div className="font-display text-[24px] sm:text-[34px] font-bold leading-none tracking-[-0.03em] text-[var(--host-text-primary)] host-tabular truncate">
+                      {formatInr(cashCollectedInr)}
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="h-1.5 sm:h-2 w-full rounded-full bg-[var(--host-bg-raised)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${floatPct}%`,
+                            backgroundColor:
+                              floatTone === "crimson"
+                                ? "var(--host-crimson)"
+                                : floatTone === "amber"
+                                  ? "var(--host-amber)"
+                                  : "var(--host-mint)",
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono text-[10.5px] text-[var(--host-text-muted)] host-tabular truncate">
+                          Cap {formatInr(floatCapInr)}
+                        </span>
+                        <HostStatusBadge tone={floatTone}>{floatPct}%</HostStatusBadge>
+                      </div>
+                    </div>
+                  </div>
+
+                  <HostMetricCard
+                    label="Available Float"
+                    value={formatInr(remainingFloatInr)}
+                    subtext="Before OTP handover"
+                    icon={<Sparkles className="h-4 w-4 text-[var(--host-blue)]" />}
+                    badge={
+                      <HostStatusBadge tone={remainingFloatInr > 0 ? "blue" : "crimson"}>
+                        {remainingFloatInr > 0 ? "ACTIVE" : "CAPPED"}
+                      </HostStatusBadge>
+                    }
+                  />
+                </section>
+              )}
+
+              {/* Referral Link Card */}
+              {(tab === "overview" || tab === "referral") && (
+                <section className="host-card p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--fy-soft)] text-[var(--fy-mark)]">
+                        <Link2 className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <h2 className="font-display text-[15px] font-bold text-[var(--host-text-primary)] truncate">
+                          Your Referral Link
+                        </h2>
+                        <p className="text-[12px] text-[var(--host-text-muted)] truncate">
+                          Share to attribute online ticket sales automatically
+                        </p>
+                      </div>
+                    </div>
+                    <HostStatusBadge tone="neutral">REF: PRM</HostStatusBadge>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                      readOnly
+                      aria-label="Promoter referral URL"
+                      value={referralUrl}
+                      className="flex-1 h-12 sm:h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 font-mono text-[14px] sm:text-[12.5px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                    />
+                    <HostButton
+                      variant={copied ? "primary" : "secondary"}
+                      size="md"
+                      className="h-12 sm:h-11"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(referralUrl);
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 1800);
+                      }}
+                    >
+                      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      <span>{copied ? "Copied Link" : "Copy Link"}</span>
+                    </HostButton>
+                  </div>
+                </section>
+              )}
+
+              {/* Dynamic UPI QR Collection */}
+              {(tab === "overview" || tab === "qr") && (
+                <section className="host-card p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--fy-soft)] text-[var(--fy-mark)]">
+                        <QrCode className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <h2 className="font-display text-[15px] font-bold text-[var(--host-text-primary)] truncate">
+                          Dynamic UPI QR Collection
+                        </h2>
+                        <p className="text-[12px] text-[var(--host-text-muted)] truncate">
+                          Zero cash float impact — settles directly to event escrow
+                        </p>
+                      </div>
+                    </div>
+                    <HostStatusBadge tone="mint" dot>
+                      DIRECT UPI
+                    </HostStatusBadge>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {QUICK_AMOUNTS.map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        aria-pressed={upiAmount === amt}
+                        onClick={() => void generateUpiQr(amt)}
+                        className="host-fy-chip rounded-full px-3.5 py-2 sm:py-1.5 font-mono text-[12.5px] font-semibold cursor-pointer"
+                      >
+                        ₹{Number(amt).toLocaleString("en-IN")}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                      type="number"
+                      min="1"
+                      inputMode="numeric"
+                      value={upiAmount}
+                      onChange={(e) => setUpiAmount(e.target.value)}
+                      placeholder="Amount in INR"
+                      aria-label="UPI amount in INR"
+                      className="flex-1 h-12 sm:h-11 rounded-xl border border-[var(--host-border-card)] bg-[var(--host-bg-input)] px-3.5 font-mono text-[16px] sm:text-[14px] text-[var(--host-text-primary)] outline-none focus:border-[var(--fy-600)]"
+                    />
+                    <HostButton
+                      variant="primary"
+                      size="md"
+                      className="h-12 sm:h-11"
+                      onClick={() => void generateUpiQr()}
+                    >
+                      <QrCode className="h-4 w-4" />
+                      <span>Generate UPI QR</span>
+                    </HostButton>
+                  </div>
+
+                  {qrDataUrl && (
+                    <div className="host-card-raised rounded-2xl p-5 flex flex-col items-center gap-3">
+                      <div className="rounded-2xl bg-white p-3 shadow-sm">
+                        <img src={qrDataUrl} alt="Dynamic UPI Payment QR" className="w-48 h-48" />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <HostStatusBadge tone="mint" dot pulse>
+                          SCAN TO PAY {formatInr(Number(upiAmount))}
+                        </HostStatusBadge>
+                        <span className="font-mono text-[11px] text-[var(--host-text-muted)]">
+                          DIRECT SETTLEMENT
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+            </main>
+          </div>
         </div>
       </div>
+
+      {/* Mobile-First Floating Pill Dock */}
+      <HostFloatingDock
+        ariaLabel="Promoter navigation"
+        activeId={tab}
+        onSelect={setTab}
+        items={[
+          { id: "overview", label: "Overview", icon: <Sparkles className="h-[18px] w-[18px]" /> },
+          { id: "qr", label: "UPI QR", icon: <QrCode className="h-[18px] w-[18px]" /> },
+          { id: "referral", label: "Share", icon: <Link2 className="h-[18px] w-[18px]" /> },
+        ]}
+      />
     </HostPortalShell>
   );
 }

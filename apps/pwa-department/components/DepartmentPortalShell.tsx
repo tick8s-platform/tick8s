@@ -28,6 +28,7 @@ import {
   HostButton,
   HostEmptyState,
   HostErrorBanner,
+  HostFloatingDock,
   HostMetricCard,
   HostPortalShell,
   HostSelect,
@@ -493,13 +494,14 @@ export function DepartmentPortalShell({
                 sub={`${data.department.eventTitle} • ${data.roster.length} verified squad members`}
               />
 
-              {/* Bento KPI Strip matching Host Dashboard StatCard */}
+              {/* Mobile-First Bento KPI Strip: Hero full-width + 2 side-by-side on mobile, 3-col on tablet+ */}
               <section
                 aria-label="Department summary"
-                className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+                className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5"
               >
                 <HostMetricCard
                   hero
+                  className="col-span-2 sm:col-span-1"
                   label="Task Completion"
                   value={`${completionPct}%`}
                   subtext={`${completedCount} of ${data.tasks.length} tasks done`}
@@ -511,9 +513,9 @@ export function DepartmentPortalShell({
                   }
                 />
                 <HostMetricCard
-                  label="Open Cross-Dept Alerts"
+                  label="Open Alerts"
                   value={String(openAlerts.length)}
-                  subtext={openAlerts.length > 0 ? "Action requested by peers" : "All clear across squads"}
+                  subtext={openAlerts.length > 0 ? "Action requested" : "All clear"}
                   icon={<Bell className="h-4 w-4 text-[var(--host-amber)]" />}
                   badge={
                     <HostStatusBadge
@@ -528,7 +530,7 @@ export function DepartmentPortalShell({
                 <HostMetricCard
                   label="Squad On-Shift"
                   value={String(data.roster.length)}
-                  subtext="Verified department crew"
+                  subtext="Verified crew"
                   icon={<Users className="h-4 w-4 text-[var(--host-blue)]" />}
                   badge={<HostStatusBadge tone="blue">ROSTER</HostStatusBadge>}
                 />
@@ -937,40 +939,18 @@ export function DepartmentPortalShell({
         </div>
       </div>
 
-      {/* Mobile-First 4-Tab Bottom Navigation */}
-      <nav
-        aria-label="Department navigation"
-        className="sm:hidden fixed bottom-0 inset-x-0 z-20 border-t border-[var(--host-border-card)] bg-[var(--host-bg-card)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]"
-      >
-        <div className="max-w-5xl mx-auto grid grid-cols-4 px-2 py-1.5 gap-1">
-          {(
-            [
-              { id: "tasks", label: "Tasks", icon: ClipboardList },
-              { id: "chat", label: "Chat", icon: MessageSquare },
-              { id: "alerts", label: "Notify", icon: Bell },
-              { id: "module", label: "Module", icon: Layers },
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-display font-semibold cursor-pointer transition-colors ${
-                  active
-                    ? "bg-[var(--fy-soft)] text-[var(--fy-mark)]"
-                    : "text-[var(--host-text-muted)] hover:text-[var(--host-text-primary)]"
-                }`}
-              >
-                <Icon className="h-4.5 w-4.5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Mobile-First Floating Pill Dock (exact Host Dashboard MobileHostBottomBar) */}
+      <HostFloatingDock
+        ariaLabel="Department navigation"
+        activeId={tab}
+        onSelect={setTab}
+        items={[
+          { id: "tasks", label: "Tasks", icon: <ClipboardList className="h-[18px] w-[18px]" /> },
+          { id: "chat", label: "Comms", icon: <MessageSquare className="h-[18px] w-[18px]" /> },
+          { id: "alerts", label: "Notify", icon: <Bell className="h-[18px] w-[18px]" /> },
+          { id: "module", label: "Module", icon: <Layers className="h-[18px] w-[18px]" /> },
+        ]}
+      />
     </HostPortalShell>
   );
 }

@@ -598,16 +598,16 @@ export function HostViewHead({
   return (
     <div
       className={joinClasses(
-        "flex flex-wrap items-end justify-between gap-3 mb-5",
+        "flex flex-wrap items-end justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-5",
         className,
       )}
     >
       <div className="min-w-0">
-        <h2 className="font-display text-[24px] sm:text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[var(--host-text-primary)] text-balance">
+        <h2 className="font-display text-[22px] sm:text-[28px] font-bold leading-[1.12] tracking-[-0.025em] text-[var(--host-text-primary)] text-balance">
           {title}
         </h2>
         {sub && (
-          <p className="mt-1 text-[13px] font-medium text-[var(--host-text-muted)]">
+          <p className="mt-1 text-[12.5px] sm:text-[13px] font-medium text-[var(--host-text-muted)]">
             {sub}
           </p>
         )}
@@ -638,16 +638,16 @@ export function HostMetricCard({
     <div
       className={joinClasses(
         hero
-          ? "host-fy-hero rounded-[22px] p-5 sm:p-[22px]"
-          : "host-card rounded-[20px] p-5",
-        "flex flex-col justify-between gap-3 min-w-0 relative overflow-hidden",
+          ? "host-fy-hero rounded-[20px] sm:rounded-[22px] p-4 sm:p-[22px]"
+          : "host-card rounded-[18px] sm:rounded-[20px] p-4 sm:p-5",
+        "flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0 relative overflow-hidden",
         className,
       )}
     >
       <div className="relative z-[1] flex items-center justify-between gap-2">
         <span
           className={joinClasses(
-            "text-[13px] font-semibold tracking-[-0.005em] truncate",
+            "text-[12px] sm:text-[13px] font-semibold tracking-[-0.005em] truncate",
             hero ? "text-white/85" : "text-[var(--host-text-secondary)]",
           )}
         >
@@ -655,7 +655,7 @@ export function HostMetricCard({
         </span>
         <span
           className={joinClasses(
-            "grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full",
+            "grid h-8 w-8 sm:h-[34px] sm:w-[34px] shrink-0 place-items-center rounded-full",
             hero
               ? "bg-white/15 text-white"
               : "border border-[var(--host-border-card)] bg-[var(--host-bg-raised)] text-[var(--host-text-primary)]",
@@ -666,17 +666,17 @@ export function HostMetricCard({
       </div>
       <div
         className={joinClasses(
-          "relative z-[1] font-display text-[32px] sm:text-[36px] font-bold leading-none tracking-[-0.03em] host-tabular truncate",
+          "relative z-[1] font-display text-[26px] sm:text-[34px] font-bold leading-none tracking-[-0.03em] host-tabular truncate",
           hero ? "text-white" : "text-[var(--host-text-primary)]",
         )}
       >
         {value}
       </div>
-      <div className="relative z-[1] flex items-center justify-between gap-2">
+      <div className="relative z-[1] flex flex-wrap items-center justify-between gap-1.5">
         {subtext && (
           <span
             className={joinClasses(
-              "text-[11.5px] font-medium truncate",
+              "text-[11px] sm:text-[11.5px] font-medium truncate",
               hero ? "text-white/75" : "text-[var(--host-text-muted)]",
             )}
           >
@@ -686,6 +686,59 @@ export function HostMetricCard({
         {badge}
       </div>
     </div>
+  );
+}
+
+export interface HostDockItem<T extends string = string> {
+  id: T;
+  label: string;
+  icon: ReactNode;
+}
+
+export function HostFloatingDock<T extends string>({
+  items,
+  activeId,
+  onSelect,
+  ariaLabel = "Quick mobile navigation",
+}: {
+  items: ReadonlyArray<HostDockItem<T>>;
+  activeId: T;
+  onSelect: (id: T) => void;
+  ariaLabel?: string;
+}) {
+  return (
+    <nav
+      aria-label={ariaLabel}
+      className="lg:hidden fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pb-[env(safe-area-inset-bottom,0px)] pointer-events-none"
+    >
+      <div
+        className="pointer-events-auto grid w-full max-w-[390px] gap-1 rounded-full bg-[var(--host-bg-card)]/95 backdrop-blur-md border border-[var(--host-border-card)] p-1.5 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.45)]"
+        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      >
+        {items.map((item) => {
+          const active = item.id === activeId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelect(item.id)}
+              aria-current={active ? "page" : undefined}
+              className={joinClasses(
+                "relative flex h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-display font-semibold leading-none cursor-pointer transition-colors",
+                active
+                  ? "host-fy-primary text-[var(--host-mint-ink)]"
+                  : "text-[var(--host-text-muted)] hover:text-[var(--host-text-primary)]",
+              )}
+            >
+              <span className="relative" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="relative truncate max-w-full px-1">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 

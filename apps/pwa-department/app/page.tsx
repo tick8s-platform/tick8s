@@ -50,7 +50,7 @@ export default function DepartmentAuthGatewayPage() {
           return;
         }
         if (only.portalType === "gate_scanner") {
-          router.replace(`/${only.eventSlug}/${only.deptSlug ?? "security"}?ws=${only.workstreamId ?? "demo-security"}&demo=1`);
+          router.replace(`/${only.eventSlug}/gate-scanner`);
           return;
         }
       }
@@ -206,9 +206,11 @@ export default function DepartmentAuthGatewayPage() {
               <div className="space-y-2">
                 {assignments.map((item) => {
                   const target =
-                    item.portalType === "department" && item.deptSlug
-                      ? `/${item.eventSlug}/${item.deptSlug}?ws=${item.workstreamId ?? ""}`
-                      : "/";
+                    item.portalType === "gate_scanner"
+                      ? `/${item.eventSlug}/gate-scanner`
+                      : item.portalType === "department" && item.deptSlug
+                        ? `/${item.eventSlug}/${item.deptSlug}?ws=${item.workstreamId ?? ""}`
+                        : "/";
                   const tone =
                     item.role === "leader"
                       ? "mint"

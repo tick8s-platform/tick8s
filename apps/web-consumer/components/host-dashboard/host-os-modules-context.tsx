@@ -118,6 +118,7 @@ interface HostOsModulesContextValue {
     memberId: string,
     deptRole: DepartmentRole,
     contactEmail?: string,
+    portalTypeOverride?: "department" | "gate_scanner",
   ) => void;
   toggleDepartmentMember: (workstreamId: string, memberId: string) => void;
   updateDepartmentShift: (workstreamId: string, shiftNote: string) => void;
@@ -1586,7 +1587,7 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
   );
 
   const syncDepartmentInvite = useCallback(
-    (workstreamId: string, memberId: string, deptRole: DepartmentRole, contactEmail?: string) => {
+    (workstreamId: string, memberId: string, deptRole: DepartmentRole, contactEmail?: string, portalTypeOverride?: "department" | "gate_scanner") => {
       if (dataSource !== "live" || !activeEventId || !session.isSignedIn) return;
       const rawContact =
         contactEmail ?? teamMembers.find((m) => m.id === memberId)?.phoneOrEmail ?? "";
@@ -1597,6 +1598,7 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         workstreamId,
       );
+      const portalType = portalTypeOverride ?? (isUuid ? "department" : "gate_scanner");
       void session.getToken().then((token) => {
         if (!token) return;
         return fetch(
@@ -1606,8 +1608,8 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
             headers: { "content-type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({
               email,
-              portalType: isUuid ? "department" : "gate_scanner",
-              workstreamId: isUuid ? workstreamId : null,
+              portalType,
+              workstreamId: portalType === "department" && isUuid ? workstreamId : null,
               role: inviteRole,
             }),
           },
@@ -1676,7 +1678,7 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
   );
 
   const assignDepartmentMemberWithRole = useCallback(
-    (workstreamId: string, memberId: string, deptRole: DepartmentRole, contactEmail?: string) => {
+    (workstreamId: string, memberId: string, deptRole: DepartmentRole, contactEmail?: string, portalTypeOverride?: "department" | "gate_scanner") => {
       setDepartmentAssignments((prev) => {
         const current = prev[workstreamId] ?? { memberIds: [] };
         const nextMembers = current.memberIds.includes(memberId)
@@ -1698,7 +1700,7 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
         persistDemo("tick8s-demo-dept-assignments", next);
         return next;
       });
-      syncDepartmentInvite(workstreamId, memberId, deptRole, contactEmail);
+      syncDepartmentInvite(workstreamId, memberId, deptRole, contactEmail, portalTypeOverride);
     },
     [persistDemo, syncDepartmentInvite],
   );

@@ -136,6 +136,7 @@ export default function GateSecurityPage() {
         memberId,
         "crew",
         contactEmail,
+        "gate_scanner",
       );
     }
     setNewVolName("");

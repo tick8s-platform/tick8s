@@ -254,6 +254,7 @@ export default function TeamsAndDepartmentsPage() {
         memberId,
         "crew",
         contactEmail,
+        "gate_scanner",
       );
     }
     setVolName("");

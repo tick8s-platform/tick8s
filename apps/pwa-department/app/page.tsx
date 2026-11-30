@@ -62,6 +62,7 @@ export default function DepartmentAuthGatewayPage() {
           ? String((err as { code?: unknown }).code)
           : "";
       if (code === "NOT_INVITED") {
+        setErrorMessage(err instanceof Error ? err.message : "");
         setStatus("not_invited");
       } else {
         setStatus("error");
@@ -152,7 +153,10 @@ export default function DepartmentAuthGatewayPage() {
             <HostEmptyState
               icon={<ShieldAlert className="h-5 w-5 text-[var(--host-crimson-text)]" />}
               title="Not Invited Yet"
-              description="Your Google email is not assigned to any active department or portal. Ask your event organizer to add your email in the Host Dashboard."
+              description={
+                errorMessage ||
+                "Your Google email is not assigned to any active department or portal. Ask your event organizer to add your email in the Host Dashboard."
+              }
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   <HostButton variant="secondary" size="sm" onClick={() => void resolvePortal()}>

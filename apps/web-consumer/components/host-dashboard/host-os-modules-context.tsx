@@ -1594,6 +1594,9 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
       const inviteRole =
         deptRole === "lead" ? "leader" : deptRole === "co_lead" ? "co_leader" : "crew";
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        workstreamId,
+      );
       void session.getToken().then((token) => {
         if (!token) return;
         return fetch(
@@ -1603,8 +1606,8 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
             headers: { "content-type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({
               email,
-              portalType: "department",
-              workstreamId,
+              portalType: isUuid ? "department" : "gate_scanner",
+              workstreamId: isUuid ? workstreamId : null,
               role: inviteRole,
             }),
           },

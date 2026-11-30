@@ -35,11 +35,39 @@ async function resolveDbUserAndEmail(
     [request.user.id],
   );
   const dbUser = userRes.rows[0] ?? (await resolveOrCreateDbUser(fastify.db, request.user));
-  const email = request.user.email ?? (dbUser.email ? dbUser.email.toLowerCase() : null);
-  if (request.user.email && !dbUser.email) {
+  let email = request.user.email ?? (dbUser.email ? dbUser.email.toLowerCase() : null);
+
+  // Fallback: Clerk default session JWTs omit `email` unless customized. Fetch from Clerk Users API.
+  if (!email && process.env.CLERK_SECRET_KEY && request.user.id.startsWith("user_")) {
+    try {
+      const clerkRes = await fetch(
+        `https://api.clerk.com/v1/users/${encodeURIComponent(request.user.id)}`,
+        {
+          headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
+        },
+      );
+      if (clerkRes.ok) {
+        const clerkUser = (await clerkRes.json()) as {
+          primary_email_address_id?: string | null;
+          email_addresses?: Array<{ id: string; email_address?: string }>;
+        };
+        const primary = clerkUser.email_addresses?.find(
+          (e) => e.id === clerkUser.primary_email_address_id,
+        );
+        const resolved = primary?.email_address ?? clerkUser.email_addresses?.[0]?.email_address;
+        if (resolved) {
+          email = resolved.trim().toLowerCase();
+        }
+      }
+    } catch {
+      // Ignore transient Clerk API failures
+    }
+  }
+
+  if (email && !dbUser.email) {
     await fastify.db.query(
       `UPDATE public.users SET email = $1 WHERE id = $2 AND email IS NULL`,
-      [request.user.email.toLowerCase(), dbUser.id],
+      [email, dbUser.id],
     );
   }
   return { dbUserId: dbUser.id, email };

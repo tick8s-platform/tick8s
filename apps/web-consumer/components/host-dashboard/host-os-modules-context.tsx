@@ -557,14 +557,23 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
       };
       const rawDepts = window.localStorage.getItem(`tick8s-demo-${eventKey}-departments`);
       const parsedDepts = rawDepts ? (JSON.parse(rawDepts) as WorkstreamDto[]) : null;
-      if (parsedDepts && parsedDepts.length > 0) {
+      const recoveryKey = `tick8s-demo-${eventKey}-depts-recovered-v1`;
+      const alreadyRecovered = window.localStorage.getItem(recoveryKey) === "1";
+
+      if (parsedDepts && parsedDepts.length > 0 && alreadyRecovered) {
         setDepartments(parsedDepts);
       } else {
-        setDepartments(DEMO_DEPARTMENTS);
+        const base = parsedDepts ?? [];
+        const missing = DEMO_DEPARTMENTS.filter(
+          (def) => !base.some((cur) => cur.name.toLowerCase() === def.name.toLowerCase()),
+        );
+        const merged = [...base, ...missing];
+        setDepartments(merged.length > 0 ? merged : DEMO_DEPARTMENTS);
         window.localStorage.setItem(
           `tick8s-demo-${eventKey}-departments`,
-          JSON.stringify(DEMO_DEPARTMENTS),
+          JSON.stringify(merged.length > 0 ? merged : DEMO_DEPARTMENTS),
         );
+        window.localStorage.setItem(recoveryKey, "1");
       }
       load(
         `tick8s-demo-${eventKey}-dept-assignments`,

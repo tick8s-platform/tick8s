@@ -177,6 +177,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
 TO authenticated, service_role;
 
 -- Scoped RLS Policies (zero cross-department leakage)
+DROP POLICY IF EXISTS invite_self_or_admin ON public.event_team_invites;
 CREATE POLICY invite_self_or_admin ON public.event_team_invites
   FOR SELECT TO authenticated
   USING (
@@ -191,6 +192,7 @@ CREATE POLICY invite_self_or_admin ON public.event_team_invites
     OR (workstream_id IS NOT NULL AND private.in_workstream(workstream_id, ARRAY['leader', 'co_leader', 'crew']))
   );
 
+DROP POLICY IF EXISTS invite_leader_write ON public.event_team_invites;
 CREATE POLICY invite_leader_write ON public.event_team_invites
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -198,15 +200,18 @@ CREATE POLICY invite_leader_write ON public.event_team_invites
     OR (workstream_id IS NOT NULL AND private.in_workstream(workstream_id, ARRAY['leader', 'co_leader']) AND role = 'crew')
   );
 
+DROP POLICY IF EXISTS workstream_member_read ON public.project_workstreams;
 CREATE POLICY workstream_member_read ON public.project_workstreams
   FOR SELECT TO authenticated
   USING (private.in_workstream(id));
 
+DROP POLICY IF EXISTS task_workstream_member_all ON public.project_tasks;
 CREATE POLICY task_workstream_member_all ON public.project_tasks
   FOR ALL TO authenticated
   USING (private.in_workstream(workstream_id))
   WITH CHECK (private.in_workstream(workstream_id, ARRAY['leader', 'co_leader', 'crew']));
 
+DROP POLICY IF EXISTS dept_messages_isolated ON public.department_messages;
 CREATE POLICY dept_messages_isolated ON public.department_messages
   FOR ALL TO authenticated
   USING (
@@ -218,6 +223,7 @@ CREATE POLICY dept_messages_isolated ON public.department_messages
     AND sender_id = private.current_user_id()
   );
 
+DROP POLICY IF EXISTS cross_dept_notif_read ON public.cross_dept_notifications;
 CREATE POLICY cross_dept_notif_read ON public.cross_dept_notifications
   FOR SELECT TO authenticated
   USING (
@@ -226,6 +232,7 @@ CREATE POLICY cross_dept_notif_read ON public.cross_dept_notifications
     OR private.in_event(event_id, ARRAY['admin'])
   );
 
+DROP POLICY IF EXISTS cross_dept_notif_insert ON public.cross_dept_notifications;
 CREATE POLICY cross_dept_notif_insert ON public.cross_dept_notifications
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -236,24 +243,29 @@ CREATE POLICY cross_dept_notif_insert ON public.cross_dept_notifications
     )
   );
 
+DROP POLICY IF EXISTS cross_dept_notif_update ON public.cross_dept_notifications;
 CREATE POLICY cross_dept_notif_update ON public.cross_dept_notifications
   FOR UPDATE TO authenticated
   USING (private.in_workstream(to_workstream_id, ARRAY['leader', 'co_leader']) OR private.in_event(event_id, ARRAY['admin']))
   WITH CHECK (private.in_workstream(to_workstream_id, ARRAY['leader', 'co_leader']) OR private.in_event(event_id, ARRAY['admin']));
 
+DROP POLICY IF EXISTS push_sub_self ON public.push_subscriptions;
 CREATE POLICY push_sub_self ON public.push_subscriptions
   FOR ALL TO authenticated
   USING (user_id = private.current_user_id())
   WITH CHECK (user_id = private.current_user_id());
 
+DROP POLICY IF EXISTS attendee_bans_security_read ON public.attendee_bans;
 CREATE POLICY attendee_bans_security_read ON public.attendee_bans
   FOR SELECT TO authenticated
   USING (private.in_event(event_id));
 
+DROP POLICY IF EXISTS attendee_bans_security_write ON public.attendee_bans;
 CREATE POLICY attendee_bans_security_write ON public.attendee_bans
   FOR INSERT TO authenticated
   WITH CHECK (banned_by = private.current_user_id() AND private.in_event(event_id));
 
+DROP POLICY IF EXISTS dept_module_records_isolated ON public.department_module_records;
 CREATE POLICY dept_module_records_isolated ON public.department_module_records
   FOR ALL TO authenticated
   USING (private.in_workstream(workstream_id))

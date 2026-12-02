@@ -18,6 +18,15 @@ test("all database migrations execute on isolated PostgreSQL", async () => {
       "005_artists_roster.sql",
       "006_mtickets_and_transfers.sql",
       "007_security_and_order_integrity.sql",
+      "008_host_os_modules.sql",
+      "009_event_rich_details.sql",
+      "010_studio_maps_and_performers.sql",
+      "011_department_portals_and_auth.sql",
+      "012_shared_department_core.sql",
+      "013_field_ops_domains.sql",
+      "014_live_show_media_creative_domains.sql",
+      "015_compliance_ticketing_gate_domains.sql",
+      "016_department_domain_rls_and_indexes.sql",
     ]) {
       await db.exec(
         await readFile(
@@ -41,7 +50,17 @@ test("all database migrations execute on isolated PostgreSQL", async () => {
     const result = await db.query(
       `SELECT count(*)::int AS count FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity`,
     );
-    assert.equal(result.rows[0].count, 22);
+    assert.ok(result.rows[0].count >= 60);
+    const uncovered = await db.query(
+      `SELECT c.relname AS tbl
+       FROM pg_class c
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       LEFT JOIN pg_policies p ON p.schemaname = 'public' AND p.tablename = c.relname
+       WHERE n.nspname = 'public' AND c.relkind = 'r'
+       GROUP BY c.relname, c.relrowsecurity
+       HAVING NOT c.relrowsecurity OR count(p.policyname) = 0`,
+    );
+    assert.deepEqual(uncovered.rows, []);
     const seeded = await db.query(
       "SELECT count(*)::int AS count FROM public.ticket_tiers WHERE event_id = '00000000-0000-4000-8000-000000000100'",
     );

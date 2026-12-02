@@ -45,12 +45,166 @@ export interface DbUserRecord {
 }
 
 /**
- * Resolves the internal UUID for a Clerk-authenticated caller, creating a
- * minimal customer record on demand if the Clerk webhook has not landed yet.
+ * Resolves a verified primary email from the Clerk session claim or Clerk Users API fallback.
+ * Throws 403 if the session explicitly marks the email as unverified.
+ */
+export async function resolveVerifiedEmail(
+  authUser: Pick<AuthUser, "id" | "email" | "emailVerified">,
+  fallbackDbEmail?: string | null,
+): Promise<string | null> {
+  if (authUser.email && authUser.emailVerified === false) {
+    throw Object.assign(new Error("Verified Google email is required"), {
+      statusCode: 403,
+    });
+  }
+  const direct = (authUser.email ?? fallbackDbEmail ?? null)?.trim().toLowerCase() ?? null;
+  if (direct) return direct;
+
+  if (process.env.CLERK_SECRET_KEY && authUser.id.startsWith("user_")) {
+    try {
+      const clerkRes = await fetch(
+        `https://api.clerk.com/v1/users/${encodeURIComponent(authUser.id)}`,
+        {
+          headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
+        },
+      );
+      if (clerkRes.ok) {
+        const clerkUser = (await clerkRes.json()) as {
+          primary_email_address_id?: string | null;
+          email_addresses?: Array<{
+            id: string;
+            email_address?: string;
+            verification?: { status?: string | null };
+          }>;
+        };
+        const primary = clerkUser.email_addresses?.find(
+          (e) => e.id === clerkUser.primary_email_address_id,
+        );
+        const candidate = primary ?? clerkUser.email_addresses?.[0];
+        if (candidate?.email_address) {
+          const verificationStatus = candidate.verification?.status;
+          if (verificationStatus && verificationStatus !== "verified") {
+            throw Object.assign(new Error("Verified Google email is required"), {
+              statusCode: 403,
+            });
+          }
+          return candidate.email_address.trim().toLowerCase();
+        }
+      }
+    } catch (err) {
+      if (typeof err === "object" && err !== null && "statusCode" in err) {
+        throw err;
+      }
+      // Ignore transient Clerk API network failures
+    }
+  }
+  return null;
+}
+
+/**
+ * Reconciles pre-onboarded invites and placeholder accounts (`team_*`, `prom_*`, `staff_*`)
+ * onto the live Google/Clerk database user matching the verified email.
+ */
+export async function claimPendingEmailAssignments(
+  db: DbQueryable,
+  dbUserId: string,
+  normalizedEmail: string | null,
+): Promise<void> {
+  if (!normalizedEmail) return;
+
+  await db
+    .query(
+      `UPDATE public.users SET email = $1, updated_at = now()
+       WHERE id = $2 AND (email IS NULL OR lower(email) <> $1)`,
+      [normalizedEmail, dbUserId],
+    )
+    .catch(() => undefined);
+
+  await db
+    .query(
+      `UPDATE public.event_team_invites
+       SET user_id = $1, updated_at = now()
+       WHERE lower(email) = $2 AND user_id IS NULL AND is_active = true`,
+      [dbUserId, normalizedEmail],
+    )
+    .catch(() => undefined);
+
+  const placeholders = await db
+    .query<{ id: string; role: string }>(
+      `SELECT id, role
+       FROM public.users
+       WHERE lower(email) = $1
+         AND id <> $2
+         AND (clerk_user_id LIKE 'team\\_%' OR clerk_user_id LIKE 'prom\\_%' OR clerk_user_id LIKE 'staff\\_%')`,
+      [normalizedEmail, dbUserId],
+    )
+    .catch(() => ({ rows: [] as Array<{ id: string; role: string }> }));
+
+  for (const ph of placeholders.rows) {
+    if (!ph.id) continue;
+    await db
+      .query(
+        `INSERT INTO public.organization_members (organization_id, user_id, role)
+         SELECT organization_id, $1, role FROM public.organization_members WHERE user_id = $2
+         ON CONFLICT (organization_id, user_id) DO NOTHING`,
+        [dbUserId, ph.id],
+      )
+      .catch(() => undefined);
+    await db
+      .query(`DELETE FROM public.organization_members WHERE user_id = $1`, [ph.id])
+      .catch(() => undefined);
+
+    await db
+      .query(
+        `UPDATE public.promoters SET user_id = $1 WHERE user_id = $2
+         AND NOT EXISTS (SELECT 1 FROM public.promoters p2 WHERE p2.event_id = promoters.event_id AND p2.user_id = $1)`,
+        [dbUserId, ph.id],
+      )
+      .catch(() => undefined);
+
+    await db
+      .query(
+        `INSERT INTO public.department_memberships (event_id, workstream_id, user_id, dept_slug, role)
+         SELECT event_id, workstream_id, $1, dept_slug, role FROM public.department_memberships WHERE user_id = $2
+         ON CONFLICT (event_id, workstream_id, user_id) DO NOTHING`,
+        [dbUserId, ph.id],
+      )
+      .catch(() => undefined);
+    await db
+      .query(`DELETE FROM public.department_memberships WHERE user_id = $1`, [ph.id])
+      .catch(() => undefined);
+
+    await db
+      .query(
+        `UPDATE public.event_team_invites SET user_id = $1, updated_at = now() WHERE user_id = $2`,
+        [dbUserId, ph.id],
+      )
+      .catch(() => undefined);
+
+    if (ph.role === "promoter" || ph.role === "organizer") {
+      await db
+        .query(
+          `UPDATE public.users SET role = $1, updated_at = now()
+           WHERE id = $2 AND role = 'customer'`,
+          [ph.role, dbUserId],
+        )
+        .catch(() => undefined);
+    }
+
+    await db
+      .query(`DELETE FROM public.users WHERE id = $1`, [ph.id])
+      .catch(() => undefined);
+  }
+}
+
+/**
+ * Resolves the internal UUID for a Clerk-authenticated caller, claiming any matching
+ * pre-invited placeholder account or creating a minimal customer record on demand.
  */
 export async function resolveOrCreateDbUser(
   db: DbQueryable,
   authUser: AuthUser,
+  verifiedEmail?: string | null,
 ): Promise<DbUserRecord> {
   const existing = await db.query<DbUserRecord>(
     `SELECT id, clerk_user_id, phone_number, full_name, role, email,
@@ -60,20 +214,49 @@ export async function resolveOrCreateDbUser(
     [authUser.id],
   );
   if (existing.rows[0]) {
+    if (verifiedEmail && !existing.rows[0].email) {
+      await claimPendingEmailAssignments(db, existing.rows[0].id, verifiedEmail);
+    }
     return existing.rows[0];
   }
 
+  const emailToUse = verifiedEmail ?? authUser.email?.trim().toLowerCase() ?? null;
+  if (emailToUse) {
+    const claimed = await db
+      .query<DbUserRecord>(
+        `UPDATE public.users
+         SET clerk_user_id = $1, email = $2, updated_at = now()
+         WHERE id = (
+           SELECT id FROM public.users
+           WHERE lower(email) = $2
+             AND (clerk_user_id LIKE 'team\\_%' OR clerk_user_id LIKE 'prom\\_%' OR clerk_user_id LIKE 'staff\\_%')
+           ORDER BY created_at ASC
+           LIMIT 1
+         )
+         RETURNING id, clerk_user_id, phone_number, full_name, role, email,
+                   home_district, institution_name, student_roll_no, is_student_verified, created_at`,
+        [authUser.id, emailToUse],
+      )
+      .catch(() => ({ rows: [] as DbUserRecord[] }));
+    if (claimed.rows[0]) {
+      await claimPendingEmailAssignments(db, claimed.rows[0].id, emailToUse);
+      return claimed.rows[0];
+    }
+  }
+
   const inserted = await db.query<DbUserRecord>(
-    `INSERT INTO public.users (clerk_user_id, full_name, role)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (clerk_user_id) DO UPDATE SET clerk_user_id = EXCLUDED.clerk_user_id
+    `INSERT INTO public.users (clerk_user_id, full_name, email, role)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (clerk_user_id) DO UPDATE
+     SET email = COALESCE(EXCLUDED.email, public.users.email)
      RETURNING id, clerk_user_id, phone_number, full_name, role, email,
                home_district, institution_name, student_roll_no, is_student_verified, created_at`,
-    [authUser.id, "Tick8s Attendee", authUser.role],
+    [authUser.id, "Tick8s Attendee", emailToUse, authUser.role],
   );
   if (!inserted.rows[0]) {
     throw new Error("Failed to resolve user record");
   }
+  await claimPendingEmailAssignments(db, inserted.rows[0].id, emailToUse);
   return inserted.rows[0];
 }
 

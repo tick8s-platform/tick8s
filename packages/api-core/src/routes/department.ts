@@ -14,7 +14,8 @@ import {
 } from "@tick8s/types";
 import { z } from "zod";
 import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from "fastify";
-import { resolveOrCreateDbUser, withDbTransaction } from "../services/ticket-minting.js";
+import { withDbTransaction } from "../services/ticket-minting.js";
+import { resolveAuthenticatedIdentity } from "../services/department-access.js";
 
 interface MembershipContext {
   dbUserId: string;
@@ -23,63 +24,13 @@ interface MembershipContext {
   role: DepartmentRole;
 }
 
-async function resolveDbUserAndEmail(
-  fastify: FastifyInstance,
-  request: FastifyRequest,
-): Promise<{ dbUserId: string; email: string | null }> {
-  if (!request.user) {
-    throw Object.assign(new Error("Authentication required"), { statusCode: 401 });
-  }
-  const userRes = await fastify.db.query<{ id: string; email: string | null }>(
-    `SELECT id, email FROM public.users WHERE clerk_user_id = $1 LIMIT 1`,
-    [request.user.id],
-  );
-  const dbUser = userRes.rows[0] ?? (await resolveOrCreateDbUser(fastify.db, request.user));
-  let email = request.user.email ?? (dbUser.email ? dbUser.email.toLowerCase() : null);
-
-  // Fallback: Clerk default session JWTs omit `email` unless customized. Fetch from Clerk Users API.
-  if (!email && process.env.CLERK_SECRET_KEY && request.user.id.startsWith("user_")) {
-    try {
-      const clerkRes = await fetch(
-        `https://api.clerk.com/v1/users/${encodeURIComponent(request.user.id)}`,
-        {
-          headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
-        },
-      );
-      if (clerkRes.ok) {
-        const clerkUser = (await clerkRes.json()) as {
-          primary_email_address_id?: string | null;
-          email_addresses?: Array<{ id: string; email_address?: string }>;
-        };
-        const primary = clerkUser.email_addresses?.find(
-          (e) => e.id === clerkUser.primary_email_address_id,
-        );
-        const resolved = primary?.email_address ?? clerkUser.email_addresses?.[0]?.email_address;
-        if (resolved) {
-          email = resolved.trim().toLowerCase();
-        }
-      }
-    } catch {
-      // Ignore transient Clerk API failures
-    }
-  }
-
-  if (email && !dbUser.email) {
-    await fastify.db.query(
-      `UPDATE public.users SET email = $1 WHERE id = $2 AND email IS NULL`,
-      [email, dbUser.id],
-    );
-  }
-  return { dbUserId: dbUser.id, email };
-}
-
 async function requireWorkstreamAccess(
   fastify: FastifyInstance,
   request: FastifyRequest,
   workstreamId: string,
   allowedRoles: readonly DepartmentRole[] = ["leader", "co_leader", "crew"],
 ): Promise<MembershipContext> {
-  const { dbUserId, email } = await resolveDbUserAndEmail(fastify, request);
+  const { dbUserId, email } = await resolveAuthenticatedIdentity(fastify, request);
 
   const memberRes = await fastify.db.query<{
     eventId: string;
@@ -142,50 +93,92 @@ export const departmentRoutes: FastifyPluginAsync = async (fastify) => {
     "/api/v1/auth/resolve-portal",
     { preHandler: async (request) => fastify.authenticate(request) },
     async (request, reply) => {
-      if (request.user?.email && request.user.emailVerified === false) {
-        throw Object.assign(new Error("Verified Google email is required"), {
-          statusCode: 403,
-        });
-      }
-      const { dbUserId, email } = await resolveDbUserAndEmail(fastify, request);
+      const { dbUserId, email } = await resolveAuthenticatedIdentity(fastify, request);
       if (!email) {
         return reply.code(403).send({
           status: "ERROR",
           error: {
             code: "NOT_INVITED",
-            message: "No email found on account. Ask your organizer for an invite.",
+            message: "No verified email found on account. Ask your organizer for an invite.",
           },
         });
       }
 
-      // Backfill user_id on matching invites
-      await fastify.db.query(
-        `UPDATE public.event_team_invites
-         SET user_id = $1, updated_at = now()
-         WHERE lower(email) = lower($2) AND user_id IS NULL AND is_active = true`,
-        [dbUserId, email],
-      );
+      const [res, promoRes, orgRes] = await Promise.all([
+        fastify.db.query<ResolvedPortalAssignment>(
+          `SELECT eti.event_id AS "eventId",
+                  e.slug AS "eventSlug",
+                  e.title AS "eventTitle",
+                  eti.portal_type AS "portalType",
+                  eti.workstream_id AS "workstreamId",
+                  pw.slug AS "deptSlug",
+                  pw.name AS "deptName",
+                  eti.role,
+                  COALESCE(pw.enabled_modules, '{"chat":true,"tasks":true}'::jsonb) AS "enabledModules",
+                  eti.shift_label AS "shiftLabel"
+           FROM public.event_team_invites eti
+           JOIN public.events e ON e.id = eti.event_id
+           LEFT JOIN public.project_workstreams pw ON pw.id = eti.workstream_id
+           WHERE (lower(eti.email) = lower($1) OR eti.user_id = $2)
+             AND eti.is_active = true
+           ORDER BY eti.created_at DESC`,
+          [email, dbUserId],
+        ),
+        fastify.db
+          .query<ResolvedPortalAssignment>(
+            `SELECT p.event_id AS "eventId",
+                    e.slug AS "eventSlug",
+                    e.title AS "eventTitle",
+                    'promoter'::text AS "portalType",
+                    NULL::uuid AS "workstreamId",
+                    NULL::text AS "deptSlug",
+                    'Promoter & Sales'::text AS "deptName",
+                    'promoter'::text AS role,
+                    '{"chat":true,"tasks":true}'::jsonb AS "enabledModules",
+                    p.referral_code AS "shiftLabel"
+             FROM public.promoters p
+             JOIN public.events e ON e.id = p.event_id
+             WHERE p.user_id = $1 AND p.is_active = true
+             ORDER BY e.starts_at DESC`,
+            [dbUserId],
+          )
+          .catch(() => ({ rows: [] as ResolvedPortalAssignment[] })),
+        fastify.db
+          .query<ResolvedPortalAssignment>(
+            `SELECT e.id AS "eventId",
+                    e.slug AS "eventSlug",
+                    e.title AS "eventTitle",
+                    'department'::text AS "portalType",
+                    NULL::uuid AS "workstreamId",
+                    'my-work'::text AS "deptSlug",
+                    'Organizer Lead (All Teams)'::text AS "deptName",
+                    'leader'::text AS role,
+                    '{"chat":true,"tasks":true}'::jsonb AS "enabledModules",
+                    'Organizer Oversight'::text AS "shiftLabel"
+             FROM public.events e
+             JOIN public.organizations o ON o.id = e.organization_id
+             LEFT JOIN public.organization_members om
+               ON om.organization_id = o.id AND om.user_id = $1 AND om.role = 'admin'
+             WHERE o.owner_id = $1 OR om.user_id IS NOT NULL
+             ORDER BY e.starts_at DESC`,
+            [dbUserId],
+          )
+          .catch(() => ({ rows: [] as ResolvedPortalAssignment[] })),
+      ]);
 
-      const res = await fastify.db.query<ResolvedPortalAssignment>(
-        `SELECT eti.event_id AS "eventId",
-                e.slug AS "eventSlug",
-                e.title AS "eventTitle",
-                eti.portal_type AS "portalType",
-                eti.workstream_id AS "workstreamId",
-                pw.slug AS "deptSlug",
-                pw.name AS "deptName",
-                eti.role,
-                COALESCE(pw.enabled_modules, '{"chat":true,"tasks":true}'::jsonb) AS "enabledModules",
-                eti.shift_label AS "shiftLabel"
-         FROM public.event_team_invites eti
-         JOIN public.events e ON e.id = eti.event_id
-         LEFT JOIN public.project_workstreams pw ON pw.id = eti.workstream_id
-         WHERE lower(eti.email) = lower($1) AND eti.is_active = true
-         ORDER BY eti.created_at DESC`,
-        [email],
-      );
+      const merged = [...res.rows];
+      for (const promoRow of promoRes.rows) {
+        if (!merged.some((r) => r.eventId === promoRow.eventId && r.portalType === "promoter")) {
+          merged.push(promoRow);
+        }
+      }
+      for (const orgRow of orgRes.rows) {
+        if (!merged.some((r) => r.eventId === orgRow.eventId && r.portalType === "department")) {
+          merged.push(orgRow);
+        }
+      }
 
-      if (res.rows.length === 0) {
+      if (merged.length === 0) {
         return reply.code(403).send({
           status: "ERROR",
           error: {
@@ -195,21 +188,21 @@ export const departmentRoutes: FastifyPluginAsync = async (fastify) => {
         });
       }
 
-      const first = res.rows[0]!;
+      const first = merged[0]!;
       const singleTarget =
-        res.rows.length === 1
+        merged.length === 1
           ? first.portalType === "department" && first.deptSlug
             ? `/${first.eventSlug}/${first.deptSlug}`
-            : first.portalType === "promoter"
-              ? `/promoter/${first.eventSlug}`
-              : `/scanner/${first.eventSlug}`
+            : first.portalType === "gate_scanner"
+              ? `/${first.eventSlug}/gate-scanners`
+              : "/"
           : "/switch-portal";
 
       return {
         status: "SUCCESS",
         data: {
           email,
-          assignments: res.rows,
+          assignments: merged,
           redirectTarget: singleTarget,
         },
       };

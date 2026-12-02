@@ -1,13 +1,197 @@
-import { idempotencyHeadersSchema, issueCashTicketSchema } from "@tick8s/types";
+import {
+  idempotencyHeadersSchema,
+  issueCashTicketSchema,
+  type PromoterDashboardAssignmentDto,
+} from "@tick8s/types";
 import type { FastifyPluginAsync } from "fastify";
 import { randomBytes, randomUUID } from "node:crypto";
 import { requireRoles } from "../plugins/auth.js";
+import { resolveAuthenticatedIdentity } from "../services/department-access.js";
 import {
   packEncryptedSeed,
   resolveManifestKey,
 } from "../services/ticket-minting.js";
 
 export const promoterRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.get(
+    "/api/v1/promoters/dashboard",
+    {
+      preHandler: async (request) => fastify.authenticate(request),
+    },
+    async (request, reply) => {
+      const { dbUserId } = await resolveAuthenticatedIdentity(fastify, request);
+
+      const promoterRows = await fastify.db.query<{
+        promoterId: string;
+        eventId: string;
+        eventSlug: string;
+        eventTitle: string;
+        venueName: string;
+        startsAt: string | Date;
+        referralCode: string;
+        upiVpa: string | null;
+        targetQuota: number;
+        commissionRatePercent: string | number;
+        maxDailyFloatInr: string | number;
+        todayCashCollectedInr: string | number;
+        totalCashCollectedInr: string | number;
+        totalCommissionInr: string | number;
+        ticketsSoldCount: string | number;
+      }>(
+        `SELECT p.id AS "promoterId",
+                p.event_id AS "eventId",
+                e.slug AS "eventSlug",
+                e.title AS "eventTitle",
+                e.venue_name AS "venueName",
+                e.starts_at AS "startsAt",
+                p.referral_code AS "referralCode",
+                ops.upi_vpa AS "upiVpa",
+                p.target_quota AS "targetQuota",
+                p.commission_rate_percent AS "commissionRatePercent",
+                p.max_daily_float AS "maxDailyFloatInr",
+                COALESCE((
+                  SELECT SUM(pcl.amount_collected)
+                  FROM public.promoter_cash_ledger pcl
+                  WHERE pcl.promoter_id = p.id
+                    AND pcl.created_at >= (now() AT TIME ZONE 'Asia/Kolkata')::date::timestamptz
+                ), 0) AS "todayCashCollectedInr",
+                COALESCE((
+                  SELECT SUM(pcl.amount_collected)
+                  FROM public.promoter_cash_ledger pcl
+                  WHERE pcl.promoter_id = p.id
+                ), 0) AS "totalCashCollectedInr",
+                COALESCE((
+                  SELECT SUM(pcl.promoter_commission)
+                  FROM public.promoter_cash_ledger pcl
+                  WHERE pcl.promoter_id = p.id
+                ), 0) AS "totalCommissionInr",
+                COALESCE((
+                  SELECT COUNT(*)
+                  FROM public.orders o
+                  WHERE o.promoter_id = p.id AND o.status = 'paid'
+                ), 0)::int AS "ticketsSoldCount"
+         FROM public.promoters p
+         JOIN public.events e ON e.id = p.event_id
+         LEFT JOIN public.organization_payout_settings ops
+           ON ops.organization_id = e.organization_id
+         WHERE p.user_id = $1 AND p.is_active = true
+         ORDER BY e.starts_at DESC`,
+        [dbUserId],
+      );
+
+      if (promoterRows.rows.length === 0) {
+        return reply.code(403).send({
+          status: "ERROR",
+          error: {
+            code: "FORBIDDEN",
+            message: "No active promoter assignments found for this account",
+            requestId: request.id,
+          },
+        });
+      }
+
+      const assignments: PromoterDashboardAssignmentDto[] = await Promise.all(
+        promoterRows.rows.map(async (row) => {
+          const [tiersRes, salesRes] = await Promise.all([
+            fastify.db.query<{
+              id: string;
+              name: string;
+              priceInr: string | number;
+              totalCapacity: number;
+              seatsSold: number;
+            }>(
+              `SELECT id, name, price_inr AS "priceInr", total_capacity AS "totalCapacity", seats_sold AS "seatsSold"
+               FROM public.ticket_tiers
+               WHERE event_id = $1 AND is_active = true
+               ORDER BY price_inr ASC`,
+              [row.eventId],
+            ),
+            fastify.db.query<{
+              id: string;
+              orderId: string;
+              attendeeName: string;
+              tierName: string | null;
+              paymentMode: string;
+              amountInr: string | number;
+              commissionInr: string | number;
+              createdAt: string | Date;
+            }>(
+              `SELECT o.id,
+                      o.id AS "orderId",
+                      o.attendee_name AS "attendeeName",
+                      tt.name AS "tierName",
+                      o.payment_mode AS "paymentMode",
+                      COALESCE(pcl.amount_collected, o.net_amount) AS "amountInr",
+                      COALESCE(pcl.promoter_commission, 0) AS "commissionInr",
+                      o.created_at AS "createdAt"
+               FROM public.orders o
+               LEFT JOIN public.ticket_tiers tt ON tt.id = o.tier_id
+               LEFT JOIN public.promoter_cash_ledger pcl ON pcl.order_id = o.id
+               WHERE o.promoter_id = $1 AND o.status = 'paid'
+               ORDER BY o.created_at DESC
+               LIMIT 20`,
+              [row.promoterId],
+            ),
+          ]);
+
+          return {
+            promoterId: row.promoterId,
+            eventId: row.eventId,
+            eventSlug: row.eventSlug,
+            eventTitle: row.eventTitle,
+            venueName: row.venueName,
+            startsAt:
+              row.startsAt instanceof Date
+                ? row.startsAt.toISOString()
+                : String(row.startsAt),
+            referralCode: row.referralCode,
+            upiVpa: row.upiVpa?.trim() || "",
+            targetQuota: Number(row.targetQuota ?? 50),
+            commissionRatePercent: Number(row.commissionRatePercent ?? 0),
+            maxDailyFloatInr: Number(row.maxDailyFloatInr ?? 10000),
+            todayCashCollectedInr: Number(row.todayCashCollectedInr ?? 0),
+            totalCashCollectedInr: Number(row.totalCashCollectedInr ?? 0),
+            totalCommissionInr: Number(row.totalCommissionInr ?? 0),
+            ticketsSoldCount: Number(row.ticketsSoldCount ?? 0),
+            tiers: tiersRes.rows.map((t) => {
+              const priceInr = Number(t.priceInr);
+              return {
+                id: t.id,
+                name: t.name,
+                priceInr,
+                pricePaise: Math.round(priceInr * 100),
+                remaining: Math.max(0, Number(t.totalCapacity) - Number(t.seatsSold)),
+              };
+            }),
+            recentSales: salesRes.rows.map((s) => ({
+              id: s.id,
+              orderId: s.orderId,
+              attendeeName: s.attendeeName,
+              tierName: s.tierName ?? "Event Pass",
+              paymentMode:
+                s.paymentMode === "cash"
+                  ? "cash"
+                  : s.paymentMode === "upi"
+                    ? "upi"
+                    : "online",
+              amountInr: Number(s.amountInr),
+              commissionInr: Number(s.commissionInr),
+              createdAt:
+                s.createdAt instanceof Date
+                  ? s.createdAt.toISOString()
+                  : String(s.createdAt),
+            })),
+          };
+        }),
+      );
+
+      return {
+        status: "SUCCESS",
+        data: { assignments },
+      };
+    },
+  );
+
   fastify.post(
     "/api/v1/promoters/pos/issue-cash-ticket",
     {

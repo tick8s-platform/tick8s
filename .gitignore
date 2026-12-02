@@ -52,3 +52,6 @@ coverage/
 *.db
 *.sqlite
 test-results/
+
+.vercel
+.env*

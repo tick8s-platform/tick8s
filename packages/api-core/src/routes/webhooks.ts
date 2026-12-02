@@ -2,7 +2,11 @@ import type { FastifyPluginAsync } from "fastify";
 import { verifyHmacSignature } from "@tick8s/crypto";
 import { Webhook } from "svix";
 import { RedisInventoryLock } from "../services/redlock.js";
-import { mintTicketsForOrder, withDbTransaction } from "../services/ticket-minting.js";
+import {
+  claimPendingEmailAssignments,
+  mintTicketsForOrder,
+  withDbTransaction,
+} from "../services/ticket-minting.js";
 
 interface RazorpayPaymentEntity {
   id?: string;
@@ -243,21 +247,27 @@ export const webhookRoutes: FastifyPluginAsync = async (fastify) => {
         payload.data?.id
       ) {
         const phone = payload.data.phone_numbers?.[0]?.phone_number ?? null;
-        const email = payload.data.email_addresses?.[0]?.email_address ?? null;
+        const email =
+          payload.data.email_addresses?.[0]?.email_address?.trim().toLowerCase() ??
+          null;
         const fullName =
           `${payload.data.first_name ?? ""} ${payload.data.last_name ?? ""}`.trim() ||
           "Tick8s Attendee";
 
         try {
-          await fastify.db.query(
+          const synced = await fastify.db.query<{ id: string }>(
             `INSERT INTO public.users (clerk_user_id, phone_number, email, full_name)
              VALUES ($1, $2, $3, $4)
              ON CONFLICT (clerk_user_id) DO UPDATE
              SET phone_number = COALESCE(EXCLUDED.phone_number, public.users.phone_number),
                  email = COALESCE(EXCLUDED.email, public.users.email),
-                 full_name = CASE WHEN EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE public.users.full_name END`,
+                 full_name = CASE WHEN EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE public.users.full_name END
+             RETURNING id`,
             [payload.data.id, phone, email, fullName],
           );
+          if (synced.rows[0]?.id && email) {
+            await claimPendingEmailAssignments(fastify.db, synced.rows[0].id, email);
+          }
         } catch (err) {
           if (
             typeof err === "object" &&
@@ -266,14 +276,18 @@ export const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             (err as { code?: string }).code === "23505"
           ) {
             // Avoid failing Clerk user sync if an unverified profile claimed the phone number
-            await fastify.db.query(
+            const synced = await fastify.db.query<{ id: string }>(
               `INSERT INTO public.users (clerk_user_id, email, full_name)
                VALUES ($1, $2, $3)
                ON CONFLICT (clerk_user_id) DO UPDATE
                SET email = COALESCE(EXCLUDED.email, public.users.email),
-                   full_name = CASE WHEN EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE public.users.full_name END`,
+                   full_name = CASE WHEN EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE public.users.full_name END
+               RETURNING id`,
               [payload.data.id, email, fullName],
             );
+            if (synced.rows[0]?.id && email) {
+              await claimPendingEmailAssignments(fastify.db, synced.rows[0].id, email);
+            }
           } else {
             throw err;
           }

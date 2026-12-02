@@ -26,6 +26,8 @@ import { gateRoutes } from "./routes/gate.js";
 import { webhookRoutes } from "./routes/webhooks.js";
 import { userRoutes } from "./routes/users.js";
 import { departmentRoutes } from "./routes/department.js";
+import { departmentCoreRoutes } from "./routes/department-core.js";
+import { departmentDomainRoutes } from "./routes/department-domains.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -82,7 +84,8 @@ export async function buildServer(
   await fastify.register(rateLimit, {
     max: 100,
     timeWindow: "1 minute",
-    allowList: (request) => request.url === "/api/v1/health",
+    allowList: (request) =>
+      request.url === "/api/v1/health" || request.url === "/health",
   });
   await fastify.register(redisPlugin, {
     ...(options.redis ? { client: options.redis } : {}),
@@ -136,6 +139,8 @@ export async function buildServer(
   await fastify.register(webhookRoutes);
   await fastify.register(userRoutes);
   await fastify.register(departmentRoutes);
+  await fastify.register(departmentCoreRoutes);
+  await fastify.register(departmentDomainRoutes);
   return fastify;
 }
 function ensureEnvLoaded(): void {

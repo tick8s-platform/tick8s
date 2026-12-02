@@ -263,3 +263,165 @@ test("enforces strict department isolation and Leader vs Co-Leader vs Crew privi
     server.close();
   }
 });
+
+test("my-work returns camelCase MyWorkSummary and attendance check-in/out roundtrips", async () => {
+  const { server, jwksUrl, issueToken } = await startTestJwksServer();
+  const prevJwks = process.env.CLERK_JWKS_URL;
+  process.env.CLERK_JWKS_URL = jwksUrl;
+
+  const eventId = "22222222-2222-4222-8222-222222222222";
+  const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const shiftId = "77777777-7777-4777-8777-777777777777";
+  let checkedInAt = null;
+  let checkedOutAt = null;
+
+  const db = {
+    async query(sql, params = []) {
+      const q = String(sql).replace(/\s+/g, " ").trim();
+      if (q.includes("FROM public.users WHERE clerk_user_id")) {
+        return { rows: [{ id: userId, email: "colead@tick8s.in" }] };
+      }
+      if (q.startsWith("SELECT id, slug, title FROM public.events WHERE slug")) {
+        return { rows: [{ id: eventId, slug: "sasaram-utsav-2026", title: "Sasaram Utsav 2026" }] };
+      }
+      if (q.includes("FROM public.events e JOIN public.organizations")) {
+        return { rows: [] };
+      }
+      if (q.includes("FROM public.department_memberships")) {
+        return { rows: [{ dept_slug: "medical", role: "co_leader", workstream_id: "33333333-3333-4333-8333-333333333333" }] };
+      }
+      if (q.includes("FROM public.event_team_invites eti")) {
+        return { rows: [] };
+      }
+      if (q.includes("FROM public.department_tasks")) {
+        return {
+          rows: [
+            {
+              id: "66666666-6666-4666-8666-666666666666",
+              dept_slug: "medical",
+              title: "Restock ORS Satchets",
+              priority: "high",
+              status: "in_progress",
+              zone_label: "Medical Bay 1",
+              due_at: "2026-12-02T14:00:00Z",
+            },
+          ],
+        };
+      }
+      if (q.includes("FROM public.department_announcements")) {
+        return {
+          rows: [
+            {
+              id: "88888888-8888-4888-8888-888888888888",
+              dept_slug: "medical",
+              title: "Gate 1 Surge Advisory",
+              body: "Keep stretchers ready near Gate 1.",
+              severity: "urgent",
+              created_at: "2026-12-02T10:00:00Z",
+            },
+          ],
+        };
+      }
+      if (q.includes("FROM public.department_shifts s") && q.includes("LIMIT 1")) {
+        return {
+          rows: [
+            {
+              id: shiftId,
+              dept_slug: "medical",
+              zone_label: "Main Medical Tent",
+              starts_at: "2026-12-02T12:00:00Z",
+              ends_at: "2026-12-02T22:00:00Z",
+              supervisor_name: "Dr. Ananya Tiwari",
+              supervisor_phone: "+919800112233",
+              checked_in_at: checkedInAt,
+            },
+          ],
+        };
+      }
+      if (q.startsWith("SELECT id, user_id FROM public.department_shifts")) {
+        return { rows: params[0] === shiftId ? [{ id: shiftId, user_id: userId }] : [] };
+      }
+      if (q === "BEGIN" || q === "COMMIT" || q === "ROLLBACK") {
+        return { rows: [] };
+      }
+      if (q.startsWith("SELECT id FROM public.attendance_records")) {
+        return { rows: [] };
+      }
+      if (q.startsWith("INSERT INTO public.attendance_records")) {
+        checkedInAt = "2026-12-02T12:05:00Z";
+        return {
+          rows: [
+            {
+              id: "99999999-9999-4999-8999-999999999999",
+              shiftId,
+              userId,
+              checkInMethod: params[2],
+              checkedInAt,
+              checkedOutAt: null,
+            },
+          ],
+        };
+      }
+      if (q.startsWith("UPDATE public.attendance_records SET checked_out_at")) {
+        checkedOutAt = "2026-12-02T22:02:00Z";
+        return {
+          rows: [
+            {
+              id: "99999999-9999-4999-8999-999999999999",
+              shiftId,
+              userId,
+              checkInMethod: "manual",
+              checkedInAt,
+              checkedOutAt,
+            },
+          ],
+        };
+      }
+      return { rows: [] };
+    },
+    async connect() {
+      return { query: this.query.bind(this), release() {} };
+    },
+  };
+
+  try {
+    const app = await buildServer({ db });
+    const token = await issueToken("sub_med_co", "colead@tick8s.in");
+
+    const myWorkRes = await app.inject({
+      method: "GET",
+      url: "/api/v1/events/sasaram-utsav-2026/my-work",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(myWorkRes.statusCode, 200);
+    const body = myWorkRes.json();
+    assert.equal(body.data.activeShift.shiftId, shiftId);
+    assert.equal(body.data.activeShift.deptSlug, "medical");
+    assert.equal(body.data.activeShift.deptName, "Medical");
+    assert.equal(body.data.activeShift.zoneLabel, "Main Medical Tent");
+    assert.equal(body.data.activeTasks[0].deptSlug, "medical");
+    assert.equal(body.data.activeTasks[0].zoneLabel, "Medical Bay 1");
+    assert.equal(body.data.unacknowledgedAnnouncements[0].deptSlug, "medical");
+
+    const checkInRes = await app.inject({
+      method: "POST",
+      url: `/api/v1/events/${eventId}/departments/medical/shifts/${shiftId}/attendance`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { action: "check_in", method: "manual" },
+    });
+    assert.equal(checkInRes.statusCode, 200);
+    assert.equal(checkInRes.json().data.shiftId, shiftId);
+
+    const checkOutRes = await app.inject({
+      method: "POST",
+      url: `/api/v1/events/${eventId}/departments/medical/shifts/${shiftId}/attendance`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { action: "check_out" },
+    });
+    assert.equal(checkOutRes.statusCode, 200);
+    assert.ok(checkOutRes.json().data.checkedOutAt);
+  } finally {
+    process.env.CLERK_JWKS_URL = prevJwks;
+    server.close();
+  }
+});

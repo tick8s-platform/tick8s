@@ -12,7 +12,7 @@ import {
   verifyHandshakeSchema,
 } from "@tick8s/types";
 import { z } from "zod";
-import type { FastifyPluginAsync, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from "fastify";
 import { generateNocPdf } from "../services/noc-pdf.js";
 import { signCloudinaryUpload } from "../services/cloudinary.js";
 import { requireRoles } from "../plugins/auth.js";
@@ -20,8 +20,8 @@ import {
   mintTicketsForOrder,
   resolveOrCreateDbUser,
   withDbTransaction,
-  type DbQueryable,
 } from "../services/ticket-minting.js";
+import { resolveAuthenticatedIdentity } from "../services/department-access.js";
 
 function toSlug(input: string, fallback: string): string {
   const base = input
@@ -34,25 +34,14 @@ function toSlug(input: string, fallback: string): string {
 }
 
 async function verifyEventHostAccess(
-  fastify: { db: DbQueryable },
+  fastify: FastifyInstance,
   request: FastifyRequest,
   eventId: string,
 ): Promise<{ dbUserId: string; role: string }> {
-  const authUser = request.user!;
-  const userRes = await fastify.db.query<{ id: string; role: string }>(
-    "SELECT id, role FROM public.users WHERE clerk_user_id = $1 LIMIT 1",
-    [authUser.id],
-  );
-  const dbUser = userRes.rows[0];
-  if (!dbUser) {
-    throw Object.assign(new Error("Host user profile not found"), {
-      statusCode: 403,
-      code: "FORBIDDEN",
-    });
-  }
+  const { dbUserId, role } = await resolveAuthenticatedIdentity(fastify, request);
 
-  if (dbUser.role === "admin") {
-    return { dbUserId: dbUser.id, role: "admin" };
+  if (role === "admin") {
+    return { dbUserId, role: "admin" };
   }
 
   const accessRes = await fastify.db.query(
@@ -63,7 +52,7 @@ async function verifyEventHostAccess(
        ON om.organization_id = o.id AND om.user_id = $2
      WHERE e.id = $1
        AND (o.owner_id = $2 OR om.user_id = $2)`,
-    [eventId, dbUser.id],
+    [eventId, dbUserId],
   );
 
   if (!accessRes.rows[0]) {
@@ -76,7 +65,39 @@ async function verifyEventHostAccess(
     );
   }
 
-  return { dbUserId: dbUser.id, role: dbUser.role };
+  return { dbUserId, role };
+}
+
+async function verifyWorkspaceAccess(
+  fastify: FastifyInstance,
+  request: FastifyRequest,
+  organizationId: string,
+  requireAdmin = false,
+): Promise<{ dbUserId: string }> {
+  const { dbUserId, role } = await resolveAuthenticatedIdentity(fastify, request);
+  if (role === "admin") {
+    return { dbUserId };
+  }
+  const accessRes = await fastify.db.query(
+    `SELECT 1
+     FROM public.organizations o
+     LEFT JOIN public.organization_members om
+       ON om.organization_id = o.id AND om.user_id = $2
+     WHERE o.id = $1
+       AND (
+         o.owner_id = $2 OR
+         ${requireAdmin ? "om.role = 'admin'" : "om.user_id IS NOT NULL"}
+       )
+     LIMIT 1`,
+    [organizationId, dbUserId],
+  );
+  if (!accessRes.rows[0]) {
+    throw Object.assign(
+      new Error("You do not have permission for this organization workspace"),
+      { statusCode: 403, code: "FORBIDDEN" },
+    );
+  }
+  return { dbUserId };
 }
 
 export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
@@ -87,8 +108,8 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
       preHandler: async (request) => fastify.authenticate(request),
     },
     async (request) => {
-      const authUser = request.user!;
-      const dbUser = await resolveOrCreateDbUser(fastify.db, authUser);
+      const { dbUserId: resolvedUserId } = await resolveAuthenticatedIdentity(fastify, request);
+      const dbUser = { id: resolvedUserId };
 
       const workspacesRes = await fastify.db.query(
         `SELECT 
@@ -424,6 +445,7 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
            p.user_id AS "userId",
            COALESCE(u.full_name, 'Campus Ambassador') AS name,
            COALESCE(u.phone_number, '') AS phone,
+           u.email AS email,
            p.referral_code AS "referralCode",
            COALESCE(COUNT(DISTINCT o.id) FILTER (WHERE o.status = 'paid'), 0)::int AS "ticketsSold",
            COALESCE(SUM(pcl.amount_collected), 0)::float AS "cashCollectedInr",
@@ -441,7 +463,7 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
          LEFT JOIN public.orders o ON o.promoter_id = p.id
          LEFT JOIN public.promoter_cash_ledger pcl ON pcl.promoter_id = p.id
          WHERE p.event_id = $1
-         GROUP BY p.id, p.user_id, u.full_name, u.phone_number, p.referral_code, p.max_daily_float, p.commission_rate_percent, p.is_active
+         GROUP BY p.id, p.user_id, u.full_name, u.phone_number, u.email, p.referral_code, p.max_daily_float, p.commission_rate_percent, p.is_active
          ORDER BY "cashCollectedInr" DESC`,
         [eventId],
       );
@@ -1828,25 +1850,113 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
       const { eventId } = z.strictObject({ eventId: z.string().uuid() }).parse(request.params);
       const { dbUserId } = await verifyEventHostAccess(fastify, request, eventId);
       const body = createTeamInviteSchema.parse(request.body);
+      const cleanEmail = body.email.trim().toLowerCase();
+
+      // Match existing real user first (excluding unlinked placeholders if possible)
+      const matchedUser = await fastify.db.query<{ id: string }>(
+        `SELECT id FROM public.users
+         WHERE lower(email) = $1
+         ORDER BY (CASE WHEN clerk_user_id LIKE 'team\\_%' OR clerk_user_id LIKE 'prom\\_%' OR clerk_user_id LIKE 'staff\\_%' THEN 1 ELSE 0 END) ASC,
+                  created_at ASC
+         LIMIT 1`,
+        [cleanEmail],
+      );
+      const invitedUserId = matchedUser.rows[0]?.id ?? null;
+
       const res = await fastify.db.query(
         `INSERT INTO public.event_team_invites
-           (event_id, workstream_id, email, portal_type, role, shift_label, invited_by, is_active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, true)
+           (event_id, workstream_id, email, user_id, portal_type, role, shift_label, invited_by, is_active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true)
          ON CONFLICT (event_id, lower(email), portal_type, COALESCE(workstream_id, '00000000-0000-0000-0000-000000000000'::uuid))
-         DO UPDATE SET role = EXCLUDED.role, shift_label = EXCLUDED.shift_label, is_active = true, updated_at = now()
+         DO UPDATE SET user_id = COALESCE(EXCLUDED.user_id, public.event_team_invites.user_id),
+                       role = EXCLUDED.role,
+                       shift_label = EXCLUDED.shift_label,
+                       is_active = true,
+                       updated_at = now()
          RETURNING id, event_id AS "eventId", workstream_id AS "workstreamId",
-                   email, portal_type AS "portalType", role, shift_label AS "shiftLabel", is_active AS "isActive"`,
+                   email, user_id AS "userId", portal_type AS "portalType", role, shift_label AS "shiftLabel", is_active AS "isActive"`,
         [
           eventId,
           body.workstreamId ?? null,
-          body.email.toLowerCase(),
+          cleanEmail,
+          invitedUserId,
           body.portalType,
           body.role,
           body.shiftLabel ?? "",
           dbUserId,
         ],
       );
+
+      if (invitedUserId && body.portalType === "department" && body.workstreamId) {
+        const ws = await fastify.db.query<{ slug: string }>(
+          `SELECT slug FROM public.project_workstreams WHERE id = $1 AND event_id = $2 LIMIT 1`,
+          [body.workstreamId, eventId],
+        );
+        const deptSlug = ws.rows[0]?.slug;
+        const mappedRole = body.role === "leader" || body.role === "co_leader" ? body.role : "crew";
+        if (deptSlug) {
+          await fastify.db.query(
+            `INSERT INTO public.department_memberships (event_id, workstream_id, user_id, dept_slug, role)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (event_id, workstream_id, user_id) DO UPDATE SET role = EXCLUDED.role`,
+            [eventId, body.workstreamId, invitedUserId, deptSlug, mappedRole],
+          );
+        }
+      }
+
       return reply.code(201).send({ status: "SUCCESS", data: res.rows[0] });
+    },
+  );
+
+  fastify.post(
+    "/api/v1/organizer/events/:eventId/team-invites/revoke",
+    { preHandler: async (request) => fastify.authenticate(request) },
+    async (request) => {
+      const { eventId } = z.strictObject({ eventId: z.string().uuid() }).parse(request.params);
+      await verifyEventHostAccess(fastify, request, eventId);
+      const body = z
+        .strictObject({
+          workstreamId: z.string().uuid().nullable().optional(),
+          email: z.string().trim().toLowerCase().email().optional(),
+          userId: z.string().uuid().optional(),
+        })
+        .refine((v) => Boolean(v.email || v.userId), "Provide email or userId to revoke")
+        .parse(request.body);
+
+      let emailToRevoke = body.email ?? null;
+      if (!emailToRevoke && body.userId) {
+        const uRes = await fastify.db.query<{ email: string | null }>(
+          `SELECT email FROM public.users WHERE id = $1 LIMIT 1`,
+          [body.userId],
+        );
+        emailToRevoke = uRes.rows[0]?.email?.trim().toLowerCase() ?? null;
+      }
+
+      await fastify.db.query(
+        `UPDATE public.event_team_invites
+         SET is_active = false, updated_at = now()
+         WHERE event_id = $1
+           AND ($2::uuid IS NULL OR workstream_id = $2)
+           AND (
+             ($3::text IS NOT NULL AND lower(email) = $3) OR
+             ($4::uuid IS NOT NULL AND user_id = $4)
+           )`,
+        [eventId, body.workstreamId ?? null, emailToRevoke, body.userId ?? null],
+      );
+
+      if (body.workstreamId && (body.userId || emailToRevoke)) {
+        await fastify.db.query(
+          `DELETE FROM public.department_memberships dm
+           USING public.users u
+           WHERE dm.user_id = u.id
+             AND dm.event_id = $1
+             AND dm.workstream_id = $2
+             AND (dm.user_id = $3 OR ($4::text IS NOT NULL AND lower(u.email) = $4))`,
+          [eventId, body.workstreamId, body.userId ?? null, emailToRevoke],
+        );
+      }
+
+      return { status: "SUCCESS", data: { revoked: true } };
     },
   );
 
@@ -2325,46 +2435,109 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
     { preHandler: async (request) => fastify.authenticate(request) },
     async (request, reply) => {
       const { eventId } = z.strictObject({ eventId: z.string().uuid() }).parse(request.params);
-      await verifyEventHostAccess(fastify, request, eventId);
+      const { dbUserId: organizerUserId } = await verifyEventHostAccess(fastify, request, eventId);
       const body = z
         .strictObject({
-          name: z.string().min(2).max(120),
-          phone: z.string().min(8).max(20),
+          name: z.string().trim().min(2).max(120),
+          phone: z.string().trim().min(8).max(20).optional(),
+          email: z.string().trim().toLowerCase().email().max(255).optional(),
           referralCode: z.string().regex(/^[A-Z0-9_-]{3,20}$/).optional(),
           maxDailyFloatInr: z.number().nonnegative().default(10000),
           commissionRatePercent: z.number().min(0).max(50).default(10),
         })
+        .refine((v) => Boolean(v.phone || v.email), "Provide a phone number or Google email address")
         .parse(request.body);
 
-      const cleanPhone = body.phone.replace(/[\s-]/g, "");
-      const e164 = cleanPhone.startsWith("+") ? cleanPhone : `+91${cleanPhone.slice(-10)}`;
-      const userRes = await fastify.db.query<{ id: string }>(
-        `INSERT INTO public.users (clerk_user_id, full_name, phone, role)
-         VALUES ($1, $2, $3, 'promoter')
-         ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name
-         RETURNING id`,
-        [`prom_${randomUUID().slice(0, 12)}`, body.name.trim(), e164],
-      );
-      const userId = userRes.rows[0]!.id;
+      const cleanPhone = body.phone ? body.phone.replace(/[\s-]/g, "") : "";
+      const e164 = cleanPhone
+        ? cleanPhone.startsWith("+")
+          ? cleanPhone
+          : `+91${cleanPhone.slice(-10)}`
+        : null;
+      const cleanEmail = body.email?.trim().toLowerCase() ?? null;
+
+      let existingUser = null as { id: string; email: string | null; phone_number: string | null } | null;
+      if (cleanEmail) {
+        const byEmail = await fastify.db.query<{ id: string; email: string | null; phone_number: string | null }>(
+          `SELECT id, email, phone_number FROM public.users
+           WHERE lower(email) = $1
+           ORDER BY (CASE WHEN clerk_user_id LIKE 'team\\_%' OR clerk_user_id LIKE 'prom\\_%' OR clerk_user_id LIKE 'staff\\_%' THEN 1 ELSE 0 END) ASC
+           LIMIT 1`,
+          [cleanEmail],
+        );
+        existingUser = byEmail.rows[0] ?? null;
+      }
+      if (!existingUser && e164) {
+        const byPhone = await fastify.db.query<{ id: string; email: string | null; phone_number: string | null }>(
+          `SELECT id, email, phone_number FROM public.users WHERE phone_number = $1 LIMIT 1`,
+          [e164],
+        );
+        existingUser = byPhone.rows[0] ?? null;
+      }
+
+      let userId: string;
+      let resolvedEmail = cleanEmail;
+      let resolvedPhone = e164 ?? "";
+      if (existingUser) {
+        userId = existingUser.id;
+        resolvedEmail = cleanEmail ?? existingUser.email?.trim().toLowerCase() ?? null;
+        resolvedPhone = e164 ?? existingUser.phone_number ?? "";
+        await fastify.db.query(
+          `UPDATE public.users
+           SET full_name = CASE WHEN full_name = 'Tick8s Attendee' THEN $1 ELSE full_name END,
+               email = COALESCE(email, $2),
+               phone_number = COALESCE(phone_number, $3),
+               role = CASE WHEN role = 'customer' THEN 'promoter'::public.user_role ELSE role END,
+               updated_at = now()
+           WHERE id = $4`,
+          [body.name.trim(), resolvedEmail, e164, userId],
+        );
+      } else {
+        const userRes = await fastify.db.query<{ id: string }>(
+          `INSERT INTO public.users (clerk_user_id, full_name, phone_number, email, role)
+           VALUES ($1, $2, $3, $4, 'promoter')
+           RETURNING id`,
+          [`prom_${randomUUID().slice(0, 12)}`, body.name.trim(), e164, cleanEmail],
+        );
+        userId = userRes.rows[0]!.id;
+      }
+
       const code =
         body.referralCode ??
         `${body.name.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6)}${Math.floor(10 + Math.random() * 89)}`;
 
       const res = await fastify.db.query(
-        `INSERT INTO public.promoters (event_id, user_id, referral_code, max_daily_float, commission_rate_percent)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO public.promoters (event_id, user_id, referral_code, max_daily_float, commission_rate_percent, is_active)
+         VALUES ($1, $2, $3, $4, $5, true)
+         ON CONFLICT (event_id, user_id) DO UPDATE
+         SET max_daily_float = EXCLUDED.max_daily_float,
+             commission_rate_percent = EXCLUDED.commission_rate_percent,
+             is_active = true
          RETURNING id, referral_code AS "referralCode", max_daily_float::float8 AS "maxDailyFloatInr",
                    commission_rate_percent::float8 AS "commissionRatePercent"`,
         [eventId, userId, code, body.maxDailyFloatInr, body.commissionRatePercent],
       );
       const row = res.rows[0]!;
+
+      if (resolvedEmail) {
+        await fastify.db.query(
+          `INSERT INTO public.event_team_invites
+             (event_id, workstream_id, email, user_id, portal_type, role, shift_label, invited_by, is_active)
+           VALUES ($1, NULL, $2, $3, 'promoter', 'promoter', $4, $5, true)
+           ON CONFLICT (event_id, lower(email), portal_type, COALESCE(workstream_id, '00000000-0000-0000-0000-000000000000'::uuid))
+           DO UPDATE SET user_id = EXCLUDED.user_id, shift_label = EXCLUDED.shift_label, is_active = true, updated_at = now()`,
+          [eventId, resolvedEmail, userId, row.referralCode, organizerUserId],
+        );
+      }
+
       return reply.code(201).send({
         status: "SUCCESS",
         data: {
           id: row.id,
           userId,
           name: body.name.trim(),
-          phone: e164,
+          phone: resolvedPhone,
+          email: resolvedEmail,
           referralCode: row.referralCode,
           ticketsSold: 0,
           cashCollectedInr: 0,
@@ -2394,12 +2567,13 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
           isActive: z.boolean().optional(),
         })
         .parse(request.body);
-      await fastify.db.query(
+      const updated = await fastify.db.query<{ user_id: string }>(
         `UPDATE public.promoters
          SET max_daily_float = COALESCE($1, max_daily_float),
              commission_rate_percent = COALESCE($2, commission_rate_percent),
              is_active = COALESCE($3, is_active)
-         WHERE id = $4 AND event_id = $5`,
+         WHERE id = $4 AND event_id = $5
+         RETURNING user_id`,
         [
           body.maxDailyFloatInr ?? null,
           body.commissionRatePercent ?? null,
@@ -2408,6 +2582,14 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
           eventId,
         ],
       );
+      if (body.isActive !== undefined && updated.rows[0]?.user_id) {
+        await fastify.db.query(
+          `UPDATE public.event_team_invites
+           SET is_active = $1, updated_at = now()
+           WHERE event_id = $2 AND portal_type = 'promoter' AND user_id = $3`,
+          [body.isActive, eventId, updated.rows[0].user_id],
+        );
+      }
       return { status: "SUCCESS", data: { id: promoterId, ...body } };
     },
   );
@@ -2420,10 +2602,18 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
         .strictObject({ eventId: z.string().uuid(), promoterId: z.string().uuid() })
         .parse(request.params);
       await verifyEventHostAccess(fastify, request, eventId);
-      await fastify.db.query(
-        `DELETE FROM public.promoters WHERE id = $1 AND event_id = $2`,
+      const del = await fastify.db.query<{ user_id: string }>(
+        `DELETE FROM public.promoters WHERE id = $1 AND event_id = $2 RETURNING user_id`,
         [promoterId, eventId],
       );
+      if (del.rows[0]?.user_id) {
+        await fastify.db.query(
+          `UPDATE public.event_team_invites
+           SET is_active = false, updated_at = now()
+           WHERE event_id = $1 AND portal_type = 'promoter' AND user_id = $2`,
+          [eventId, del.rows[0].user_id],
+        );
+      }
       return { status: "SUCCESS", data: { id: promoterId, deleted: true } };
     },
   );
@@ -2436,15 +2626,18 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
       const { organizationId } = z
         .strictObject({ organizationId: z.string().uuid() })
         .parse(request.params);
+      await verifyWorkspaceAccess(fastify, request, organizationId, false);
       const res = await fastify.db.query<{
         id: string;
         name: string;
         phoneOrEmail: string;
         role: string;
+        isPending: boolean;
       }>(
         `SELECT u.id, COALESCE(u.full_name, 'Team Member') AS name,
-                COALESCE(u.phone, u.email, '') AS "phoneOrEmail",
-                om.role
+                COALESCE(u.email, u.phone_number, '') AS "phoneOrEmail",
+                om.role,
+                (u.clerk_user_id LIKE 'team\\_%' OR u.clerk_user_id LIKE 'prom\\_%' OR u.clerk_user_id LIKE 'staff\\_%') AS "isPending"
          FROM public.organization_members om
          JOIN public.users u ON u.id = om.user_id
          WHERE om.organization_id = $1
@@ -2461,7 +2654,7 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
             : r.role === "finance"
               ? "Finance / Cashier"
               : "Gate Supervisor",
-        status: "Active",
+        status: r.isPending ? "Invited" : "Active",
       }));
       return { status: "SUCCESS", data: mapped };
     },
@@ -2474,6 +2667,7 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
       const { organizationId } = z
         .strictObject({ organizationId: z.string().uuid() })
         .parse(request.params);
+      await verifyWorkspaceAccess(fastify, request, organizationId, true);
       const body = z
         .strictObject({
           name: z.string().min(2).max(120),
@@ -2484,6 +2678,7 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
 
       const dbRole = body.role === "Finance / Cashier" ? "finance" : "staff";
       const isEmail = body.phoneOrEmail.includes("@");
+      const cleanEmail = isEmail ? body.phoneOrEmail.trim().toLowerCase() : null;
       const cleanPhone = body.phoneOrEmail.replace(/[\s-]/g, "");
       const e164 = !isEmail
         ? cleanPhone.startsWith("+")
@@ -2491,19 +2686,38 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
           : `+91${cleanPhone.slice(-10)}`
         : null;
 
-      const userRes = await fastify.db.query<{ id: string }>(
-        `INSERT INTO public.users (clerk_user_id, full_name, email, phone, role)
-         VALUES ($1, $2, $3, $4, 'organizer')
-         ON CONFLICT (clerk_user_id) DO UPDATE SET full_name = EXCLUDED.full_name
-         RETURNING id`,
-        [
-          `team_${randomUUID().slice(0, 12)}`,
-          body.name.trim(),
-          isEmail ? body.phoneOrEmail.trim() : null,
-          e164,
-        ],
-      );
-      const userId = userRes.rows[0]!.id;
+      const existing = cleanEmail
+        ? await fastify.db.query<{ id: string; clerk_user_id: string }>(
+            `SELECT id, clerk_user_id FROM public.users
+             WHERE lower(email) = $1
+             ORDER BY (CASE WHEN clerk_user_id LIKE 'team\\_%' OR clerk_user_id LIKE 'prom\\_%' OR clerk_user_id LIKE 'staff\\_%' THEN 1 ELSE 0 END) ASC
+             LIMIT 1`,
+            [cleanEmail],
+          )
+        : await fastify.db.query<{ id: string; clerk_user_id: string }>(
+            `SELECT id, clerk_user_id FROM public.users WHERE phone_number = $1 LIMIT 1`,
+            [e164],
+          );
+
+      let userId: string;
+      let isPending = true;
+      if (existing.rows[0]) {
+        userId = existing.rows[0].id;
+        isPending = existing.rows[0].clerk_user_id.startsWith("team_") || existing.rows[0].clerk_user_id.startsWith("prom_") || existing.rows[0].clerk_user_id.startsWith("staff_");
+      } else {
+        const userRes = await fastify.db.query<{ id: string }>(
+          `INSERT INTO public.users (clerk_user_id, full_name, email, phone_number, role)
+           VALUES ($1, $2, $3, $4, 'organizer')
+           RETURNING id`,
+          [
+            `team_${randomUUID().slice(0, 12)}`,
+            body.name.trim(),
+            cleanEmail,
+            e164,
+          ],
+        );
+        userId = userRes.rows[0]!.id;
+      }
 
       await fastify.db.query(
         `INSERT INTO public.organization_members (organization_id, user_id, role)
@@ -2517,9 +2731,9 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
         data: {
           id: userId,
           name: body.name.trim(),
-          phoneOrEmail: body.phoneOrEmail.trim(),
+          phoneOrEmail: cleanEmail ?? body.phoneOrEmail.trim(),
           role: body.role,
-          status: "Invited",
+          status: isPending ? "Invited" : "Active",
         },
       });
     },
@@ -2532,6 +2746,7 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
       const { organizationId, userId } = z
         .strictObject({ organizationId: z.string().uuid(), userId: z.string().uuid() })
         .parse(request.params);
+      await verifyWorkspaceAccess(fastify, request, organizationId, true);
       const body = z
         .strictObject({
           role: z.enum(["Production Lead", "Gate Supervisor", "Finance / Cashier"]),
@@ -2553,8 +2768,22 @@ export const organizerRoutes: FastifyPluginAsync = async (fastify) => {
       const { organizationId, userId } = z
         .strictObject({ organizationId: z.string().uuid(), userId: z.string().uuid() })
         .parse(request.params);
+      await verifyWorkspaceAccess(fastify, request, organizationId, true);
       await fastify.db.query(
         `DELETE FROM public.organization_members WHERE organization_id = $1 AND user_id = $2 AND role <> 'admin'`,
+        [organizationId, userId],
+      );
+      await fastify.db.query(
+        `UPDATE public.event_team_invites eti
+         SET is_active = false, updated_at = now()
+         FROM public.events e
+         WHERE eti.event_id = e.id AND e.organization_id = $1 AND eti.user_id = $2`,
+        [organizationId, userId],
+      );
+      await fastify.db.query(
+        `DELETE FROM public.department_memberships dm
+         USING public.events e
+         WHERE dm.event_id = e.id AND e.organization_id = $1 AND dm.user_id = $2`,
         [organizationId, userId],
       );
       return { status: "SUCCESS", data: { id: userId, deleted: true } };

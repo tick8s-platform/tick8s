@@ -60,12 +60,13 @@ export async function resolveVerifiedEmail(
   const direct = (authUser.email ?? fallbackDbEmail ?? null)?.trim().toLowerCase() ?? null;
   if (direct) return direct;
 
-  if (process.env.CLERK_SECRET_KEY && authUser.id.startsWith("user_")) {
+  const clerkSecret = process.env.CLERK_SECRET_KEY || process.env.CLERK_BACKEND_API;
+  if (clerkSecret && authUser.id.startsWith("user_")) {
     try {
       const clerkRes = await fetch(
         `https://api.clerk.com/v1/users/${encodeURIComponent(authUser.id)}`,
         {
-          headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
+          headers: { Authorization: `Bearer ${clerkSecret}` },
         },
       );
       if (clerkRes.ok) {

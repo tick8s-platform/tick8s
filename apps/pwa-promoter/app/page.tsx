@@ -513,7 +513,8 @@ export default function PromoterPortalPage() {
       : 0;
 
   const publicConsumerUrl =
-    process.env.NEXT_PUBLIC_CONSUMER_URL?.replace(/\/$/, "") || "https://tick8s.in";
+    process.env.NEXT_PUBLIC_CONSUMER_URL?.replace(/\/$/, "") ||
+    "https://web-consumer-phi.vercel.app";
   const referralUrl = `${publicConsumerUrl}/events/${active.eventSlug}?ref=${encodeURIComponent(active.referralCode)}`;
 
   const handleShareLink = async () => {

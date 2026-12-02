@@ -91,7 +91,17 @@ export default function GateSecurityPage() {
     );
   }
 
-  if (!liveStats) return null;
+  if (!liveStats) {
+    return (
+      <div className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+        <HostEmptyState
+          icon={<ShieldCheck className="h-5 w-5" />}
+          title="No gate data for this event yet"
+          description="Select an active event or publish your event first to set up entry gates and scanner PINs."
+        />
+      </div>
+    );
+  }
 
   const ticketsSold = summary?.ticketsSold ?? liveStats.totalCapacity;
   const yetToArrive = Math.max(0, ticketsSold - liveStats.currentInsideVenue);

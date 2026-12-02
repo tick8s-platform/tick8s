@@ -237,8 +237,9 @@ export function useCountUp(
   { duration = 1.15, delay = 0.25 }: { duration?: number; delay?: number } = {},
 ) {
   const reduce = useReducedMotion();
-  const [v, setV] = useState(reduce ? to : 0);
-  const cur = useRef(reduce ? to : 0);
+  // Always start at 0 on SSR + initial client render so reduced-motion browsers don't trigger React hydration mismatch (#418); useEffect snaps immediately when reduce is true.
+  const [v, setV] = useState(0);
+  const cur = useRef(0);
   const first = useRef(true);
 
   useEffect(() => {

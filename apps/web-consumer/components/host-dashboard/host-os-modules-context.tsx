@@ -1705,22 +1705,52 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
     [persistDemo, syncDepartmentInvite],
   );
 
+  const revokeDepartmentInvite = useCallback(
+    (workstreamId: string, memberId: string) => {
+      if (dataSource !== "live" || !activeEventId || !session.isSignedIn) return;
+      const rawContact = teamMembers.find((m) => m.id === memberId)?.phoneOrEmail ?? "";
+      const email = rawContact.trim().toLowerCase();
+      const isUuidMember = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(memberId);
+      const isUuidWs = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workstreamId);
+      const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      if (!isUuidMember && !hasValidEmail) return;
+      void session.getToken().then((token) => {
+        if (!token) return;
+        return fetch(
+          `${API_URL}/api/v1/organizer/events/${encodeURIComponent(activeEventId)}/team-invites/revoke`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              workstreamId: isUuidWs ? workstreamId : null,
+              ...(hasValidEmail ? { email } : {}),
+              ...(isUuidMember ? { userId: memberId } : {}),
+            }),
+          },
+        ).catch(() => undefined);
+      });
+    },
+    [dataSource, activeEventId, session, teamMembers],
+  );
+
   const toggleDepartmentMember = useCallback(
     (workstreamId: string, memberId: string) => {
+      const current = departmentAssignments[workstreamId] ?? { memberIds: [] };
+      const exists = current.memberIds.includes(memberId);
       setDepartmentAssignments((prev) => {
-        const current = prev[workstreamId] ?? { memberIds: [] };
-        const exists = current.memberIds.includes(memberId);
-        const nextMembers = exists
-          ? current.memberIds.filter((id) => id !== memberId)
-          : [...current.memberIds, memberId];
+        const cur = prev[workstreamId] ?? { memberIds: [] };
+        const already = cur.memberIds.includes(memberId);
+        const nextMembers = already
+          ? cur.memberIds.filter((id) => id !== memberId)
+          : [...cur.memberIds, memberId];
         const nextLead =
-          exists && current.leadId === memberId ? undefined : current.leadId;
+          already && cur.leadId === memberId ? undefined : cur.leadId;
         const nextCoLead =
-          exists && current.coLeadId === memberId ? undefined : current.coLeadId;
+          already && cur.coLeadId === memberId ? undefined : cur.coLeadId;
         const next = {
           ...prev,
           [workstreamId]: {
-            ...current,
+            ...cur,
             leadId: nextLead,
             coLeadId: nextCoLead,
             memberIds: nextMembers,
@@ -1729,8 +1759,13 @@ export function HostOsModulesProvider({ children }: { children: ReactNode }) {
         persistDemo("tick8s-demo-dept-assignments", next);
         return next;
       });
+      if (exists) {
+        revokeDepartmentInvite(workstreamId, memberId);
+      } else {
+        syncDepartmentInvite(workstreamId, memberId, "crew");
+      }
     },
-    [persistDemo],
+    [departmentAssignments, persistDemo, revokeDepartmentInvite, syncDepartmentInvite],
   );
 
   const updateDepartmentShift = useCallback(

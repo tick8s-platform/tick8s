@@ -1,0 +1,597 @@
+import {
+  CANONICAL_DEPARTMENT_SLUGS,
+  type CanonicalDepartmentSlug,
+} from "@tick8s/types";
+import type { PortalRosterMember, PortalShiftItem, PortalState } from "./portal-types";
+
+const BASE_UUID = "22222222-2222-4222-8222-222222222222";
+
+const DEPT_TITLES: Record<CanonicalDepartmentSlug, string> = {
+  medical: "Medical",
+  tech: "Tech",
+  logistics: "Logistics",
+  hospitality: "Hospitality",
+  security: "Security",
+  stage: "Stage",
+  sponsors: "Sponsors",
+  "videography-photography": "Videography & Photo",
+  "design-creative": "Design & Creative",
+  "media-pr": "Media & PR",
+  ticketing: "Ticketing",
+  "artist-management": "Artist Management",
+  "sanitation-post-event": "Sanitation & Hygiene",
+  "legal-noc": "Legal & NOC",
+  "gate-scanners": "Gate Scanners",
+};
+
+function buildInitialRoster(): PortalRosterMember[] {
+  const leads: Array<[CanonicalDepartmentSlug, string, string, string]> = [
+    ["medical", "Dr. Ananya Tiwari", "Main Medical Tent", "+919800112233"],
+    ["security", "Major Rakesh Singh", "Gate 1 Watch", "+919800221144"],
+    ["tech", "Karan Verma", "FOH Console", "+919800334455"],
+    ["logistics", "Saurabh Mishra", "Loading Dock B", "+919800445566"],
+    ["sanitation-post-event", "Sunita Devi", "East Zone Concourse", "+919800556677"],
+    ["stage", "Vikramaditya Joshi", "Main Stage Left", "+919800667788"],
+    ["artist-management", "Meera Kulkarni", "Artist Greenroom", "+919800778899"],
+    ["hospitality", "Nidhi Chauhan", "VIP Arrival Desk", "+919800889900"],
+    ["design-creative", "Aryan Deshmukh", "LED Control Booth", "+919800990011"],
+    ["sponsors", "Rohan Khanna", "Sponsor Lounge", "+919801112233"],
+    ["videography-photography", "Kabir Sen", "Media Pit 1", "+919801223344"],
+    ["media-pr", "Priya Nair", "Press Desk", "+919801334455"],
+    ["legal-noc", "Adv. Harshvardhan Jha", "Admin Block", "+919801445566"],
+    ["ticketing", "Deepak Bansal", "Box Office Counter 1", "+919801556677"],
+    ["gate-scanners", "Imran Qureshi", "East Entry Lane A", "+919801667788"],
+  ];
+
+  const rows: PortalRosterMember[] = [];
+  for (const [slug, fullName, zoneLabel, phone] of leads) {
+    rows.push({
+      id: `lead-${slug}`,
+      deptSlug: slug,
+      fullName,
+      role: "leader",
+      shiftLabel: "12:00 PM - 11:00 PM IST",
+      zoneLabel,
+      phone,
+      email: `${slug}.lead@tick8s.in`,
+    });
+    rows.push({
+      id: `colead-${slug}`,
+      deptSlug: slug,
+      fullName: `${DEPT_TITLES[slug]} Co-Lead`,
+      role: "co_leader",
+      shiftLabel: "02:00 PM - 11:00 PM IST",
+      zoneLabel,
+      phone: phone.slice(0, 10) + "99",
+      email: `${slug}.colead@tick8s.in`,
+    });
+  }
+  return rows;
+}
+
+function buildInitialShifts(): PortalShiftItem[] {
+  return [
+    {
+      shiftId: "shift-med-1",
+      deptSlug: "medical",
+      deptName: "Medical",
+      shiftLabel: "Day-2 Main Shift",
+      crewName: "Ritu Sharma (Paramedic)",
+      zoneLabel: "Main Medical Tent (Near Gate 2)",
+      startsAt: "2026-12-02T12:00:00+05:30",
+      endsAt: "2026-12-02T22:00:00+05:30",
+      supervisorName: "Dr. Ananya Tiwari",
+      supervisorPhone: "+919800112233",
+      checkedInAt: null,
+      checkedOutAt: null,
+    },
+    {
+      shiftId: "shift-sec-1",
+      deptSlug: "security",
+      deptName: "Security",
+      shiftLabel: "Gate Rush Shift",
+      crewName: "Arjun Yadav",
+      zoneLabel: "Gate 1 Perimeter",
+      startsAt: "2026-12-02T15:00:00+05:30",
+      endsAt: "2026-12-02T23:00:00+05:30",
+      supervisorName: "Major Rakesh Singh",
+      supervisorPhone: "+919800221144",
+      checkedInAt: "2026-12-02T14:52:00+05:30",
+      checkedOutAt: null,
+    },
+    {
+      shiftId: "shift-gate-1",
+      deptSlug: "gate-scanners",
+      deptName: "Gate Scanners",
+      shiftLabel: "Evening Ingress Shift",
+      crewName: "Neha Kumari",
+      zoneLabel: "East Gate Lane A",
+      startsAt: "2026-12-02T15:30:00+05:30",
+      endsAt: "2026-12-02T22:30:00+05:30",
+      supervisorName: "Imran Qureshi",
+      supervisorPhone: "+919801667788",
+      checkedInAt: null,
+      checkedOutAt: null,
+    },
+  ];
+}
+
+export function createInitialPortalState(eventSlug: string): PortalState {
+  const cleanTitle = eventSlug
+    .split("-")
+    .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+
+  const now = Date.now();
+  const curfewDate = new Date(now + 1000 * 60 * 145).toISOString();
+
+  return {
+    eventId: BASE_UUID,
+    eventSlug,
+    eventTitle: cleanTitle || "Sasaram Utsav 2026",
+    venueName: "Sher Shah Suri Ground",
+    role: "leader",
+    dataSource: "sample_ops_seed",
+    assignedDepartments: [...CANONICAL_DEPARTMENT_SLUGS],
+    shifts: buildInitialShifts(),
+    tasks: [
+      {
+        id: "task-med-1",
+        deptSlug: "medical",
+        title: "Verify Gate 2 Ice Packs & ORS Stock",
+        priority: "high",
+        status: "in_progress",
+        zoneLabel: "Main Medical Tent",
+        ownerName: "Dr. Ananya Tiwari",
+        ownerPhone: "+919800112233",
+        dueAt: "18:30 IST",
+      },
+      {
+        id: "task-sec-1",
+        deptSlug: "security",
+        title: "Deploy 2 crowd stewards at Gate 1 Barricade",
+        priority: "critical",
+        status: "todo",
+        zoneLabel: "Gate 1 Barricade",
+        ownerName: "Major Rakesh Singh",
+        ownerPhone: "+919800221144",
+        dueAt: "18:15 IST",
+      },
+      {
+        id: "task-stage-1",
+        deptSlug: "stage",
+        title: "Confirm acoustic limiter below 75 dB before 9:30 PM",
+        priority: "high",
+        status: "todo",
+        zoneLabel: "FOH Console",
+        ownerName: "Vikramaditya Joshi",
+        ownerPhone: "+919800667788",
+        dueAt: "21:15 IST",
+      },
+      {
+        id: "task-gate-1",
+        deptSlug: "gate-scanners",
+        title: "Pair backup scanner handset on Gate B BLE Mesh",
+        priority: "medium",
+        status: "in_progress",
+        zoneLabel: "East Gate Lane B",
+        ownerName: "Imran Qureshi",
+        ownerPhone: "+919801667788",
+        dueAt: "18:45 IST",
+      },
+    ],
+    messages: [
+      {
+        id: "msg-med-1",
+        deptSlug: "medical",
+        senderName: "Gate 1 First-Aid Volunteer",
+        senderRole: "crew",
+        body: "ORS sachets running low at North Bay; 8 left in first-aid kit.",
+        createdAt: "17:42 IST",
+        convertedTaskId: null,
+      },
+      {
+        id: "msg-sec-1",
+        deptSlug: "security",
+        senderName: "Gate 1 Watch",
+        senderRole: "crew",
+        body: "Queue swelling near North entry turnstile after 5:45 PM bus arrival.",
+        createdAt: "17:48 IST",
+        convertedTaskId: null,
+      },
+    ],
+    announcements: [
+      {
+        id: "ann-1",
+        deptSlug: "medical",
+        title: "Strict 10:00 PM Sound Curfew & Ambulance Lane Clearance",
+        body: "Zero vehicle parking in Gate 2 ambulance corridor after 6:00 PM. Confirm clearance before doors open.",
+        severity: "urgent",
+        requiresAck: true,
+        acknowledged: false,
+        createdAt: "17:10 IST",
+      },
+      {
+        id: "ann-2",
+        deptSlug: "security",
+        title: "Mandatory Bag Check Protocol for Tripod & Powerbank Bags",
+        body: "Route press camera bags through accredited Press Desk lane only.",
+        severity: "info",
+        requiresAck: true,
+        acknowledged: false,
+        createdAt: "16:30 IST",
+      },
+    ],
+    handovers: [
+      {
+        id: "ho-1",
+        deptSlug: "medical",
+        outgoingShift: "Morning Rigging Shift",
+        incomingShift: "Evening Show Shift",
+        outgoingLead: "Dr. R. K. Verma",
+        summary: "Ambulance AMB-01 parked facing Gate 2 exit road. Keys with Dr. Ananya.",
+        openIssuesCount: 1,
+        pendingTasksCount: 1,
+        acknowledged: true,
+        acknowledgedBy: "Dr. Ananya Tiwari",
+        createdAt: "15:55 IST",
+      },
+    ],
+    roster: buildInitialRoster(),
+    pings: [
+      {
+        id: "ping-seed-1",
+        fromDeptSlug: "gate-scanners",
+        toDeptSlug: "security",
+        category: "Crowd Overflow",
+        priority: "urgent",
+        zoneLabel: "Gate 1 Barricade",
+        title: "Barricade marshals needed at Gate 1 scanner queue",
+        summary: "Queue crossed 90 attendees; 2 extra marshals requested for lane split.",
+        status: "open",
+        createdAt: "17:50 IST",
+      },
+    ],
+    medicalIncidents: [
+      {
+        id: "med-inc-1",
+        severity: "P2",
+        zone: "Gate 1 Queue",
+        summary: "Mild dehydration episode; guest escorted to shade and given ORS.",
+        status: "active",
+        ambulanceDispatched: false,
+        openedAtMs: now - 1000 * 60 * 14,
+        responderName: "Ritu Sharma",
+      },
+    ],
+    medicalStock: [
+      {
+        id: "med-stk-1",
+        station: "Gate 1 First Aid",
+        itemName: "Electral ORS Sachets",
+        qty: 8,
+        minThreshold: 25,
+        restockRequested: false,
+      },
+      {
+        id: "med-stk-2",
+        station: "Main Medical Tent",
+        itemName: "Disposable Stretcher Liners",
+        qty: 32,
+        minThreshold: 15,
+        restockRequested: false,
+      },
+      {
+        id: "med-stk-3",
+        station: "Main Medical Tent",
+        itemName: "Ice Gel Cold Packs",
+        qty: 6,
+        minThreshold: 12,
+        restockRequested: false,
+      },
+    ],
+    securityIncidents: [
+      {
+        id: "sec-inc-1",
+        code: "SEC-04",
+        category: "Barricade Surge",
+        zone: "Gate 1 Barricade",
+        summary: "Unbarricaded side lane pushed by college bus arrival group.",
+        status: "dispatched",
+        createdAt: "17:44 IST",
+      },
+    ],
+    securitySensitiveCases: [
+      {
+        id: "sec-case-1",
+        code: "CONF-01",
+        category: "Medical / Distress Escort",
+        zone: "West Lawn Stand",
+        actionSummary: "Escorted minor separated from family to Lost-and-Found Command Post; parent verified via Aadhaar.",
+        restrictedTo: "Leader & Co-Leader Only",
+        openedAt: "17:20 IST",
+      },
+    ],
+    securityBans: [
+      {
+        id: "ban-1",
+        ticketCode: "T8-9941",
+        reason: "Perimeter wall climb attempt near North Backstage Gate",
+        revokedByRole: "leader",
+        createdAt: "17:05 IST",
+      },
+    ],
+    securityZones: [
+      { id: "sz-1", zone: "Gate 1 Ingress", headcount: 280, capacity: 400, status: "normal" },
+      { id: "sz-2", zone: "Main Arena Pit", headcount: 1450, capacity: 1600, status: "normal" },
+    ],
+    techAssets: [
+      {
+        id: "tech-1",
+        serial: "TX-104",
+        title: "Handheld UHF Mic Pack #4 battery under 15%",
+        zone: "Stage Wings",
+        priority: "P1",
+        batteryPct: 14,
+        status: "online",
+      },
+      {
+        id: "tech-2",
+        serial: "DG-125K",
+        title: "125kVA Main DG Acoustic Enclosure Temp Watch",
+        zone: "Power Yard",
+        priority: "P2",
+        batteryPct: 92,
+        status: "online",
+      },
+    ],
+    techChecklist: [
+      { id: "tc-1", label: "DG Changeover switch tested under 40% load", owner: "Karan Verma", verified: true },
+      { id: "tc-2", label: "FOH Console 2kVA online UPS verified", owner: "Karan Verma", verified: false },
+      { id: "tc-3", label: "Gate 1 & Gate 2 router Jio/Airtel dual-SIM failover", owner: "Ankit Rai", verified: false },
+    ],
+    techCustody: [
+      {
+        id: "cust-1",
+        assetCode: "WKT-09",
+        deviceName: "Motorola GP328 Walkie #09",
+        holderName: "Major Rakesh Singh",
+        holderPhone: "+919800221144",
+        zone: "Gate 1",
+        status: "issued",
+      },
+    ],
+    logisticsDispatches: [
+      {
+        id: "log-1",
+        code: "REQ-021",
+        fromZone: "Central Store",
+        toZone: "Gate 1 First Aid",
+        itemSummary: "40x ORS Packs + 2x Crates Packaged Water",
+        status: "requested",
+        runnerName: null,
+      },
+    ],
+    logisticsStock: [
+      { id: "st-1", sku: "SKU-WATER-500", name: "Packaged Water Cases (500ml x 24)", zone: "Central Store", qtyAvailable: 140, unit: "cases", status: "ok" },
+      { id: "st-2", sku: "SKU-CABLE-RAMP", name: "Heavy Duty 3-Channel Cable Ramps", zone: "Dock B", qtyAvailable: 4, unit: "units", status: "low" },
+      { id: "st-3", sku: "SKU-FENCING-M", name: "Mojo crowd barricades (6 ft)", zone: "Yard West", qtyAvailable: 38, unit: "sections", status: "ok" },
+      { id: "st-4", sku: "SKU-ORS-PACK", name: "Electral ORS First-Aid Cartons", zone: "Central Store", qtyAvailable: 18, unit: "cartons", status: "low" },
+    ],
+    logisticsFleet: [
+      {
+        id: "flt-1",
+        vehicleNumber: "BR-24-G-4812",
+        driverName: "Ramesh Kumar",
+        driverPhone: "+919835001122",
+        routeLabel: "Dehri Bypass Yard -> Venue Gate 3 Dock",
+        podOtpRequired: "4821",
+        podVerified: false,
+        podPhotoPreview: null,
+      },
+    ],
+    sanitationZones: [
+      {
+        id: "san-1",
+        zone: "East Restroom Block A (12 Bio-Toilets)",
+        intervalMins: 45,
+        lastCleanAtMs: now - 1000 * 60 * 31,
+        biohazardAlert: false,
+        lastPhotoPreview: null,
+      },
+      {
+        id: "san-2",
+        zone: "Food Court Grease & Wash Bay",
+        intervalMins: 30,
+        lastCleanAtMs: now - 1000 * 60 * 24,
+        biohazardAlert: true,
+        lastPhotoPreview: null,
+      },
+    ],
+    sanitationBins: [
+      { id: "bin-wet", stream: "wet", label: "Wet Compostable", fillPct: 82, haulerDispatched: false },
+      { id: "bin-dry", stream: "dry", label: "Dry Recyclable", fillPct: 64, haulerDispatched: false },
+      { id: "bin-ewaste", stream: "e_waste", label: "Battery & E-Waste", fillPct: 18, haulerDispatched: false },
+      { id: "bin-sanitary", stream: "sanitary", label: "Bio-Medical & Sanitary", fillPct: 45, haulerDispatched: false },
+    ],
+    sanitationStrike: {
+      siteWalkPassed: false,
+      biohazardCleared: false,
+      depositHandoverExportedAt: null,
+    },
+    stageCues: [
+      { id: "cue-1", sequence: 1, title: "Doors Open Background Ambient Playlist", deptOwner: "tech", scheduledTime: "16:30 IST", status: "executed" },
+      { id: "cue-2", sequence: 2, title: "Folk Ensemble Welcome Set (Maithili & Bhojpuri)", deptOwner: "stage", scheduledTime: "18:15 IST", status: "called" },
+      { id: "cue-3", sequence: 3, title: "Headliner Sound Line Check & Pyroless CO2 Test", deptOwner: "stage", scheduledTime: "19:20 IST", status: "standby" },
+      { id: "cue-4", sequence: 4, title: "10:00 PM Hard Curfew FOH Mute & Exit Wayfinding", deptOwner: "tech", scheduledTime: "22:00 IST", status: "standby" },
+    ],
+    stageChangeover: [
+      { id: "co-1", label: "Roll Drum Riser B to Upstage Center", ownerName: "Vikramaditya Joshi", zone: "Main Stage", column: "upcoming" },
+      { id: "co-2", label: "Wireless IEM Frequency Scan Band G1", ownerName: "Karan Verma", zone: "Monitor World", column: "on_stage" },
+      { id: "co-3", label: "Strike Folk Percussion Carpet", ownerName: "Stage Hand Team", zone: "Stage Left", column: "cleared" },
+    ],
+    stageCurfewIso: curfewDate,
+    stageHoldActive: false,
+    stageHoldReason: "",
+    artists: [
+      {
+        id: "art-1",
+        artistName: "The Mithila Collective",
+        slotLabel: "19:30 - 20:45 IST",
+        stageZone: "Main Stage",
+        arrivalStatus: "hotel_ready",
+        riderSummary: "Innova Crysta escort + 6x hot ginger tea flasks + 4x dynamic vocal mics",
+        soundcheckWindow: "17:45 - 18:15 IST",
+        escortOfficer: "Meera Kulkarni",
+        escortPhone: "+919800778899",
+        pickupVehicle: "BR-24-PA-9021",
+        feeInr: 185000,
+        tdsSection: "194J",
+        milestones: [
+          { id: "m-1", label: "50% Signing Advance", pct: 50, amountInr: 92500, status: "settled" },
+          { id: "m-2", label: "50% Post-Soundcheck Payout (less 10% TDS u/s 194J)", pct: 50, amountInr: 92500, status: "due" },
+        ],
+      },
+      {
+        id: "art-2",
+        artistName: "Ragini & Folk Percussion Troupe",
+        slotLabel: "18:15 - 19:00 IST",
+        stageZone: "Main Stage",
+        arrivalStatus: "greenroom",
+        riderSummary: "2x floor wedges + warm water urn + traditional lamp lighting cue",
+        soundcheckWindow: "16:45 - 17:15 IST",
+        escortOfficer: "Meera Kulkarni",
+        escortPhone: "+919800778899",
+        pickupVehicle: "BR-24-PA-3310",
+        feeInr: 65000,
+        tdsSection: "194C",
+        milestones: [
+          { id: "m-3", label: "100% Show Completion Settlement (u/s 194C)", pct: 100, amountInr: 65000, status: "pending_completion" },
+        ],
+      },
+    ],
+    hospitalityArrivals: [
+      {
+        id: "hosp-1",
+        guestName: "SDO Rohtas Representative (Chief Guest)",
+        category: "Chief Guest",
+        status: "expected",
+        maskedPhone: "+91 98*** **410",
+        fullPhone: "+919835410410",
+        phoneRevealedBy: null,
+        roomCode: "Suite 204",
+      },
+      {
+        id: "hosp-2",
+        guestName: "Festival Jury Chair",
+        category: "VIP Patron",
+        status: "landed",
+        maskedPhone: "+91 94*** **812",
+        fullPhone: "+919431209812",
+        phoneRevealedBy: null,
+        roomCode: "Deluxe 108",
+      },
+    ],
+    hospitalityRooms: [
+      { id: "rm-1", roomCode: "Suite 204", hotelName: "Hotel Maurya Vihar", allocationState: "proposed", assignedGuest: "Chief Guest Desk", amenities: "Zero plastic kit, Early breakfast" },
+      { id: "rm-2", roomCode: "Deluxe 108", hotelName: "Hotel Maurya Vihar", allocationState: "confirmed", assignedGuest: "Festival Jury Chair", amenities: "Sattvic meal tray, Late check-out 2 PM" },
+    ],
+    hospitalityRequests: [
+      {
+        id: "hr-1",
+        guestName: "Chief Guest Desk",
+        tags: ["Jain / Sattvic", "Wheelchair Ramp"],
+        note: "Requires Golf Cart transfer from VIP Parking Gate 3 to Suite Pavilion.",
+        status: "open",
+      },
+    ],
+    creativeBriefs: [
+      { id: "cb-1", title: "Gate 1 Hindi/English Directional Banner", format: "1920x1080 LED + Vinyl 8x4", stage: "in_progress", ownerName: "Aryan Deshmukh", updatedAt: "17:15 IST" },
+      { id: "cb-2", title: "Emergency Exit Glowing Map A3 Poster", format: "A3 CMYK PDF", stage: "preflight", ownerName: "Riya Singh", updatedAt: "16:50 IST" },
+    ],
+    creativeVault: [
+      {
+        id: "cv-1",
+        title: "Main Sponsor LED Stage Backdrop",
+        version: "v2.4",
+        format: "1920x1080 WebP",
+        devanagariVerified: true,
+        qrQuietZoneVerified: true,
+        sizeKb: 164,
+        previewDataUrl: null,
+      },
+    ],
+    sponsorDeliverables: [
+      {
+        id: "sp-1",
+        sponsorName: "Magadh Dairy Co-Op",
+        gstin: "10AABCM1429B1ZF",
+        tierAmountInr: 150000,
+        upiHandle: "sasaramutsav@okicici",
+        invoiceSettled: false,
+        itemName: "LED Stage Backdrop + Main Arch Branding (10 mentions)",
+        status: "pending",
+        proofCount: 0,
+        proofPreviewUrl: null,
+        linkedVideoShotId: "shot-1",
+      },
+    ],
+    mediaAssets: [
+      { id: "vid-1", title: "Gate 1 Entry Arch Golden Hour Crowd", photographer: "Kabir Sen", tag: "Shortlisted", consentObtained: true, takedownRequested: false, capturedAt: "17:12 IST" },
+      { id: "vid-2", title: "Sponsor Pavilion Magadh Dairy Booth", photographer: "Kabir Sen", tag: "Sponsor-Cleared", consentObtained: true, takedownRequested: false, capturedAt: "17:28 IST" },
+      { id: "vid-3", title: "Kids Art Corner Portrait Candid", photographer: "Neha Sinha", tag: "Needs Consent", consentObtained: false, takedownRequested: false, capturedAt: "17:40 IST" },
+    ],
+    mediaShots: [
+      { id: "shot-1", title: "Sponsor Arch Branding Wide Shot (Before Dusk)", zone: "Gate 1 Entry", linkedTo: "Magadh Dairy Co-Op", status: "pending" },
+      { id: "shot-2", title: "Full Crowd Aerial Crowd Clap Cue", zone: "Main Arena", linkedTo: "Press Release", status: "pending" },
+    ],
+    pressAccreditations: [
+      { id: "pr-1", journalistName: "Rohan Sinha", outlet: "Dainik Bhaskar Rohtas", badgeCode: "PRESS-118", checkedIn: false, escortZone: "Media Pit" },
+      { id: "pr-2", journalistName: "Anjali Verma", outlet: "Prabhat Khabar", badgeCode: "PRESS-124", checkedIn: true, escortZone: "Press Lounge" },
+    ],
+    pressPosts: [
+      {
+        id: "post-1",
+        title: "Day 1 Doors Open Crowd Dispatch",
+        channel: "Press WhatsApp Wire + X",
+        bilingualSummary: "Sasaram Utsav 2026 gates open cleanly at Sher Shah Suri Ground with offline QR entry active. | सासाराम उत्सव 2026 के प्रवेश द्वार समय पर खुले।",
+        status: "in_review",
+      },
+    ],
+    prCrisisHold: false,
+    prCrisisReason: "",
+    nocPermits: [
+      { id: "noc-1", authority: "SDO Sasaram Sound & Curfew Order", title: "Section 144 & Loudspeaker Clearance (75 dB max, 10:00 PM hard stop)", status: "valid", curfewRule: "22:00 IST Strict Stop", offlineVaultSynced: true },
+      { id: "noc-2", authority: "District Fire Officer, Rohtas", title: "Stage & Pandal Fire Tender Clearance Certificate", status: "valid", curfewRule: "2x Fire Tenders Gate 2 & 3", offlineVaultSynced: true },
+    ],
+    nocGstinInput: "10AABCM1429B1ZF",
+    nocInspections: [
+      { id: "ins-1", inspectorAuthority: "Fire Officer Inspection", finding: "Verify CO2 extinguisher pressure gauge on Stage Left wing.", severity: "minor", linkedTaskDept: "stage", loggedAt: "16:10 IST" },
+    ],
+    nocLegalHolds: [
+      { id: "lh-1", title: "Artist Performers PRS / PPL Music Licence Clearance", counselNote: "Signed certificate uploaded to offline NOC Vault; valid for regional folk + live band sets.", active: false },
+    ],
+    ticketingTiers: [
+      { id: "tier-1", name: "General Standing", priceInr: 499, sold: 1420, capacity: 2000 },
+      { id: "tier-2", name: "VIP Lounge Seating", priceInr: 1499, sold: 400, capacity: 500 },
+    ],
+    ticketingCashFloatInr: 7200,
+    ticketingCashFloatCapInr: 10000,
+    ticketingOrders: [
+      { id: "ord-1", orderCode: "ORD-8821", buyerPhoneMasked: "+91 98*** **301", tierName: "General Standing", qty: 2, amountInr: 998, mode: "upi", status: "paid" },
+      { id: "ord-2", orderCode: "ORD-8829", buyerPhoneMasked: "+91 70*** **912", tierName: "VIP Lounge Seating", qty: 1, amountInr: 1499, mode: "upi", status: "upi_disputed" },
+    ],
+    gateScans: [
+      { id: "scan-1", ticketCode: "T8-4102", tierLabel: "VIP Lounge", gateLabel: "East Lane A", outcome: "admitted", scannedAt: "17:52 IST", mode: "BLE_MESH" },
+      { id: "scan-2", ticketCode: "T8-4109", tierLabel: "General Standing", gateLabel: "East Lane A", outcome: "duplicate", scannedAt: "17:54 IST", mode: "BLE_MESH" },
+    ],
+    gateExceptions: [
+      { id: "exc-1", ticketCode: "T8-4109", gateLabel: "East Lane A", reason: "Second scan detected 90s after entry (possible screenshot share)", status: "pending" },
+    ],
+    gateDevices: [
+      { id: "dev-1", deviceLabel: "Moto G54 Gate A #1", gateLabel: "East Lane A", operatorName: "Imran Qureshi", batteryPct: 86, meshPeers: 3, totpSeedPreview: "KRSXG5CTMVRXEZLU", lastHeartbeat: "12s ago" },
+      { id: "dev-2", deviceLabel: "Redmi 12 Gate B #2", gateLabel: "West Lane B", operatorName: "Neha Kumari", batteryPct: 79, meshPeers: 3, totpSeedPreview: "MZXW6YTBOI6WQ3LP", lastHeartbeat: "18s ago" },
+    ],
+    gateRevokedCodes: ["T8-9941"],
+  };
+}

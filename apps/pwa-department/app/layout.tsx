@@ -1,57 +1,58 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
+import { HostThemeProvider } from "@tick8s/ui";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const fontDisplay = Plus_Jakarta_Sans({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
-  display: "swap",
   variable: "--font-plus-jakarta",
-});
-
-const fontMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
   display: "swap",
-  variable: "--font-jetbrains-mono",
 });
 
-const fontBody = Inter({
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  display: "swap",
   variable: "--font-inter",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Tick8's Ops — Department Portal",
-  description: "Offline-first event department operations, tasks, and cross-team dispatch.",
+  title: "Tick8's Ops — Department Portals",
+  description:
+    "Offline-first Event Management Operating System for Tick8's 15 specialized venue departments.",
   manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070a10",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#f5f6f5",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <ClerkProvider>
       <html
         lang="en"
+        className={`${plusJakarta.variable} ${jetbrainsMono.variable} ${inter.variable}`}
         suppressHydrationWarning
-        className={`dark ${fontDisplay.variable} ${fontMono.variable} ${fontBody.variable}`}
       >
-        <body
-          suppressHydrationWarning
-          className="min-h-[100dvh] bg-[#070a10] text-[#f0f4f8] antialiased selection:bg-[#00FFA3] selection:text-[#070a10]"
-        >
-          {children}
+        <body className="min-h-dvh antialiased">
+          <HostThemeProvider defaultTheme="light">{children}</HostThemeProvider>
         </body>
       </html>
     </ClerkProvider>

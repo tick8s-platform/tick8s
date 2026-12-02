@@ -1,59 +1,101 @@
 import Dexie, { type Table } from "dexie";
 
-export interface OfflineMutation {
-  id?: number;
+export interface OfflineQueuedMutation {
+  id?: number | undefined;
+  clientMutationId: string;
   endpoint: string;
-  method: "POST" | "PATCH";
-  body: Record<string, unknown>;
+  method: "POST" | "PATCH" | "DELETE";
+  bodyJson: string;
+  label?: string | undefined;
   createdAt: number;
+  attempts: number;
+  lastError?: string | null | undefined;
 }
 
-class DeptOfflineDatabase extends Dexie {
-  pendingMutations!: Table<OfflineMutation, number>;
+export interface OfflinePortalSnapshot {
+  cacheKey: string;
+  payloadJson: string;
+  updatedAt: number;
+}
+
+export interface OfflineGateScanRecord {
+  id: string;
+  eventSlug: string;
+  gateId: string;
+  ticketCode: string;
+  status: "admitted" | "duplicate" | "revoked" | "queued";
+  scannedAt: number;
+  synced: number; // 0 = pending, 1 = synced
+}
+
+class Tick8sDeptOfflineDb extends Dexie {
+  queuedMutations!: Table<OfflineQueuedMutation, number>;
+  portalSnapshots!: Table<OfflinePortalSnapshot, string>;
+  pendingGateScans!: Table<OfflineGateScanRecord, string>;
 
   constructor() {
-    super("tick8s-dept-ops-offline");
+    super("tick8s_dept_portal_v1");
     this.version(1).stores({
-      pendingMutations: "++id, endpoint, createdAt",
+      queuedMutations: "++id, clientMutationId, endpoint, createdAt",
+      portalSnapshots: "cacheKey, updatedAt",
+      pendingGateScans: "id, eventSlug, synced, scannedAt",
+    });
+    this.version(2).stores({
+      queuedMutations: "++id, clientMutationId, endpoint, createdAt",
+      portalSnapshots: "cacheKey, updatedAt",
+      pendingGateScans: "id, eventSlug, synced, scannedAt",
     });
   }
 }
 
-export const offlineDb = new DeptOfflineDatabase();
+export const deptDb = new Tick8sDeptOfflineDb();
 
 export async function enqueueOfflineMutation(
-  endpoint: string,
-  method: "POST" | "PATCH",
-  body: Record<string, unknown>,
-): Promise<void> {
-  await offlineDb.pendingMutations.add({
-    endpoint,
-    method,
-    body,
+  entry: Omit<OfflineQueuedMutation, "id" | "createdAt" | "attempts">,
+): Promise<number> {
+  if (typeof window === "undefined") return -1;
+  return deptDb.queuedMutations.add({
+    ...entry,
     createdAt: Date.now(),
+    attempts: 0,
+    lastError: null,
   });
 }
 
-export async function flushOfflineMutations(token: string, apiUrl: string): Promise<number> {
-  const items = await offlineDb.pendingMutations.orderBy("createdAt").toArray();
-  let flushed = 0;
-  for (const item of items) {
-    try {
-      const res = await fetch(`${apiUrl}${item.endpoint}`, {
-        method: item.method,
-        headers: {
-          "content-type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(item.body),
-      });
-      if (res.ok && item.id !== undefined) {
-        await offlineDb.pendingMutations.delete(item.id);
-        flushed += 1;
-      }
-    } catch {
-      break;
-    }
+export async function listPendingMutations(): Promise<OfflineQueuedMutation[]> {
+  if (typeof window === "undefined") return [];
+  return deptDb.queuedMutations.orderBy("createdAt").toArray();
+}
+
+export async function removeQueuedMutation(id: number): Promise<void> {
+  if (typeof window === "undefined") return;
+  await deptDb.queuedMutations.delete(id);
+}
+
+export async function getPendingMutationCount(): Promise<number> {
+  if (typeof window === "undefined") return 0;
+  return deptDb.queuedMutations.count();
+}
+
+export async function readPortalSnapshot<T>(cacheKey: string): Promise<T | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const row = await deptDb.portalSnapshots.get(cacheKey);
+    if (!row) return null;
+    return JSON.parse(row.payloadJson) as T;
+  } catch {
+    return null;
   }
-  return flushed;
+}
+
+export async function writePortalSnapshot(
+  cacheKey: string,
+  payload: unknown,
+): Promise<void> {
+  if (typeof window === "undefined") return;
+  await deptDb.portalSnapshots.put({
+    cacheKey,
+    payloadJson: JSON.stringify(payload),
+    updatedAt: Date.now(),
+  });
 }

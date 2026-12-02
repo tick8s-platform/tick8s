@@ -36,6 +36,7 @@ export default function PromotersCashPage() {
   const [showAddAgent, setShowAddAgent] = useState(false);
   const [newAgentName, setNewAgentName] = useState("");
   const [newAgentPhone, setNewAgentPhone] = useState("");
+  const [newAgentEmail, setNewAgentEmail] = useState("");
   const [newAgentCap, setNewAgentCap] = useState("10000");
   const [newAgentCommission, setNewAgentCommission] = useState("10");
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -85,20 +86,30 @@ export default function PromotersCashPage() {
     setInviteError(null);
     const cleanName = newAgentName.trim();
     const cleanPhone = newAgentPhone.trim();
+    const cleanEmail = newAgentEmail.trim().toLowerCase();
     const cap = Math.max(0, Number(newAgentCap || 10000));
     const comm = Math.min(50, Math.max(0, Number(newAgentCommission || 10)));
     if (cleanName.length < 2) {
       setInviteError("Enter the promoter's full name.");
       return;
     }
-    if (!cleanPhone || !/^(\+91)?[6-9]\d{9}$/.test(cleanPhone.replace(/[\s-]/g, ""))) {
+    if (!cleanPhone && !cleanEmail) {
+      setInviteError("Enter a valid Indian mobile number or a Google email.");
+      return;
+    }
+    if (cleanPhone && !/^(\+91)?[6-9]\d{9}$/.test(cleanPhone.replace(/[\s-]/g, ""))) {
       setInviteError("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setInviteError("Enter a valid Google email address.");
       return;
     }
     try {
       const created = await invitePromoter({
         name: cleanName,
-        phone: cleanPhone,
+        ...(cleanPhone ? { phone: cleanPhone } : {}),
+        ...(cleanEmail ? { email: cleanEmail } : {}),
         maxDailyFloatInr: cap,
         commissionRatePercent: comm,
       });
@@ -107,6 +118,7 @@ export default function PromotersCashPage() {
       );
       setNewAgentName("");
       setNewAgentPhone("");
+      setNewAgentEmail("");
       setShowAddAgent(false);
     } catch (err) {
       setInviteError(err instanceof Error ? err.message : "Failed to add promoter.");
@@ -247,7 +259,7 @@ export default function PromotersCashPage() {
             noValidate
             className="border-b border-[var(--host-border-card)] bg-[var(--host-bg-raised)] px-5 py-4 space-y-3"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
               <div>
                 <label
                   htmlFor="invite-promoter-name"
@@ -266,6 +278,22 @@ export default function PromotersCashPage() {
               </div>
               <div>
                 <label
+                  htmlFor="invite-promoter-email"
+                  className="block text-[11.5px] font-medium text-[var(--host-text-muted)] mb-1.5"
+                >
+                  Google Email (portal login)
+                </label>
+                <input
+                  id="invite-promoter-email"
+                  type="email"
+                  value={newAgentEmail}
+                  onChange={(e) => setNewAgentEmail(e.target.value)}
+                  placeholder="rohan@gmail.com"
+                  className="w-full h-10 rounded-lg border border-[var(--host-border-card)] bg-[var(--host-bg-card)] px-3 text-[13px] text-[var(--host-text-primary)] placeholder:text-[var(--host-text-dim)] outline-none focus:border-[var(--host-mint)]"
+                />
+              </div>
+              <div>
+                <label
                   htmlFor="invite-promoter-phone"
                   className="block text-[11.5px] font-medium text-[var(--host-text-muted)] mb-1.5"
                 >
@@ -274,7 +302,6 @@ export default function PromotersCashPage() {
                 <input
                   id="invite-promoter-phone"
                   type="tel"
-                  required
                   value={newAgentPhone}
                   onChange={(e) => setNewAgentPhone(e.target.value)}
                   placeholder="+91 98350 00000"
@@ -411,8 +438,8 @@ export default function PromotersCashPage() {
                             <HostStatusBadge tone="crimson">Paused</HostStatusBadge>
                           )}
                         </div>
-                        <div className="font-mono text-[11.5px] text-[var(--host-text-dim)]">
-                          {p.phone}
+                        <div className="font-mono text-[11.5px] text-[var(--host-text-dim)] truncate">
+                          {p.email || p.phone}
                         </div>
                       </td>
 

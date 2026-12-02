@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
+import { HostThemeProvider } from "@tick8s/ui";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -25,12 +26,14 @@ const fontBody = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Tick8's Promoter Portal",
-  description: "Referral tracking, commission splits, and dynamic UPI QR collection.",
+  title: "Tick8's Promoter & Sales Hub",
+  description:
+    "Sell tickets in cash or via UPI QR, track commission earnings, and manage daily cash limits.",
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070a10",
+  themeColor: "#f5f6f5",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -44,13 +47,10 @@ export default function RootLayout({
       <html
         lang="en"
         suppressHydrationWarning
-        className={`dark ${fontDisplay.variable} ${fontMono.variable} ${fontBody.variable}`}
+        className={`${fontDisplay.variable} ${fontMono.variable} ${fontBody.variable}`}
       >
-        <body
-          suppressHydrationWarning
-          className="min-h-[100dvh] bg-[#070a10] text-[#f0f4f8] antialiased selection:bg-[#00FFA3] selection:text-[#070a10]"
-        >
-          {children}
+        <body suppressHydrationWarning className="min-h-dvh antialiased">
+          <HostThemeProvider defaultTheme="light">{children}</HostThemeProvider>
         </body>
       </html>
     </ClerkProvider>

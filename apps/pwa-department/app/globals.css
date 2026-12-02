@@ -1,24 +1,111 @@
 @import "tailwindcss";
-@source "../../../packages/ui/src";
 @import "@tick8s/ui/host-os.css";
+@import "react-image-crop/dist/ReactCrop.css";
+@source "../../../packages/ui/src";
 
-@theme inline {
-  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+:root {
   --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: var(--font-inter), "Inter", -apple-system, sans-serif;
 }
 
+.host-os-shell[data-host-theme="light"] {
+  --host-bg-card: #ffffff;
+  --host-bg-input: #ffffff;
+  --host-text-muted: #59625c;
+  --host-text-dim: #59625c;
+  --host-amber: #8d5200;
+}
+
+.host-os-shell[data-host-theme="dark"] {
+  --host-text-dim: #94a3b8;
+}
+
+.host-os-shell .host-fy-primary {
+  background: var(--host-mint-fill);
+  color: var(--host-mint-ink);
+}
+
+.host-os-shell .host-fy-primary:hover:not(:disabled) {
+  background: var(--host-mint-hover);
+}
+
+html,
 body {
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
 }
 
 .font-display {
   font-family: var(--font-display);
 }
 
-.font-mono,
-.font-mono-tabular {
-  font-family: var(--font-mono);
+code,
+kbd,
+samp {
+  font-family: var(--font-mono); /* taste-skill-ignore */
   font-variant-numeric: tabular-nums;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.t8-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 999;
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  background: var(--host-mint-fill);
+  color: var(--host-mint-ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: top 140ms var(--host-ease-out);
+}
+.t8-skip-link:focus-visible {
+  top: 12px;
+}
+
+.host-os-shell :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--host-mint);
+  outline-offset: 2px;
+}
+
+.dept-sheet-panel {
+  background-color: var(--host-bg-card);
+  border-color: var(--host-border-card);
+}
+
+[data-ui="modal"].dept-modal-panel {
+  box-shadow: var(--fy-pop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host-os-shell *,
+  .host-os-shell *::before,
+  .host-os-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -67,7 +67,8 @@ export interface UpdateTierInput {
 
 export interface InvitePromoterInput {
   name: string;
-  phone: string;
+  phone?: string;
+  email?: string;
   referralCode?: string;
   maxDailyFloatInr: number;
   commissionRatePercent: number;
@@ -968,7 +969,8 @@ export function HostDashboardProvider({ children }: { children: ReactNode }) {
   const invitePromoter = useCallback(
     async (input: InvitePromoterInput): Promise<OrganizerPromoterItemDto> => {
       const cleanName = input.name.trim();
-      const cleanPhone = input.phone.trim();
+      const cleanPhone = input.phone?.trim() ?? "";
+      const cleanEmail = input.email?.trim().toLowerCase() ?? "";
       const code =
         input.referralCode?.trim().toUpperCase() ||
         `${cleanName.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6) || "PROMO"}${Math.floor(10 + Math.random() * 89)}`;
@@ -978,6 +980,7 @@ export function HostDashboardProvider({ children }: { children: ReactNode }) {
         userId: `usr-demo-${Date.now()}`,
         name: cleanName,
         phone: cleanPhone || "+91 98000 00000",
+        ...(cleanEmail ? { email: cleanEmail } : {}),
         referralCode: code,
         ticketsSold: 0,
         cashCollectedInr: 0,
@@ -991,12 +994,20 @@ export function HostDashboardProvider({ children }: { children: ReactNode }) {
       if (dataSource === "live" && session.isSignedIn && activeEvent) {
         const token = await session.getToken();
         if (token) {
+          const payloadBody = {
+            name: cleanName,
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
+            ...(cleanEmail ? { email: cleanEmail } : {}),
+            referralCode: code,
+            maxDailyFloatInr: input.maxDailyFloatInr,
+            commissionRatePercent: input.commissionRatePercent,
+          };
           const res = await fetch(
             `${API_URL}/api/v1/organizer/events/${encodeURIComponent(activeEvent.id)}/promoters`,
             {
               method: "POST",
               headers: { "content-type": "application/json", Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ ...input, referralCode: code }),
+              body: JSON.stringify(payloadBody),
             },
           );
           const json = (await res.json().catch(() => ({}))) as { data?: OrganizerPromoterItemDto; error?: { message?: string } };
